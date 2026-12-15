@@ -194,7 +194,7 @@ These are player-wide in PZ2QoL; ZBM keeps them per species only if they cost no
 
 | Setting | Choices (default in bold) | Note |
 |---|---|---|
-| Plan with stored animals | On, **Off** | 8.4 |
+| Plan with stored animals | On, **Off** | Lets a run open the storage window (Animal Trading & Storage) to send a stored animal it picked to the trade centre (8.4). The player's own Bring to the trade centre buttons (8.2) work either way |
 
 7.6. **Removed, each fixed at the value the owner runs today:**
 
@@ -305,7 +305,7 @@ These are player-wide in PZ2QoL; ZBM keeps them per species only if they cost no
 
 | # | Question | Why it matters |
 |---|---|---|
-| b | Which Advanced options, if any, are global? All others are per species, per zoo | Proposed: only the search's effort (Classic search, Optimiser, Deep search and its numbers) is global: it is about the computer, not the animals |
+| b | Which settings are global? Everything else is per species, per zoo | Global already: Plan with stored animals (7.5). Proposed: also the search's effort (Classic search, Optimiser, Deep search and its numbers): it is about the computer, not the animals |
 | f | Listed animals (8.3): how a run knows an animal is listed | Proposed: just before each move, ZBM asks the game whether the animal is listed and skips it if so ("listed on the Market"). Trade Center Master needs no change and the two mods never talk to each other. Whether the game answers for an animal in the trade centre is a check for the first session |
 
 ## 16. Sources
