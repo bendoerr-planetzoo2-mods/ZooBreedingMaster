@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { Sex, buildKinModel } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kincore.js';
 import { TRADE } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kinboardcore.js';
 import { planAutoRun } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kinautocore.js';
-import { GENERIC_REASONS, explainMoves, matesIn, namesText, pairFigures } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/explain.js';
+import { GENERIC_REASONS, breedingPairsIn, explainMoves, matesIn, namesText, pairFigures } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/explain.js';
 import {
     compactRuns, endRun, figureTexts, herdFigures, lengthText, makeRun, packRun, parkDateText, runSize, setMoveState, unpackRun,
 } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/run.js';
@@ -23,6 +23,9 @@ const PERFECT_M = { F: 'A'.repeat(12), I: 'A'.repeat(12), S: 'A'.repeat(12), L: 
 const PERFECT_F = { F: 'B'.repeat(12), I: 'B'.repeat(12), S: 'A'.repeat(12), L: 'A'.repeat(12) };
 const HALF_F = { F: 'B'.repeat(12), I: 'B'.repeat(12), S: 'AAAAAACCCCCC', L: 'A'.repeat(12) };
 const PLAIN = { F: 'CCCCCCDDDDDD', I: 'CCCCCCDDDDDD', S: 'CCCCCCDDDDDD', L: 'CCCCCCDDDDDD' };
+// a pair with one 100% strand combination of four in every gene: 1 in 256
+const ONE_M = { F: 'AAAAAABAAAAA', I: 'AAAAAABAAAAA', S: 'AAAAAACCCCCC', L: 'AAAAAACCCCCC' };
+const ONE_F = { F: 'BBBBBBAAAAAA', I: 'BBBBBBAAAAAA', S: 'AAAAAACCCCCC', L: 'AAAAAACCCCCC' };
 const FACTS = { Lion: { maturity: 3, infertility: 15, life: 20 } };
 const an = (id, name, sex, hab, genes, over = {}) => Object.assign({
     id, key: 'animal_' + id, guid: 'g' + id, name, species: 'Lion', sex, juv: false, contra: false, infertile: false,
@@ -123,6 +126,110 @@ test('Why: several mates are named, the figures are the best pair\'s; kin and ot
     assert.deepEqual(matesIn(m, m.animals.get('b'), '1', lead).map(x => x.name), ['Hondo'], 'Zuri leads the females (as old as Ama, the lower id)');
 });
 
+// Where only leaders breed (the game's mating rules): the leader male only
+// (hippo, Cape buffalo, both wildebeest, gemsbok, Thomson's gazelle), the
+// leader female only (spotted hyena), both (African wild dog)
+const LEAD_MALE = Object.assign({}, INFO, { leaderMale: true });
+const LEAD_FEMALE = Object.assign({}, INFO, { leaderFemale: true });
+const LEAD_BOTH = Object.assign({}, INFO, { leaderMale: true, leaderFemale: true });
+// H1: three males and three females and a pup; the eldest of each sex
+// (Rafiki, Imani) lead. Jabari and Nala, a perfect pair, don't lead. over:
+// fields for an animal by id
+const pack = (over = {}) => buildKinModel(snap([
+    an('m1', 'Rafiki', M, '1', PLAIN, Object.assign({ age: 9 }, over.m1)),
+    an('m2', 'Jabari', M, '1', PERFECT_M, Object.assign({ age: 5 }, over.m2)),
+    an('m3', 'Tau', M, '1', PLAIN, Object.assign({ age: 4 }, over.m3)),
+    an('f1', 'Imani', F, '1', HALF_F, Object.assign({ age: 8 }, over.f1)),
+    an('f2', 'Nala', F, '1', PERFECT_F, Object.assign({ age: 5 }, over.f2)),
+    an('f3', 'Sefu', F, '1', PLAIN, Object.assign({ age: 4 }, over.f3)),
+    an('p', 'Pup', M, '1', PLAIN, { juv: true, age: 1 }),
+    an('n', 'Zawadi', F, '', PERFECT_F, Object.assign({ age: 12 }, over.n)),
+]));
+const names = list => list.map(x => x.name);
+const pairNames = (m, info) => breedingPairsIn(m, '1', 'Lion', info).map(([a, b]) => `${a.name} x ${b.name}`);
+
+test('only leaders breed: the leader male only, the leader female only, both', () => {
+    const m = pack();
+    const [rafiki, jabari, imani, nala] = ['m1', 'm2', 'f1', 'f2'].map(id => m.animals.get(id));
+    // no rule: every male with every female
+    assert.equal(herdFigures(m, 'Lion', INFO).pairs, 9);
+    assert.deepEqual(herdFigures(m, 'Lion', INFO).bestPair, ['Jabari', 'Nala']);
+    // the leader male only: Rafiki with each female
+    assert.deepEqual(pairNames(m, LEAD_MALE), ['Rafiki x Imani', 'Rafiki x Nala', 'Rafiki x Sefu']);
+    const male = herdFigures(m, 'Lion', LEAD_MALE);
+    assert.equal(male.pairs, 3);
+    assert.equal(male.best, 0, 'Rafiki can\'t have a 100% young with any of them');
+    assert.deepEqual(names(matesIn(m, jabari, '1', LEAD_MALE)), [], 'a male who doesn\'t lead has no mates');
+    assert.deepEqual(names(matesIn(m, nala, '1', LEAD_MALE)), ['Rafiki']);
+    // the leader female only: Imani with each male
+    assert.deepEqual(pairNames(m, LEAD_FEMALE), ['Rafiki x Imani', 'Jabari x Imani', 'Tau x Imani']);
+    const female = herdFigures(m, 'Lion', LEAD_FEMALE);
+    assert.equal(female.pairs, 3);
+    assert.deepEqual(female.bestPair, ['Jabari', 'Imani']);
+    assert.equal(female.best, 0.5);
+    assert.deepEqual(names(matesIn(m, nala, '1', LEAD_FEMALE)), []);
+    assert.deepEqual(names(matesIn(m, jabari, '1', LEAD_FEMALE)), ['Imani']);
+    // both: one pair, the leaders; the perfect pair that doesn't lead is
+    // neither a pair nor the best pair
+    assert.deepEqual(pairNames(m, LEAD_BOTH), ['Rafiki x Imani']);
+    const both = herdFigures(m, 'Lion', LEAD_BOTH);
+    assert.equal(both.pairs, 1);
+    assert.deepEqual(both.bestPair, ['Rafiki', 'Imani']);
+    assert.equal(figureTexts(both).best, 'none');
+    assert.deepEqual(names(matesIn(m, rafiki, '1', LEAD_BOTH)), ['Imani']);
+    assert.deepEqual(names(matesIn(m, imani, '1', LEAD_BOTH)), ['Rafiki']);
+    assert.deepEqual(names(matesIn(m, jabari, '1', LEAD_BOTH)), []);
+    // the game's leader flag leads, however young
+    assert.deepEqual(pairNames(pack({ m3: { alpha: true } }), LEAD_BOTH), ['Tau x Imani']);
+    // close kin are counted over the same pairs: the others are all siblings,
+    // the leader male is not; the others don't mate, so they are no kin pairs
+    const sibs = { par: ['gx', 'gy'] };
+    const kin = pack({ m2: sibs, m3: sibs, f1: sibs, f2: sibs, f3: sibs });
+    assert.equal(herdFigures(kin, 'Lion', INFO).kinPairs, 6);
+    assert.equal(herdFigures(kin, 'Lion', LEAD_BOTH).kinPairs, 0);
+    assert.equal(herdFigures(kin, 'Lion', LEAD_FEMALE).kinPairs, 2, 'Imani with her brothers Jabari and Tau');
+});
+
+test('a leader that can\'t breed: its sex has no breeder, so no pairs and no "Pairs with"', () => {
+    // the leader male on contraception (the game's leader flag, and the
+    // eldest), or past breeding age: the next male does not take his place
+    for (const over of [{ m1: { alpha: true, contra: true } }, { m1: { contra: true } }, { m1: { age: 16 } }]) {
+        const m = pack(over);
+        assert.deepEqual(pairNames(m, LEAD_BOTH), [], JSON.stringify(over));
+        assert.deepEqual(pairNames(m, LEAD_MALE), [], JSON.stringify(over));
+        assert.equal(herdFigures(m, 'Lion', LEAD_BOTH).pairs, 0);
+        assert.equal(herdFigures(m, 'Lion', LEAD_BOTH).best, null);
+        assert.deepEqual(names(matesIn(m, m.animals.get('f1'), '1', LEAD_BOTH)), [], 'the leader female has no mate');
+        // the leader female only: the males still breed with her
+        assert.equal(herdFigures(m, 'Lion', LEAD_FEMALE).pairs, 2);
+    }
+    // Zawadi comes from the trade centre and leads the females (the eldest):
+    // with no male to breed, the planner's reason stays
+    const plan = { moves: [{ id: 'n', to: '1', reason: 'from the trade centre into a breeding group' }] };
+    const off = makeRun({ species: 'Lion', kind: 'auto', model: pack({ m1: { alpha: true, contra: true } }), info: LEAD_BOTH, destinations: DEST, plan });
+    assert.equal(off.moves[0].why, 'from the trade centre into a breeding group');
+    assert.equal(off.moves[0].chance, null);
+    assert.deepEqual([off.before.pairs, off.after.pairs], [0, 0]);
+    // with the leader male able to breed she pairs with him only
+    const on = makeRun({ species: 'Lion', kind: 'auto', model: pack(), info: LEAD_BOTH, destinations: DEST, plan });
+    assert.match(on.moves[0].why, /^Pairs with Rafiki: offspring genes \d+%, no 100% young$/);
+    assert.deepEqual([on.before.pairs, on.after.pairs], [1, 1]);
+    assert.deepEqual(on.after.bestPair, ['Rafiki', 'Zawadi']);
+});
+
+test('a big herd\'s mean chance keeps its "1 in N"', () => {
+    // one pair at 1 in 256 among 30, then among 80: 1 in 7680, 1 in 20480
+    const herdOf = n => buildKinModel(snap([an('m', 'Big', M, '1', ONE_M)].concat(Array.from({ length: n }, (_, i) => an('f' + i, 'Cow ' + i, F, '1', i ? PLAIN : ONE_F)))));
+    const f30 = herdFigures(herdOf(30), 'Lion', INFO);
+    assert.equal(f30.pairs, 30);
+    assert.equal(figureTexts(f30).best, '1 in 256');
+    assert.equal(figureTexts(f30).chance, '1 in 7680');
+    // (4 significant digits: within 1 in 1,000 of the true N, here 1 in 20479)
+    const f80 = figureTexts(herdFigures(herdOf(80), 'Lion', INFO)).chance;
+    const n80 = Number(f80.replace('1 in ', ''));
+    assert.ok(Math.abs(n80 - 20480) / 20480 < 0.001, f80);
+});
+
 test('the record: held animals, notes, states, the end and its length', () => {
     const before = herd();
     const plan = {
@@ -148,16 +255,32 @@ test('the record: held animals, notes, states, the end and its length', () => {
     assert.equal(lengthText({ start: 0, end: 20000 }), 'took under a minute');
 });
 
+test('a run done with a wait not made: the wait is skipped, "not made: it was waiting", and counted', () => {
+    const plan = {
+        moves: [{ id: 'e', to: '1', reason: 'from the trade centre into a breeding group' }],
+        waits: [{ id: 'c', to: '3', reason: 'breeding programme', after: ['e'] }],
+    };
+    const rec = makeRun({ species: 'Lion', kind: 'auto', startedAt: 0, model: herd(), info: INFO, destinations: DEST, plan });
+    setMoveState(rec, 'e', 'moved');
+    endRun(rec, 'done', 60000);
+    assert.deepEqual(rec.moves.map(m => [m.id, m.state, m.note]), [['e', 'moved', undefined], ['c', 'skipped', 'not made: it was waiting']]);
+    assert.deepEqual(runSummaryOf(rec).counts, { moved: 1, failed: 0, stopped: 0, skipped: 1, held: 0 });
+});
+
 test('a run that moved nothing is one line: date, kind, why', () => {
     const before = herd();
     const rec = makeRun({ species: 'Lion', kind: 'auto', months: 840, startedAt: 5, model: before, info: INFO, plan: { moves: [], held: [{ id: 'b', why: 'it left there lately' }] } });
     const line = endRun(rec, 'done', 9);
-    assert.deepEqual(line, { v: 1, species: 'Lion', kind: 'auto', at: 840, start: 5, ended: 'nothing', why: 'Zuri: it left there lately' });
-    // a game species id and a wall-clock time as they come
-    const real = Object.assign({}, line, { species: 'Warthog_Common', start: 1765763000000, at: 843.4567 });
-    assert.ok(runSize(real) < 150, `one line: ${runSize(real)} characters`);
-    const quiet = endRun(makeRun({ species: 'Lion', kind: 'now', model: before, info: INFO, plan: {} }), 'done');
+    assert.deepEqual(line, { v: 1, species: 'Lion', kind: 'auto', at: 840, start: 5, end: 9, ended: 'nothing', why: 'Zuri: it left there lately' });
+    // a game species id and wall-clock times as they come
+    const real = Object.assign({}, line, { species: 'Warthog_Common', start: 1765763000000, end: 1765763040000, at: 843.4567 });
+    assert.ok(runSize(real) < 160, `one line: ${runSize(real)} characters`);
+    const quiet = endRun(makeRun({ species: 'Lion', kind: 'now', startedAt: 0, model: before, info: INFO, plan: {} }), 'done', 40000);
     assert.equal(quiet.why, 'the herd is as the plan wants it');
+    // three days on, a quiet run still took under a minute; one that ended
+    // without its end kept has no length, never "so far"
+    assert.equal(lengthText(quiet, 72 * 3600000), 'took under a minute');
+    assert.equal(lengthText({ start: 0, ended: 'nothing' }, 72 * 3600000), '');
     // a run whose moves were all refused is kept whole
     const r2 = makeRun({ species: 'Lion', kind: 'auto', model: before, info: INFO, destinations: DEST, plan: { moves: [{ id: 'e', to: '1', reason: 'breeding programme' }] } });
     setMoveState(r2, 'e', 'failed', 'the game refused it');
@@ -202,6 +325,37 @@ test('compaction: oldest runs lose their move tables first, then their figures; 
     assert.equal(tiny.runs.length, 4);
     // the input is not changed
     assert.equal(runs[1].moves.length, 20);
+});
+
+test('compaction of stored runs: as of the plain runs, and a run still going is left whole', () => {
+    const plain = Array.from({ length: 20 }, (_, i) => fakeRun(10 + i, 20));
+    plain[3].moves[0].state = 'failed';
+    const stored = plain.map(r => JSON.parse(JSON.stringify(packRun(r))));
+    const whole = stored.reduce((s, r) => s + runSize(r) + 1, 1);
+    assert.equal(whole, plain.reduce((s, r) => s + runSize(r) + 1, 1), 'a stored run measures its stored size');
+    const budget = Math.round(whole * 0.6);
+    const a = compactRuns(stored, budget), b = compactRuns(plain, budget);
+    assert.ok(a.summarised > 0 && !a.over && a.size <= budget, `${a.summarised} summarised, ${a.size} of ${budget}`);
+    assert.deepEqual([a.summarised, a.bare, a.size], [b.summarised, b.bare, b.size]);
+    assert.equal(a.size, a.runs.reduce((s, r) => s + runSize(r) + 1, 1), 'the size reported is the size kept');
+    assert.deepEqual(a.runs[3].counts, { moved: 19, failed: 1, stopped: 0, skipped: 0, held: 1 });
+    assert.ok(a.runs.slice(a.summarised).every(r => r.packed && r.moves.length === 20), 'the newer runs stay stored and whole');
+    assert.deepEqual(unpackRun(a.runs[19]).moves.map(m => m.state), plain[19].moves.map(m => m.state));
+    // a run still going, the oldest, keeps its table and its figures
+    const going = Object.assign(fakeRun(1, 20), { end: null, ended: null });
+    going.moves.forEach(m => { m.state = 'planned'; });
+    const c = compactRuns([packRun(going)].concat(stored), 10);
+    assert.equal(c.over, true);
+    assert.equal(c.runs[0].start, going.start);
+    assert.equal(c.runs[0].moves.length, 20);
+    assert.ok(c.runs[0].before && c.runs.slice(1).every(r => !r.moves && !r.before), 'every other run is bare');
+    assert.ok(unpackRun(c.runs[0]).moves.every(m => m.state === 'planned'));
+    assert.equal(c.runs.length, 21);
+    // and a plain run still going keeps the moves its states are set on
+    const live = compactRuns([going].concat(plain), 10).runs[0];
+    assert.equal(live, going);
+    setMoveState(live, '0', 'moved');
+    assert.equal(going.moves[0].state, 'moved');
 });
 
 test('on the seeded zoos: every move has a Why, explaining changes no plan, sizes as the plan says', () => {
@@ -252,4 +406,18 @@ test('the stored form: moves and held animals as rows, read back the same but fo
     assert.deepEqual(Object.assign({}, back, { moves: null, held: null }), Object.assign({}, rec, { moves: null, held: null }));
     assert.equal(unpackRun(back), back, 'a plain record passes through');
     assert.equal(packRun(runSummaryOf(rec)).moves, undefined);
+    // the stored form is marked: storing it again or reading it as it is
+    // changes nothing
+    assert.equal(packed.packed, 1);
+    assert.equal(back.packed, undefined);
+    assert.equal(packRun(packed), packed, 'a stored record passes through');
+    assert.equal(runSize(packed), runSize(rec));
+    assert.deepEqual(runSummaryOf(packed), runSummaryOf(rec));
+    assert.equal(runSummaryOf(packed).counts.skipped, 1);
+    // a plain record with held animals and no moves (stopped with nothing
+    // planned) is not read as stored
+    const none = endRun(makeRun({ species: 'Lion', kind: 'auto', model: before, info: INFO, plan: { held: [{ id: 'b', why: 'it left there lately' }] } }), 'stopped', 5);
+    assert.deepEqual(none.moves, []);
+    assert.equal(unpackRun(none), none);
+    assert.deepEqual(unpackRun(JSON.parse(JSON.stringify(packRun(none)))).held, noId(none.held));
 });

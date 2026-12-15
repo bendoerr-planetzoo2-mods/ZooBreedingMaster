@@ -33,23 +33,45 @@ export function pairFigures(a, b) {
 
 const compatible = (a, b) => a.sex === Sex.Unisex || b.sex === Sex.Unisex ? a.sex === b.sex : a.sex !== b.sex;
 
-// The animal's mates in habitat hab of a model: breeders of its species and
-// a sex it can breed with, not related at or above the close-kin line
-// (relatedBy with the species' kin rule). Where only leaders breed
-// (info.leaderMale, info.leaderFemale), that sex breeds only as its leader:
-// an animal that isn't its sex's leader has no mates. -> [animal]
+// The pairs that breed in habitat hab of a model, for one species: two
+// breeders (isBreeder) of sexes that breed together. Where only leaders
+// breed (info.leaderMale, info.leaderFemale; the game's mating rules, 37 of
+// its 86 species) that sex breeds only as its leader. The leader is found
+// in the whole grown group, as the planner finds it (packLeaderOf: the one
+// leading now, else the eldest), and then must be a breeder: a leader that
+// can't breed, or none, leaves its sex no breeder there (kinprogramme.js
+// breedingPairs). The run card's figures (run.js herdFigures) and the mates
+// named in Why (matesIn) both count these pairs. joining: an animal counted
+// in the group though the model has it elsewhere. -> [[a, b]]
+export function breedingPairsIn(model, hab, species, info = {}, joining = null) {
+    if (!model || hab == null || hab === TRADE) return [];
+    const bySpecies = model.groups.get(String(hab));
+    let group = (bySpecies && bySpecies.get(species)) || [];
+    if (joining && !group.some(a => a.id === joining.id)) group = group.concat([joining]);
+    const leader = new Map();
+    if (info.leaderMale === true) leader.set(Sex.Male, packLeaderOf(group, Sex.Male));
+    if (info.leaderFemale === true) leader.set(Sex.Female, packLeaderOf(group, Sex.Female));
+    const list = group.filter(a => isBreeder(a, info) && (!leader.has(a.sex) || leader.get(a.sex) === a));
+    const out = [];
+    for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) if (compatible(list[i], list[j])) out.push([list[i], list[j]]);
+    }
+    return out;
+}
+
+// The animal's mates in habitat hab of a model: the animals it makes a
+// breeding pair with there (breedingPairsIn), not related at or above the
+// close-kin line (relatedBy with the species' kin rule). An animal that
+// doesn't breed there, as a non-leader where only leaders breed, has
+// none. -> [animal]
 export function matesIn(model, animal, hab, info = {}, kinRule = 'pedigree') {
     if (!model || !animal || hab == null || hab === TRADE) return [];
-    const bySpecies = model.groups.get(String(hab));
-    const group = ((bySpecies && bySpecies.get(animal.species)) || []).filter(a => isBreeder(a, info));
-    const self = group.find(a => a.id === animal.id) || (isBreeder(animal, info) ? animal : null);
-    if (!self) return [];
-    const leads = sex => (sex === Sex.Male && info.leaderMale === true) || (sex === Sex.Female && info.leaderFemale === true);
-    const all = group.some(a => a.id === self.id) ? group : group.concat([self]);
-    if (leads(self.sex) && packLeaderOf(all, self.sex) !== self) return [];
-    return group.filter(b => b.id !== self.id && compatible(self, b)
-        && (!leads(b.sex) || packLeaderOf(all, b.sex) === b)
-        && !relatedBy(model, self, b, kinRule));
+    const mates = [];
+    for (const [a, b] of breedingPairsIn(model, hab, animal.species, info, animal)) {
+        const [self, mate] = a.id === animal.id ? [a, b] : b.id === animal.id ? [b, a] : [null, null];
+        if (self && !relatedBy(model, self, mate, kinRule)) mates.push(mate);
+    }
+    return mates;
 }
 
 // The best of an animal's pairs: the highest chance of a 100% young, then
