@@ -253,6 +253,11 @@ e = ask("z2\tzoo")
 check(e ~= nil and e.mode == "unknown" and e.year == 71, "no franchise API: the mode unknown")
 APIS.franchise = fnTrade
 
+APIS.habitat.GetAllCompleteHabitats = function() return setmetatable({}, { __pairs = function() error("no habitats today") end }) end
+e = ask("s7\tspecies\tLion\t7\t")
+check(e ~= nil and e.info.social.max == 18 and type(e.errors) == "table" and string.find(table.concat(e.errors, " "), "places: ", 1, true) ~= nil and string.find(e.errors[1], "no habitats today", 1, true) ~= nil, "a step that fails is named in the answer's errors; the steps after it go on")
+APIS.habitat.GetAllCompleteHabitats = function() return HABS end
+
 check(Facts.Ask({}, "x\tnope") == false and Facts.Ask({}, "") == false and Facts.Ask({}, "x\tspecies\t") == false, "an ask it can't read is refused")
 tSent = {}
 fnAsk("s6\tspecies\tLion\t7\t")

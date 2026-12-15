@@ -12,8 +12,10 @@ import { makeRun } from './run.js';
 
 export const FACTS_MS = 60000;      // a species' facts are asked again after this (PZ2QoL: its rules 60 s, its places 30 s)
 
-// env: { asks (asks.js), herd (herd.js), settings() (settings.js), now() }
+// env: { asks (asks.js), herd (herd.js), settings() (settings.js), now(), search (kinprogramme.js planProgrammeAsync when left
+// out; a test sees what it is given) }
 export function createPlanner(env) {
+    const search = env.search || planProgrammeAsync;
     const facts = new Map();        // species -> { at, habitats, value }
     let zoo = null;                 // the last answer about the zoo: { mode, year, month, monthProp, tcMax, tcCount }
     let job = null;                 // the plan being made: { species, kind, progress, deep, stop, cancelled }
@@ -72,7 +74,7 @@ export function createPlanner(env) {
                     wallLimitMs: d.limitMin > 0 ? d.limitMin * 60000 : Infinity, stop: () => j.stop });
             }
             const cpu = CPU_STEPS.normal;
-            const r = await planProgrammeAsync(prep.model, species, info || {}, destinations, { assignments: prep.assignments, options,
+            const r = await search(prep.model, species, info || {}, destinations, { assignments: prep.assignments, options,
                 sliceMs: cpu.sliceMs, restMs: cpu.restMs, onProgress: p => { j.progress = p; }, isCancelled: () => j.cancelled || (j.stop && !j.deep) });
             if (j.cancelled || !r) return { why: 'stopped' };
             const done = finishAutoRun(input, prep, r);

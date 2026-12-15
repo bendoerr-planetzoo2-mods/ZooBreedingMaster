@@ -365,3 +365,25 @@ test('the page: closed and opened again quickly, one round of date asks goes on;
     assert.equal(p.timers(PROGRESS_MS), 1);
     await going;
 });
+
+test('the page: several changes at once are saved once', async () => {
+    const p = await opened();
+    p.mod.main.choose(p.z.species[0]);
+    for (const words of ['1 month', '6 months', '1 year']) p.press(words);
+    assert.equal(p.timers(SAVE_MS), 1);
+    p.tick(SAVE_MS);
+    await settle();
+    assert.equal(JSON.parse(p.disk.slot.zoos.k.text).auto.sp[p.z.species[0]].every, 12);
+});
+
+test('the page: the zoo closing drops the plan being made', async () => {
+    const p = await opened();
+    const sp = p.z.species[0];
+    p.mod.main.choose(sp);
+    const going = p.mod.main.plan(sp, 'manual');
+    p.page.hide('world');
+    assert.deepEqual(await going, { why: 'stopped' });
+    p.page.show();
+    assert.equal(p.mod.main.state().plans.size, 0);
+    assert.doesNotMatch(p.body.one('ZBM_middle').text(), /Planned|Planning/);
+});

@@ -15,6 +15,7 @@ const { createPlanner, FACTS_MS } = await load('planner.js');
 const { getPref, readSettings, OPTIMISER_PREF, SEARCH_PREF } = await load('globals.js');
 const { getOptimiser, deepSettings } = await load('kinprogdeep.js');
 const { planAutoRun } = await load('kinautocore.js');
+const { planProgrammeAsync } = await load('kinprogramme.js');
 const { buildKinModel } = await load('kincore.js');
 const { START_TUNING } = await load('kinprogtune.js');
 const { breedingPairsIn } = await load('explain.js');
@@ -170,6 +171,11 @@ test('the herd: species with their counts, one model a close-kin line, BEAST\'s 
     moved.animals.find(a => a.species === z.species[0]).hab = '';
     herd.take(moved);
     assert.notEqual(herd.print(z.species[0]), print, 'a moved animal changes what a plan depends on');
+    // a shoal or a colony has no animals of its own to move
+    const shoal = clone(z.snap);
+    shoal.speciesFacts[z.species[0]].collective = true;
+    herd.take(shoal);
+    assert.deepEqual([herd.of(z.species[0]), herd.species().map(s => s.species)], [null, z.species.slice(1)]);
 });
 
 // ----- a plan
@@ -181,13 +187,17 @@ function setup(seed, over = {}) {
     const settings = createSettings(d, 't');
     const asked = [];
     let now = 1000;
-    const asks = { ask: (kind, sp) => {
+    const habitats = [];        // the habitats each ask about a species named
+    const asks = { ask: (kind, sp, sample, habs) => {
         asked.push(sp || kind);
+        if (kind === 'species') habitats.push(habs.split(',').filter(Boolean));
         if (over.silent) return Promise.resolve(null);
         return Promise.resolve(kind === 'zoo' ? { mode: 'franchise', year: 71, month: 2, monthProp: 0.5, tcMax: 150, tcCount: over.full ? 150 : 10 } : clone({ destinations: z.dest, info: z.info[sp], stored: 2 }));
     } };
-    const planner = createPlanner({ asks, herd, settings: () => settings, now: () => (now += 10) });
-    return { z, herd, settings, planner, asked, later: ms => { now += ms; } };
+    const searched = [];        // the options each search was given
+    const search = (model, species, info, destinations, o) => { searched.push(o.options); return planProgrammeAsync(model, species, info, destinations, o); };
+    const planner = createPlanner({ asks, herd, settings: () => settings, now: () => (now += 10), search });
+    return { z, herd, settings, planner, asked, habitats, searched, later: ms => { now += ms; } };
 }
 
 test('a plan is Auto\'s own, for every species of a zoo', async () => {
@@ -251,6 +261,31 @@ test('a full trade centre reaches the plan: nothing is sent there', async () => 
     assert.ok(sent > 0 && kept === 0, `${sent} sent; with no room ${kept}`);
 });
 
+test('Classic search, a global setting, reaches the search: how many layouts it may try, and how long', async () => {
+    const limits = async word => {
+        readSettings(handle({ search: word }));
+        const { z, planner, searched } = setup('zbm-3');
+        await planner.plan(z.species[0], 'manual');
+        return [searched[0].maxEvaluations, searched[0].timeBudgetMs];
+    };
+    const all = [];
+    for (const word of ['Quick', 'Standard', 'Long', 'Very long']) all.push(await limits(word));
+    readSettings(handle({}));
+    assert.deepEqual([all[0], all[2], all[3]], [[600000, 1500], [10000000, 20000], [30000000, 60000]]);
+    assert.ok(all[1][0] > all[0][0] && all[1][0] < all[2][0], `Standard between Quick and Long: ${all[1]}`);
+});
+
+test('a habitat set aside for a species is asked about, though none of it lives there', async () => {
+    const { z, herd, settings, planner, habitats } = setup('zbm-3');
+    const sp = z.species[0];
+    await planner.askSpecies(sp);
+    const own = herd.of(sp).habitats;
+    const other = z.snap.habitats.find(h => !own.includes(h.id)).id;
+    settings.toggleHabitat(sp, herd.model(), other);
+    await planner.askSpecies(sp);
+    assert.deepEqual(habitats, [own.slice().sort(), own.concat(other).sort()], 'asked again at once, the new one with them');
+});
+
 test('one plan at a time; Stop ends it; the facts are asked again after a minute; Lua silent', async () => {
     const { z, planner, asked, later } = setup('zbm-3');
     const sp = z.species[0];
@@ -276,11 +311,15 @@ test('Deep plans a Manual run only, and Stop keeps its best so far', async () =>
     const { z, planner } = setup('zbm-3');
     const sp = z.species.find(x => z.snap.animals.filter(a => a.species === x).length > 12) || z.species[0];
     const p = planner.plan(sp, 'manual');
-    const poll = setInterval(() => { if (planner.job() && planner.job().progress > 0) planner.stop(); }, 5);
+    const manual = planner.job();
+    const poll = setInterval(() => { if (planner.job() && planner.job().deep && planner.job().progress > 0) planner.stop(); }, 5);
     const { run } = await p;
-    clearInterval(poll);
     assert.ok(run && run.moves.length > 0);
-    const auto = await planner.plan(sp, 'now');
-    assert.ok(auto.run, 'Run now searches as Auto does, to its end');
+    const going = planner.plan(sp, 'now');
+    const now = planner.job();
+    const { run: auto } = await going;
+    clearInterval(poll);
+    assert.deepEqual([manual.deep, now.deep], [true, false]);
+    assert.ok(auto, 'Run now searches as Auto does, to its end');
     readSettings(handle({}));
 });
