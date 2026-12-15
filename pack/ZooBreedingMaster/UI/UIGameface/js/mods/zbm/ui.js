@@ -45,14 +45,15 @@ export function createUi(env) {
     // ----- text cut to its room
     let remPx = 18;
     let emPerRem = 1;       // Font Size 100%; less room than any smaller size, so nothing is cut short of its edge
-    // probe: two boxes in the page, one 10rem wide and one 10em
+    // Two boxes, one 10rem wide and one 10em. They stay in the page (host): the game lays a new box out in a later frame,
+    // so one measured as it is made reads 0 (S37). While they read 0 the last figures stand
+    let probes = null;
     function measure(host) {
-        const rem = el('ZBM_probeRem'), em = el('ZBM_probeEm');
-        add(host, rem, em);
-        const w = e => (e.getBoundingClientRect ? e.getBoundingClientRect().width : 0);
-        const r = w(rem), m = w(em);
-        host.removeChild(rem);
-        host.removeChild(em);
+        if (!probes) {
+            probes = [el('ZBM_probeRem'), el('ZBM_probeEm')];
+            add(host, ...probes);
+        }
+        const [r, m] = probes.map(e => (e.getBoundingClientRect ? e.getBoundingClientRect().width : 0));
         if (r > 0 && m > 0) {
             emPerRem = r / m;
             remPx = r / 10;
@@ -138,6 +139,7 @@ export function createUi(env) {
             const shade = onClick(el('ZBM_shade'), closeList);
             const list = el('ZBM_list');
             open = { box, list, shade };
+            let heightRem = 0;
             const draw = () => {
                 clear(list);
                 const all = typeof rows === 'function' ? rows() : rows;
@@ -154,18 +156,20 @@ export function createUi(env) {
                     });
                     well.content.appendChild(row);
                 }
+                heightRem = Math.min(12, all.length) * 1.7777777778 + 0.7777777778;
                 list.style.width = `${widthRem}rem`;
-                list.style.height = `${Math.min(12, all.length) * 1.7777777778 + 0.7777777778}rem`;
+                list.style.height = `${heightRem}rem`;
                 list.appendChild(well.root);
             };
             draw();
             add(host, shade, list);
             const at = box.getBoundingClientRect ? box.getBoundingClientRect() : null;
             const page = host.getBoundingClientRect ? host.getBoundingClientRect() : null;
+            // the list's own size from its rem, not its box: a new box reads 0 (measure, above)
             if (at && page) {
-                const h = list.getBoundingClientRect().height;
+                const h = heightRem * remPx;
                 const below = at.bottom - page.top + 2;
-                list.style.left = `${Math.round(at.right - page.left - list.getBoundingClientRect().width)}px`;
+                list.style.left = `${Math.round(at.right - page.left - widthRem * remPx)}px`;
                 list.style.top = `${Math.round(below + h > page.height ? Math.max(0, at.top - page.top - h - 2) : below)}px`;
             }
         });
@@ -205,7 +209,9 @@ export function createUi(env) {
         return { root, content, update };
     }
 
-    // the game's search field (InputField.css): get() and set(text) hold its text; set runs SEARCH_MS after the last key
+    // the game's search field (InputField.css): get() and set(text) hold its text; set runs SEARCH_MS after the last key.
+    // Enter and Esc take the caret out and keep the text, as the game's do (InputFieldBase.js onWindowKeyDown); the page's
+    // own Esc doesn't come while the caret is in (S37)
     function search(prompt, get, set) {
         const root = el('ZBM_search');
         const input = doc.createElement('input');
@@ -228,7 +234,13 @@ export function createUi(env) {
             const mine = seq;
             env.setTimeout(() => { if (mine === seq) apply(); }, SEARCH_MS);
         });
-        input.addEventListener('keydown', e => { if (e.key === 'Enter' || e.keyCode === 13) apply(); });
+        input.addEventListener('keydown', e => {
+            const enter = e.key === 'Enter' || e.keyCode === 13;
+            if (!enter && e.key !== 'Escape' && e.keyCode !== 27) return;
+            e.stopPropagation();
+            if (enter) apply();
+            input.blur();
+        });
         input.addEventListener('focus', () => root.classList.add('ZBM_focused'));
         input.addEventListener('blur', () => root.classList.remove('ZBM_focused'));
         onClick(wipe, () => {
@@ -239,5 +251,5 @@ export function createUi(env) {
         return root;
     }
 
-    return { el, add, clear, onClick, icon, measure, remPx: () => remPx, fit, widthOf, addTip, hideTip, text, button, toggle, onOff, dropdown, closeList, listOpen: () => !!open, scroller, search };
+    return { el, add, clear, onClick, icon, measure, remPx: () => remPx, emPerRem: () => emPerRem, fit, widthOf, addTip, hideTip, text, button, toggle, onOff, dropdown, closeList, listOpen: () => !!open, scroller, search };
 }

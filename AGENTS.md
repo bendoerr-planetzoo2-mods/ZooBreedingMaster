@@ -65,3 +65,11 @@ Read this first. Updated: 2026-12-15.
 | `tests/lua/` | Lua tests |
 | `tests/` | Node tests (`*.test.mjs`): PZ2QoL's breeding tests as carried, `options.test.mjs` (spec 7), `parity.test.mjs`; `helpers/` (the seeded zoos), `fixtures/` |
 | `tools/` | The bare-global check; `mating_rules.py` (the game's mating rules, for the replay) |
+
+## 6. What the game does that a stand-in must copy
+
+| Fact | Grade |
+|---|---|
+| A page's event calls a Lua listener as `fn(view, value)`: the view is `AddEventListener`'s last argument. Read the second one, as BEAST's `beast.swap.lua` does | proven (S37: ZBM's answered no ask) |
+| A box just made or just shown reads 0 wide and high until a later frame. Measure boxes that stay in the page, and again later (`RECHECK_MS`); take a new box's size from its rem. `tests/helpers/dom.mjs` does the same with `fakeDocument(boxOf)` and `layOut` | proven for a page just shown (S37: names cut as at Font Size 100%); offline for a box just made (the game's own code measures in a later frame) |
+| While a text box has the caret, Esc doesn't reach BEAST; the box's own `keydown` takes the caret out | proven (S37); the second part offline (`InputFieldBase.js`) |

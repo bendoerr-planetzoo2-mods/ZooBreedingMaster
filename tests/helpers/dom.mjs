@@ -12,6 +12,8 @@ export function node(tag = 'div') {
         removeChild(c) { const i = n.children.indexOf(c); if (i < 0) throw new Error('not a child'); n.children.splice(i, 1); c.parentNode = null; return c; },
         addEventListener(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); },
         fire(ev, extra = {}) { for (const fn of listeners[ev] || []) fn({ preventDefault() {}, stopPropagation() {}, ...extra }); return (listeners[ev] || []).length; },
+        blur() { n.blurs += 1; n.fire('blur'); },
+        blurs: 0,
         // every element under this one with the class, in page order
         all(cls) { return n.children.flatMap(c => (c.classList.contains(cls) ? [c] : []).concat(c.all(cls))); },
         one(cls) { return n.all(cls)[0] || null; },
@@ -20,4 +22,26 @@ export function node(tag = 'div') {
     };
     return n;
 }
-export const fakeDocument = () => ({ createElement: node, body: node('body') });
+// boxOf(element) -> its box ({ left, top, width, height }), or nothing. With it, boxes work as in the game: an element reads
+// 0 until layOut(root) has laid out what is under root then; without it, elements have no boxes
+export function fakeDocument(boxOf = null) {
+    const box = (x = 0, y = 0, width = 0, height = 0) => ({ left: x, top: y, width, height, right: x + width, bottom: y + height });
+    const createElement = tag => {
+        const n = node(tag);
+        if (boxOf) {
+            n.laid = false;
+            n.getBoundingClientRect = () => {
+                const b = (n.laid && boxOf(n)) || {};
+                return box(b.left, b.top, b.width, b.height);
+            };
+        }
+        return n;
+    };
+    const layOut = root => {
+        for (const c of root.children) {
+            c.laid = true;
+            layOut(c);
+        }
+    };
+    return { createElement, body: node('body'), layOut };
+}

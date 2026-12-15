@@ -38,5 +38,6 @@ export const historyOf = (runs, species) => runs.filter(r => r.species === speci
 export const seasonOf = months => Math.floor((((months % 12) + 12) % 12) / 3);
 export const seasonStart = months => Math.floor(months / 3) * 3;
 
-// a run or a date told apart from another of the species (a kept mark's date has two decimals)
-export const runKey = run => `${run.species}|${run.at == null ? run.start : Math.round(run.at * 100)}`;
+// a run told apart from the species' others: its park date (a kept mark's has two decimals) and when it began, as two
+// runs can have one date while the game is paused. A bare mark has only its date
+export const runKey = run => `${run.species}|${run.at == null ? '' : Math.round(run.at * 100)}|${run.start == null ? '' : run.start}`;

@@ -4,7 +4,7 @@
 // drawn again on its own, so typing in the search, or a list left open, survives new data.
 // Runs are planned here and shown as planned; moving the animals comes with Z5, Auto's runs with Z6, Thin out now and
 // storage with Z7 and Z8 (actions: null until then, and their buttons disabled). No game imports, so Node tests it.
-import { createUi } from './ui.js';
+import { createUi, RECHECK_MS } from './ui.js';
 import { cardRows, drawCard, drawHistory, drawLast, planCard } from './card.js';
 import { drawAllPanel, drawMorePanel, drawSpeciesPanel } from './panel.js';
 import { drawSpeciesList } from './specieslist.js';
@@ -43,6 +43,18 @@ export function createPage(env) {
     }));
     const speciesWell = ui.scroller('ZBM_speciesWell', keep('species'));
     left.appendChild(speciesWell.root);
+
+    // the player's Font Size and the page's room; true when a figure changed. At once after the page shows its boxes read 0
+    // (the game lays them out in a later frame), so show() measures again at RECHECK_MS
+    function measurePage() {
+        const figures = () => [ui.emPerRem(), ui.remPx(), middleRem, heightRem].map(n => n.toFixed(3)).join(' ');
+        const was = figures();
+        ui.measure(root);
+        const box = root.getBoundingClientRect ? root.getBoundingClientRect() : { width: 0, height: 0 };
+        if (box.width / ui.remPx() > SIDES_REM) middleRem = box.width / ui.remPx() - SIDES_REM;
+        if (box.height > 0) heightRem = box.height / ui.remPx() - 1.1111111111;
+        return figures() !== was;
+    }
 
     const data = () => env.store.data();
     const runs = () => (data() && Array.isArray(data().runs) ? data().runs : []);
@@ -119,6 +131,12 @@ export function createPage(env) {
         ui.closeList();
         ui.hideTip();
         draw();
+        // its habitats, for More settings: the planner keeps the answer a minute
+        if (sp && ready()) {
+            env.planner.askSpecies(sp).then(v => {
+                if (v && shown && S.chosen === sp) drawRight();
+            });
+        }
     }
 
     // ----- the middle
@@ -278,16 +296,17 @@ export function createPage(env) {
 
     // ----- a plan
     const WHY_WORDS = { 'no answer': 'No answer from the game', 'no animals': 'No animals' };
+    // the "Planning…" chip's words, while a plan is being made; hide() stops it, show() starts it again
+    function progress() {
+        if (!env.planner.job()) return;
+        if (chip && shown) chip.textContent = planCard.words(env.planner.job());
+        later(progress, PROGRESS_MS);
+    }
     async function plan(sp, kind) {
         whys.delete(sp);
         const going = env.planner.plan(sp, kind);
-        const tick = () => {
-            if (!env.planner.job()) return;
-            if (chip && shown) chip.textContent = planCard.words(env.planner.job());
-            later(tick, PROGRESS_MS);
-        };
         draw();
-        later(tick, PROGRESS_MS);
+        later(progress, PROGRESS_MS);
         let r = null;
         try {
             r = await going;
@@ -306,9 +325,12 @@ export function createPage(env) {
     }
 
     // ----- what the page asks the game while it shows
+    // the page's showings: an answer to an ask of an earlier one starts no second round of asks
+    let showing = 0;
     async function askDate() {
+        const mine = showing;
         await env.planner.askZoo();
-        if (!shown) return;
+        if (!shown || mine !== showing) return;
         drawLeft();
         drawMiddle();
         later(askDate, DATE_MS);
@@ -325,10 +347,9 @@ export function createPage(env) {
     return {
         show() {
             shown = true;
-            ui.measure(root);
-            const box = root.getBoundingClientRect ? root.getBoundingClientRect() : { width: 0, height: 0 };
-            if (box.width / ui.remPx() > SIDES_REM) middleRem = box.width / ui.remPx() - SIDES_REM;
-            if (box.height > 0) heightRem = box.height / ui.remPx() - 1.1111111111;
+            showing += 1;
+            measurePage();
+            for (const ms of RECHECK_MS) later(() => { if (measurePage()) draw(); }, ms);
             let first = true;
             off = env.subscribe(({ snapshot }) => {
                 env.herd.take(snapshot);
@@ -344,6 +365,7 @@ export function createPage(env) {
             });
             draw();
             askDate();
+            if (env.planner.job()) later(progress, PROGRESS_MS);
         },
         hide() {
             shown = false;

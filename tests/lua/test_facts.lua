@@ -160,9 +160,10 @@ api = {
 assert(loadfile("pack/ZooBreedingMaster/Main/zbm.facts.lua"))("ZBM.Facts")
 local Facts = package.loaded["ZBM.Facts"]
 
+-- the game calls a page's listener with AddEventListener's last argument (the view), then the page's value
 local tSent, fnAsk = {}, nil
 Facts.Attach({
-	AddEventListener = function(_, sEvent, _, fn) if sEvent == "ZBM_Ask" then fnAsk = fn end end,
+	AddEventListener = function(_, sEvent, _, fn, oSelf) if sEvent == "ZBM_Ask" then fnAsk = function(v) fn(oSelf, v) end end end,
 	TriggerEventAtNextAdvance = function(_, sEvent, sId, i, n, s) tSent[#tSent + 1] = { sEvent, sId, i, n, s } end,
 })
 -- the answer to an ask, and the frames it took

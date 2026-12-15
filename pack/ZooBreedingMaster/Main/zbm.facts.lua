@@ -899,7 +899,12 @@ end
 
 -- the zoo's page
 Facts.Attach = function(oView)
-	oView:AddEventListener("ZBM_Ask", 1, function(sAsk)
-		pcall(Facts.Ask, oView, sAsk)
+	-- the game calls it with the view first, then the page's value (as BEAST's beast.swap.lua reads its own)
+	oView:AddEventListener("ZBM_Ask", 1, function(a, b)
+		local v = b
+		if v == nil and type(a) ~= "table" then
+			v = a
+		end
+		pcall(Facts.Ask, oView, v)
 	end, oView)
 end
