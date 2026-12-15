@@ -1,6 +1,6 @@
 # Zoo Breeding Master: spec (2026-12-15)
 
-Status: draft 1, for the owner's corrections. Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and two mock-ups (section 16). Open questions are in section 15.
+Status: draft 2, for the owner's corrections. Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and two mock-ups (section 16). Draft 2 takes the owner's answers to draft 1's questions a, c, d and e (section 15). Open questions are in section 15.
 
 ## 1. Bottom line
 
@@ -19,7 +19,7 @@ Status: draft 1, for the owner's corrections. Built from the owner's ideas and a
 | Programme panel | All species: what runs, what's next, what waits. One species: its Auto, settings, Bring to the trade centre, Thin out | The page's right side | Replaces the Species board's toolbar and the Breeding window's settings |
 | The breeding algorithm | Plans, Auto mode, Thin out, strands | Unchanged | Kept as it is (section 10) |
 
-1.4. **Dropped:** the Species board's habitat columns and drag and drop, moving animals by hand, the Kin planner, kin badges, inbreeding alerts and their mutes, Find a mate, Compare Mates, Genealogy, and options that don't change plans (7.6). PZ2QoL's saved data is not imported: ZBM starts fresh in every zoo.
+1.4. **Dropped:** the Species board's habitat columns and drag and drop, moving animals by hand, the Kin planner, kin badges, inbreeding alerts and their mutes, Find a mate, Compare Mates, Genealogy, Market picks, Thin out's extra board choices (9.3), and options that don't change plans (7.6). PZ2QoL's saved data is not imported: ZBM starts fresh in every zoo.
 
 1.5. **Judged by what the owner chases:** every run shows expected offspring genes and the chance of a young that is 100% in all four genes, as "1 in N". An average alone hides the top young.
 
@@ -126,7 +126,7 @@ Held animals follow the moves, "stays" in To.
 
 ## 6. The timeline (All species)
 
-6.1. **Span:** the past park year and the year ahead, seasons across the top; scroll back for older runs.
+6.1. **Span:** the past park year and the year ahead, seasons across the top; scroll back through every run kept (12.2).
 
 6.2. **Lanes:** one per species on Auto. Manual species and Manual runs are not on it.
 
@@ -204,6 +204,7 @@ These are player-wide in PZ2QoL; ZBM keeps them per species only if they cost no
 | Try every layout up to | 20,000 | Same plans at every choice in 120 test zoos |
 | CPU use | Normal | Speed only |
 | Quarantine sick animals first | On | The Market refuses sick and injured animals |
+| Market picks | (gone) | Marks Market listings, changes no plan; it may come back in Gene Lens Master |
 | `allowPlansOnline` | (gone) | Nothing reads it |
 
 7.7. **Fixed rules,** unchanged from PZ2QoL (`kinautocore.js`): an animal Auto moves stays put for a year; no move back and forth more than twice in a year; young count as breeders half a year before maturity; pairs are kept together from a month before the breeding season; at most two packs or harems change leaders per run; pack mourning cost on; the cooldown waiver and the interbirth allowance off; no strand bonus in Auto. Never moved: pregnant females, animals on the move, hands-off animals.
@@ -224,7 +225,7 @@ These are player-wide in PZ2QoL; ZBM keeps them per species only if they cost no
 
 9.2. Auto's Thin out is PZ2QoL's: 0% fertility genes on, poor genes off, too old off, young off, the species' Room kept for adults.
 
-9.3. PZ2QoL's board had more Thin out choices (poor genes, too old, young too, keep or send per animal). Whether ZBM keeps them is open (15 a).
+9.3. PZ2QoL's board's other Thin out choices (poor genes, too old, young too, keep or send per animal) are dropped. Thin out now uses exactly Auto's choices (9.2).
 
 ## 10. Kept from PZ2QoL
 
@@ -262,15 +263,20 @@ These are player-wide in PZ2QoL; ZBM keeps them per species only if they cost no
 | E10 the UI mode, or ZBM's own hook | Auto's gate (no runs while the player is moving animals, a menu is open or the park isn't live) | Designed, not built |
 | The park tick | Auto's schedule and the move engine | Built (phase 2) |
 
-11.2. **Pause between moves:** BEAST's global action pause (Trade Center Master spec 8.2, 1.5 s, never under 1 s) or PZ2QoL's own pace for moves: open (15 d).
+11.2. **Pause between moves:** BEAST's global action pause (Trade Center Master spec 8.2: 1.5 s by default, never under 1 s), shared with every mod. ZBM has no pause of its own.
 
 ## 12. Stored data
 
 12.1. Per zoo, in ZBM's slot (E6): each species' settings (7.2 to 7.4), habitats set aside, hands-off animals, Auto's ledger (next run, the one-year holds, reversals) and the run records (4.3).
 
-12.2. **Size:** PZ2QoL's breeding data came to about 70,000 characters at most (phase 4 plan 8.3). Run records add to that: a run of 40 moves is about 4,000 characters. A year of runs for 16 species every 3 months is about 64 runs. How much history to keep is open (15 c).
+12.2. **Run history is kept for the zoo's life,** not a year: Auto often changes nothing for years in a herd of long-lived, slow-breeding animals, and PZ2QoL kept far more than a year.
+- A run that moved nothing is kept as one line: its date, its kind and why nothing moved.
+- A run that moved animals is kept whole (4.3).
+- When ZBM's store for the zoo nears its budget (BEAST spec 4.12b), the oldest runs lose their move tables first and keep their date, kind and figures, so the timeline still reaches back to the zoo's first run.
 
-12.3. Nothing goes into park saves or online saves. Nothing is imported from PZ2QoL.
+12.3. **Size:** PZ2QoL's breeding data came to about 70,000 characters at most (phase 4 plan 8.3). A run of 40 moves is about 4,000 characters; one that moved nothing, under 100.
+
+12.4. Nothing goes into park saves or online saves. Nothing is imported from PZ2QoL.
 
 ## 13. Speed
 
@@ -286,14 +292,21 @@ These are player-wide in PZ2QoL; ZBM keeps them per species only if they cost no
 
 ## 15. Open
 
+15.1. Answered (draft 2):
+
+| # | Question | Answer |
+|---|---|---|
+| a | Thin out's board choices | Dropped (9.3) |
+| c | Run history | Kept for the zoo's life (12.2) |
+| d | Pause between moves | BEAST's global pause (11.2) |
+| e | Market picks | Dropped; it may come back in Gene Lens Master (7.6) |
+
+15.2. Still open:
+
 | # | Question | Why it matters |
 |---|---|---|
-| a | Thin out's board choices (poor genes, too old, young too, keep or send per animal): keep under More settings, or drop? | Thin out now is used for species not on Auto; Auto never uses them |
-| b | Advanced options per species, or player-wide as in PZ2QoL? | Per species is more to store and show; player-wide is how they work today |
-| c | Run history kept: a year (the timeline's span), or longer? | Store size (12.2) |
-| d | Pause between moves: BEAST's global pause, or PZ2QoL's own pace? | One setting for all mods, or a breeding-only one |
-| e | Market picks (marks Market listings that would raise a herd; on in the owner's settings): keep in ZBM, move to Trade Center Master, or drop? | It doesn't change plans, but it marks listings to buy |
-| f | The listed-animal rule (8.3) needs both mods to see each other's state without depending on each other: through the game's own flags, or BEAST's store? | Trade Center Master stands alone today |
+| b | Which Advanced options, if any, are global? All others are per species, per zoo | Proposed: only the search's effort (Classic search, Optimiser, Deep search and its numbers) is global: it is about the computer, not the animals |
+| f | Listed animals (8.3): how a run knows an animal is listed | Proposed: just before each move, ZBM asks the game whether the animal is listed and skips it if so ("listed on the Market"). Trade Center Master needs no change and the two mods never talk to each other. Whether the game answers for an animal in the trade centre is a check for the first session |
 
 ## 16. Sources
 
