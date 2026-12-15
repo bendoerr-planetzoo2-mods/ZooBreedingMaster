@@ -7,9 +7,9 @@ import assert from 'node:assert/strict';
 import { Sex, buildKinModel } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kincore.js';
 import { TRADE } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kinboardcore.js';
 import { planAutoRun } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kinautocore.js';
-import { GENERIC_REASONS, breedingPairsIn, explainMoves, matesIn, namesText, pairFigures } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/explain.js';
+import { GENERIC_REASONS, breedingPairsIn, explainMoves, matesIn, pairFigures } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/explain.js';
 import {
-    compactRuns, endRun, figureTexts, herdFigures, lengthText, makeRun, packRun, parkDateText, runSize, setMoveState, unpackRun,
+    compactRuns, endRun, figureTexts, herdFigures, lengthText, makeRun, packRun, parkDateText, runSize, setMoveState, topTexts, unpackRun,
 } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/run.js';
 import { makeZoo } from './helpers/zoogen.mjs';
 import { runSummary as runSummaryOf } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/run.js';
@@ -51,29 +51,33 @@ const herd = () => buildKinModel(snap([
     an('j', 'Cub', M, '1', PLAIN, { juv: true, age: 1 }),
 ]));
 
-test('a pair\'s figures: expected young genes and the chance of a 100% young', () => {
+test('a pair\'s figures: the average young, the best young possible and the chance of a 100% one', () => {
     const m = herd();
     const [hondo, zuri, nia, ama] = ['a', 'b', 'e', 'd'].map(id => m.animals.get(id));
-    assert.deepEqual(pairFigures(hondo, nia), { offspring: 1, chance: 1 });
+    assert.deepEqual(pairFigures(hondo, nia), { offspring: 1, top: 1, chance: 1 });
     const half = pairFigures(hondo, zuri);
     assert.equal(half.chance, 0.5, 'Zuri passes her good Vitality strand half the time');
     assert.ok(half.offspring > 0.9 && half.offspring < 1);
-    assert.equal(pairFigures(hondo, ama).chance, 0);
-    assert.deepEqual(pairFigures(hondo, { genes: null }), { offspring: null, chance: null });
+    assert.equal(half.top, 1);
+    const kin = pairFigures(hondo, ama);
+    assert.equal(kin.chance, 0);
+    assert.ok(kin.top < 1 && kin.top >= kin.offspring);
+    assert.deepEqual(pairFigures(hondo, { genes: null }), { offspring: null, top: null, chance: null });
 });
 
-test('herd figures: pairs able to breed in a habitat, close kin among them, the best pair', () => {
+test('herd figures: pairs able to breed in a habitat, close kin among them, the best young possible', () => {
     const m = herd();
     const f = herdFigures(m, 'Lion', INFO);
     // H1: Hondo x Zuri, Hondo x Ama (his daughter); the cub, the trade centre
     // and Kito (alone in H2) make none
     assert.equal(f.pairs, 2);
     assert.equal(f.kinPairs, 1);
-    assert.equal(f.best, 0.5);
-    assert.deepEqual(f.bestPair, ['Hondo', 'Zuri']);
-    assert.equal(f.chance, 0.25, 'the mean of 0.5 and 0');
-    assert.deepEqual(figureTexts(f), { offspring: `${Math.round(f.offspring * 100)}%`, chance: '1 in 4', best: '1 in 2', kinPairs: '1', pairs: '2' });
-    assert.deepEqual(figureTexts(herdFigures(m, 'Zebra', INFO)), { offspring: '–', chance: '–', best: '–', kinPairs: '0', pairs: '0' });
+    assert.equal(f.top, 1);
+    assert.equal(f.chance, 0.5, 'the best pair\'s, not the mean');
+    assert.deepEqual(figureTexts(f), { offspring: `${Math.round(f.offspring * 100)}%`, top: '100%', chance: '1 in 2', kinPairs: '1', pairs: '2' });
+    assert.deepEqual(figureTexts(herdFigures(m, 'Zebra', INFO)), { offspring: '–', top: '–', chance: '', kinPairs: '0', pairs: '0' });
+    assert.deepEqual(topTexts(0.94, 0), { text: '94%', chance: '' });
+    assert.deepEqual(topTexts(1, 1 / 16), { text: '100%', chance: '1 in 16' });
 });
 
 test('Why: the planner\'s reason, with the mates named where it names none', () => {
@@ -89,13 +93,14 @@ test('Why: the planner\'s reason, with the mates named where it names none', () 
     assert.equal(JSON.stringify(moves), frozen, 'explaining changes no move');
     const why = Object.fromEntries(rec.moves.map(m => [m.id, m]));
     // Nia joins Hondo (Ama has left for the trade centre)
-    assert.equal(why.e.why, 'Pairs with Hondo: offspring genes 100%, 100% young 1 in 1');
-    assert.equal(why.e.chance, 1);
+    assert.equal(why.e.why, 'With Hondo');
+    assert.deepEqual([why.e.offspring, why.e.top, why.e.chance], [1, 1, 1]);
+    assert.ok(!('mates' in why.e), 'one mate: Why says it all');
     assert.equal(why.e.from, 'Trade Centre');
     assert.equal(why.e.to, 'H1');
     // Kito goes to an empty habitat: no mate to name, the reason stays
     assert.equal(why.c.why, 'breeding programme');
-    assert.equal(why.c.chance, null);
+    assert.deepEqual([why.c.offspring, why.c.top, why.c.chance], [null, null, null]);
     assert.equal(why.d.why, 'Thin out: over the habitat\'s room');
     assert.equal(why.d.stage, 'thin');
     assert.equal(why.d.to, 'Trade Centre');
@@ -107,20 +112,21 @@ test('Why: the planner\'s reason, with the mates named where it names none', () 
     assert.equal(rec.before.pairs, 2);
     assert.equal(rec.after.pairs, 1);
     assert.equal(rec.after.kinPairs, 0);
-    assert.equal(rec.after.best, 1);
+    assert.equal(rec.after.chance, 1);
     assert.equal(parkDateText(rec.at), 'Y70 M5');
     assert.equal(parkDateText(rec.at, ['Spring', 'Summer', 'Autumn', 'Winter']), 'Y70 Summer');
 });
 
-test('Why: several mates are named, the figures are the best pair\'s; kin and other sexes are not mates', () => {
+test('Why: the best of several mates is named, the figures are that pair\'s; kin and other sexes are not mates', () => {
     const m = herd();
     const hondo = m.animals.get('a');
     assert.deepEqual(matesIn(m, hondo, '1', INFO).map(x => x.name), ['Zuri'], 'Ama is his daughter, the cub is young');
     assert.deepEqual(matesIn(m, m.animals.get('c'), '1', INFO).map(x => x.name).sort(), ['Ama', 'Zuri'], 'Kito joining H1');
     const out = explainMoves({ after: m, info: INFO, moves: [{ id: 'c', to: '1', reason: GENERIC_REASONS[0] }] });
-    assert.match(out[0].why, /^Pairs with (Zuri and Ama|Ama and Zuri): best offspring genes \d+%, no 100% young$/);
-    assert.equal(namesText(['A', 'B', 'C', 'D', 'E']), 'A, B, C and 2 more');
-    assert.equal(namesText(['A', 'B', 'C']), 'A, B and C');
+    assert.equal(out[0].why, 'With Zuri +1', 'no 100% young with either: the best young possible decides');
+    assert.deepEqual(out[0].mates, ['Zuri', 'Ama']);
+    const pair = pairFigures(m.animals.get('c'), m.animals.get('b'));
+    assert.deepEqual([out[0].offspring, out[0].top, out[0].chance], [pair.offspring, pair.top, 0]);
     // only leaders breed: a female who isn't the leader has no mates
     const lead = Object.assign({}, INFO, { leaderMale: true, leaderFemale: true });
     assert.deepEqual(matesIn(m, m.animals.get('b'), '1', lead).map(x => x.name), ['Hondo'], 'Zuri leads the females (as old as Ama, the lower id)');
@@ -153,29 +159,26 @@ test('only leaders breed: the leader male only, the leader female only, both', (
     const [rafiki, jabari, imani, nala] = ['m1', 'm2', 'f1', 'f2'].map(id => m.animals.get(id));
     // no rule: every male with every female
     assert.equal(herdFigures(m, 'Lion', INFO).pairs, 9);
-    assert.deepEqual(herdFigures(m, 'Lion', INFO).bestPair, ['Jabari', 'Nala']);
     // the leader male only: Rafiki with each female
     assert.deepEqual(pairNames(m, LEAD_MALE), ['Rafiki x Imani', 'Rafiki x Nala', 'Rafiki x Sefu']);
     const male = herdFigures(m, 'Lion', LEAD_MALE);
     assert.equal(male.pairs, 3);
-    assert.equal(male.best, 0, 'Rafiki can\'t have a 100% young with any of them');
+    assert.equal(male.chance, 0, 'Rafiki can\'t have a 100% young with any of them');
     assert.deepEqual(names(matesIn(m, jabari, '1', LEAD_MALE)), [], 'a male who doesn\'t lead has no mates');
     assert.deepEqual(names(matesIn(m, nala, '1', LEAD_MALE)), ['Rafiki']);
     // the leader female only: Imani with each male
     assert.deepEqual(pairNames(m, LEAD_FEMALE), ['Rafiki x Imani', 'Jabari x Imani', 'Tau x Imani']);
     const female = herdFigures(m, 'Lion', LEAD_FEMALE);
     assert.equal(female.pairs, 3);
-    assert.deepEqual(female.bestPair, ['Jabari', 'Imani']);
-    assert.equal(female.best, 0.5);
+    assert.equal(female.chance, 0.5, 'Jabari with Imani');
     assert.deepEqual(names(matesIn(m, nala, '1', LEAD_FEMALE)), []);
     assert.deepEqual(names(matesIn(m, jabari, '1', LEAD_FEMALE)), ['Imani']);
     // both: one pair, the leaders; the perfect pair that doesn't lead is
-    // neither a pair nor the best pair
+    // not a pair
     assert.deepEqual(pairNames(m, LEAD_BOTH), ['Rafiki x Imani']);
     const both = herdFigures(m, 'Lion', LEAD_BOTH);
     assert.equal(both.pairs, 1);
-    assert.deepEqual(both.bestPair, ['Rafiki', 'Imani']);
-    assert.equal(figureTexts(both).best, 'none');
+    assert.ok(both.top < 1 && figureTexts(both).chance === '', 'not the perfect pair\'s');
     assert.deepEqual(names(matesIn(m, rafiki, '1', LEAD_BOTH)), ['Imani']);
     assert.deepEqual(names(matesIn(m, imani, '1', LEAD_BOTH)), ['Rafiki']);
     assert.deepEqual(names(matesIn(m, jabari, '1', LEAD_BOTH)), []);
@@ -190,7 +193,7 @@ test('only leaders breed: the leader male only, the leader female only, both', (
     assert.equal(herdFigures(kin, 'Lion', LEAD_FEMALE).kinPairs, 2, 'Imani with her brothers Jabari and Tau');
 });
 
-test('a leader that can\'t breed: its sex has no breeder, so no pairs and no "Pairs with"', () => {
+test('a leader that can\'t breed: its sex has no breeder, so no pairs and nobody to name', () => {
     // the leader male on contraception (the game's leader flag, and the
     // eldest), or past breeding age: the next male does not take his place
     for (const over of [{ m1: { alpha: true, contra: true } }, { m1: { contra: true } }, { m1: { age: 16 } }]) {
@@ -198,7 +201,7 @@ test('a leader that can\'t breed: its sex has no breeder, so no pairs and no "Pa
         assert.deepEqual(pairNames(m, LEAD_BOTH), [], JSON.stringify(over));
         assert.deepEqual(pairNames(m, LEAD_MALE), [], JSON.stringify(over));
         assert.equal(herdFigures(m, 'Lion', LEAD_BOTH).pairs, 0);
-        assert.equal(herdFigures(m, 'Lion', LEAD_BOTH).best, null);
+        assert.equal(herdFigures(m, 'Lion', LEAD_BOTH).top, null);
         assert.deepEqual(names(matesIn(m, m.animals.get('f1'), '1', LEAD_BOTH)), [], 'the leader female has no mate');
         // the leader female only: the males still breed with her
         assert.equal(herdFigures(m, 'Lion', LEAD_FEMALE).pairs, 2);
@@ -212,22 +215,16 @@ test('a leader that can\'t breed: its sex has no breeder, so no pairs and no "Pa
     assert.deepEqual([off.before.pairs, off.after.pairs], [0, 0]);
     // with the leader male able to breed she pairs with him only
     const on = makeRun({ species: 'Lion', kind: 'auto', model: pack(), info: LEAD_BOTH, destinations: DEST, plan });
-    assert.match(on.moves[0].why, /^Pairs with Rafiki: offspring genes \d+%, no 100% young$/);
+    assert.equal(on.moves[0].why, 'With Rafiki');
     assert.deepEqual([on.before.pairs, on.after.pairs], [1, 1]);
-    assert.deepEqual(on.after.bestPair, ['Rafiki', 'Zawadi']);
 });
 
-test('a big herd\'s mean chance keeps its "1 in N"', () => {
-    // one pair at 1 in 256 among 30, then among 80: 1 in 7680, 1 in 20480
+test('a small chance keeps its "1 in N", and one pair of many sets the best young possible', () => {
     const herdOf = n => buildKinModel(snap([an('m', 'Big', M, '1', ONE_M)].concat(Array.from({ length: n }, (_, i) => an('f' + i, 'Cow ' + i, F, '1', i ? PLAIN : ONE_F)))));
-    const f30 = herdFigures(herdOf(30), 'Lion', INFO);
-    assert.equal(f30.pairs, 30);
-    assert.equal(figureTexts(f30).best, '1 in 256');
-    assert.equal(figureTexts(f30).chance, '1 in 7680');
-    // (4 significant digits: within 1 in 1,000 of the true N, here 1 in 20479)
-    const f80 = figureTexts(herdFigures(herdOf(80), 'Lion', INFO)).chance;
-    const n80 = Number(f80.replace('1 in ', ''));
-    assert.ok(Math.abs(n80 - 20480) / 20480 < 0.001, f80);
+    const f = herdFigures(herdOf(30), 'Lion', INFO);
+    assert.equal(f.pairs, 30);
+    assert.deepEqual([figureTexts(f).top, figureTexts(f).chance], ['100%', '1 in 256']);
+    assert.ok(f.offspring < 0.8, 'the average is over all 30');
 });
 
 test('the record: held animals, notes, states, the end and its length', () => {
@@ -290,9 +287,9 @@ test('a run that moved nothing is one line: date, kind, why', () => {
 // a run of n planned moves at park month at
 const fakeRun = (at, n, kind = 'auto') => ({
     v: 1, species: 'Lion', kind, at, start: at * 1000, end: at * 1000 + 60000, ended: 'done',
-    before: { offspring: 0.7, chance: 0.01, best: 0.0625, bestPair: ['Hondo', 'Zuri'], kinPairs: 1, pairs: 9 },
-    after: { offspring: 0.74, chance: 0.02, best: 0.125, bestPair: ['Hondo', 'Nia'], kinPairs: 0, pairs: 10 },
-    moves: Array.from({ length: n }, (_, i) => ({ id: String(i), guid: 'g' + i, name: 'Animal ' + i, sex: i % 2, from: 'Habitat 12', to: 'Habitat 14', stage: 'programme', why: 'Pairs with Hondo: offspring genes 76%, 100% young 1 in 12', chance: 0.0833, state: 'moved' })),
+    before: { offspring: 0.7, top: 0.9, chance: 0, kinPairs: 1, pairs: 9 },
+    after: { offspring: 0.74, top: 1, chance: 0.0625, kinPairs: 0, pairs: 10 },
+    moves: Array.from({ length: n }, (_, i) => ({ id: String(i), guid: 'g' + i, name: 'Animal ' + i, sex: i % 2, from: 'Habitat 12', to: 'Habitat 14', stage: 'programme', why: 'With Hondo +2', offspring: 0.76, top: 0.9, chance: 0, mates: ['Hondo', 'Kito', 'Tau'], state: 'moved' })),
     held: [{ id: 'h', guid: 'gh', name: 'Held', sex: 0, at: 'Habitat 12', why: 'it left there lately' }],
     notes: ['a note'],
 });
@@ -390,7 +387,7 @@ test('on the seeded zoos: every move has a Why, explaining changes no plan, size
             for (const m of rec.moves) {
                 assert.ok(m.why && m.from && m.to, `seed ${seed} ${sp} ${m.id}`);
                 assert.ok(!GENERIC_REASONS.includes(m.why) || m.chance == null, `a generic reason left only where no pair is made: ${m.why}`);
-                if (m.why.startsWith('Pairs with ')) named++;
+                if (m.why.startsWith('With ')) named++;
             }
             moves += rec.moves.length;
             const size = runSize(rec);
@@ -429,7 +426,7 @@ test('the stored form: moves and held animals as rows, read back the same but fo
     assert.equal(packed.packed, 1);
     assert.equal(back.packed, undefined);
     assert.equal(packRun(packed), packed, 'a stored record passes through');
-    const mark = compactRuns([endRun(JSON.parse(JSON.stringify(rec)), 'done')].concat(fakeRun(900, 3)), 800).runs[0];
+    const mark = compactRuns([endRun(JSON.parse(JSON.stringify(rec)), 'done')].concat(fakeRun(900, 3)), 500).runs[0];
     assert.ok(Array.isArray(packRun(mark)) && runSize(mark) < 60, `a mark: ${JSON.stringify(packRun(mark))}`);
     assert.deepEqual(unpackRun(JSON.parse(JSON.stringify(packRun(mark)))), mark);
     assert.equal(runSize(packed), runSize(rec));

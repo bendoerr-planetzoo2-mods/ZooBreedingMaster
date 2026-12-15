@@ -9,7 +9,6 @@
 //   thin    Thin out now (spec 9.1)
 // Its ending: done, nothing (done with no moves), stopped, refused (by the
 // game).
-import { Sex } from './kincore.js';
 import { TRADE, simulatePlan } from './kinboardcore.js';
 import { relatedBy } from './kinprogramme.js';
 import { chanceText } from './kinstrands.js';
@@ -23,6 +22,8 @@ export const RUN_ENDINGS = Object.freeze(['done', 'nothing', 'stopped', 'refused
 export const MOVE_STATES = Object.freeze(['planned', 'moved', 'failed', 'stopped', 'skipped']);
 
 const round4 = v => (v == null ? null : Math.round(v * 10000) / 10000);
+// a share as the card shows it: whole percent
+const pct = v => (v == null ? null : Math.round(v * 100));
 // a chance keeps 4 significant digits, so "1 in N" stays right however
 // small it is (a big herd's mean: one pair at 1 in 256 among 30 is 1 in 7680)
 const roundChance = v => (v == null ? null : Number(v.toPrecision(4)));
@@ -34,16 +35,16 @@ const roundChance = v => (v == null ? null : Number(v.toPrecision(4)));
 // sharing a habitat; where only leaders breed, that sex's leader only).
 //   offspring  the mean, over the pairs, of the expected average of the four
 //              genes in their young (0..1; null: no pair with genes)
-//   chance     the mean, over the pairs, of the chance of a young 100% in
-//              all four genes (0..1; null: no pair with genes)
-//   best       the highest pair's chance (0..1, null), and bestPair: its
-//              two animals' names
+//   top        the highest, over the pairs, of the best average their young
+//              can have (0..1, null)
+//   chance     the highest pair's chance of a young 100% in all four genes
+//              (0..1, null; 0 unless top is 1)
 //   kinPairs   of those pairs, the ones related at or above the close-kin
 //              line (relatedBy, the species' kin rule)
 //   pairs      the pairs that breed
 export function herdFigures(model, species, info = {}, { kinRule = 'pedigree' } = {}) {
-    let pairs = 0, kinPairs = 0, sumO = 0, nO = 0, sumC = 0, nC = 0;
-    let best = null, bestPair = null;
+    let pairs = 0, kinPairs = 0, sum = 0, n = 0;
+    let top = null, chance = null;
     for (const hab of (model && model.groups && model.groups.keys()) || []) {
         if (!hab || hab === TRADE) continue;
         for (const [a, b] of breedingPairsIn(model, hab, species, info)) {
@@ -51,39 +52,31 @@ export function herdFigures(model, species, info = {}, { kinRule = 'pedigree' } 
             if (relatedBy(model, a, b, kinRule)) kinPairs++;
             const f = pairFigures(a, b);
             if (f.offspring != null) {
-                sumO += f.offspring;
-                nO++;
+                sum += f.offspring;
+                n++;
             }
-            if (f.chance != null) {
-                sumC += f.chance;
-                nC++;
-                if (best == null || f.chance > best) {
-                    best = f.chance;
-                    const [m, w] = a.sex === Sex.Female ? [b, a] : [a, b];
-                    bestPair = [m.name || String(m.id), w.name || String(w.id)];
-                }
-            }
+            if (f.top != null && (top == null || f.top > top)) top = f.top;
+            if (f.chance != null && (chance == null || f.chance > chance)) chance = f.chance;
         }
     }
-    return {
-        offspring: round4(nO ? sumO / nO : null),
-        chance: roundChance(nC ? sumC / nC : null),
-        best: roundChance(best),
-        bestPair,
-        kinPairs,
-        pairs,
-    };
+    return { offspring: round4(n ? sum / n : null), top: round4(top), chance: roundChance(chance), kinPairs, pairs };
 }
 
-// The figures as the card shows them: "76%", "1 in 12" ('none' for 0), the
+// The best young as a card says it: { text: "94%", chance: "1 in 16" when
+// it is 100%, else '' }; '–' where unknown.
+export function topTexts(top, chance) {
+    const p = pct(top);
+    return { text: p == null ? '–' : `${p}%`, chance: p === 100 && chance > 0 ? chanceText(chance) : '' };
+}
+
+// The figures as the card shows them: "76%", "94%" and its "1 in N", the
 // counts as numbers; '–' where unknown.
 export function figureTexts(fig) {
-    const pct = v => (v == null ? '–' : `${Math.round(v * 100)}%`);
-    const one = v => (v == null ? '–' : chanceText(v));
+    const t = topTexts(fig && fig.top, fig && fig.chance);
     return {
-        offspring: pct(fig && fig.offspring),
-        chance: one(fig && fig.chance),
-        best: one(fig && fig.best),
+        offspring: fig && fig.offspring != null ? `${pct(fig.offspring)}%` : '–',
+        top: t.text,
+        chance: t.chance,
         kinPairs: fig ? String(fig.kinPairs) : '–',
         pairs: fig ? String(fig.pairs) : '–',
     };
@@ -114,10 +107,11 @@ export function animalPlace(model, a, destinations = null) {
 // args: { species, kind (RUN_KINDS), months (the park's calendar,
 // kinautocore.js calendarMonths; null: unknown), startedAt (ms, wall clock),
 // model (the herd as the run found it), info, destinations, kinRule,
-// plan: { moves, held, notes, waits } (Auto's run, kinautocore.js; a
-// programme or Thin out gives moves only) }.
-// Every move gets its Why and its pair's chance (explain.js); the plan's
-// own objects are not changed.
+// plan: { moves, held, notes, waits, programme } (Auto's run,
+// kinautocore.js; a programme or Thin out gives moves only) }.
+// Every move gets its Why and its best pair's figures (explain.js); idle is
+// the planner's count of breeders with no unrelated partner (spec 3.6). The
+// plan's own objects are not changed.
 export function makeRun({ species, kind, months = null, startedAt = Date.now(), model, info = {}, destinations = null, kinRule = 'pedigree', plan = {} }) {
     const moves = (plan.moves || []).concat(plan.waits || []);
     const after = simulatePlan(model, moves.map(m => ({ id: m.id, to: m.to })), destinations);
@@ -146,8 +140,11 @@ export function makeRun({ species, kind, months = null, startedAt = Date.now(), 
                 to: placeName(after || model, m.to, destinations),
                 stage: m.stage || (kind === 'thin' ? 'thin' : 'programme'),
                 why: w.why,
+                offspring: round4(w.offspring),
+                top: round4(w.top),
                 chance: roundChance(w.chance),
                 state: 'planned',
+                mates: w.mates.length > 1 ? w.mates : undefined,
                 wait: waitIds.has(String(m.id)) || undefined,
             };
         }),
@@ -157,7 +154,9 @@ export function makeRun({ species, kind, months = null, startedAt = Date.now(), 
         }),
         notes: (plan.notes || []).slice(),
     };
-    for (const m of rec.moves) if (m.wait === undefined) delete m.wait;
+    const idle = plan.programme && plan.programme.after ? plan.programme.after.idle : null;
+    if (typeof idle === 'number') rec.idle = idle;
+    for (const m of rec.moves) for (const k of OPTIONAL) if (m[k] === undefined) delete m[k];
     return rec;
 }
 
@@ -246,7 +245,7 @@ export function parkDateText(months, seasonNames = null) {
 // a zoo loads; the GUID stays) and packed: 1 to mark it. About 60% of the
 // plain JSON. A bare record (compactRuns) is stored as one array; a line or
 // a summary as it is.
-const MOVE_FIELDS = ['guid', 'name', 'sex', 'from', 'to', 'stage', 'why', 'chance', 'state', 'note', 'wait'];
+const MOVE_FIELDS = ['guid', 'name', 'sex', 'from', 'to', 'stage', 'why', 'offspring', 'top', 'chance', 'state', 'mates', 'note', 'wait'];
 const HELD_FIELDS = ['guid', 'name', 'sex', 'at', 'why'];
 const BARE_FIELDS = ['species', 'kind', 'at', 'ended', 'moved'];
 const toRow = (x, fields) => {
@@ -254,8 +253,8 @@ const toRow = (x, fields) => {
     while (row.length && row[row.length - 1] == null) row.pop();
     return row;
 };
-// note and wait are left out when empty; the other fields keep null
-const OPTIONAL = new Set(['note', 'wait']);
+// left out when empty; the other fields keep null
+const OPTIONAL = new Set(['mates', 'note', 'wait']);
 const fromRow = (row, fields) => {
     const x = {};
     fields.forEach((k, i) => {
