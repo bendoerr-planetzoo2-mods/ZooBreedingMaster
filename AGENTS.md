@@ -47,7 +47,7 @@ Read this first. Updated: 2026-12-15.
 |---|---|
 | Build the pack | from a BEAST checkout: `C:\Users\Rowl\Projects\Helix\cache\tools\venv\Scripts\python.exe tools\build_pack.py --cobra-tools C:\Users\Rowl\Projects\Helix\cache\tools\cobra-tools --python <same python> --src <ZooBreedingMaster>\pack\ZooBreedingMaster --out <scratch>` |
 | Lua tests (Lua 5.3) | `<cobra-tools>\modules\formats\utils\luadec\lua.exe tests/lua/test_<name>.lua`; in CI, `lua5.3` |
-| BEAST accepts the registration | `BEAST=<BEAST checkout> lua tests/lua/test_beast.lua` (BEAST's stand-ins and registration code). Without `BEAST` it is a counted skip; CI has no BEAST checkout |
+| With BEAST's own code | `BEAST=<BEAST checkout> lua tests/lua/test_beast.lua` (the registration, the zoo's key to its page) and `BEAST=<BEAST checkout> node --test tests/zoostore.test.mjs` (the data through BEAST's page store). Without `BEAST` each is a counted skip; CI has no BEAST checkout |
 | Bare globals | `python tools/check_globals.py --luac <luac> pack/ZooBreedingMaster/Main/*.lua`; its own test `python tests/test_check_globals.py <luac>` |
 | Page tests (Node 22+) | `node --test "tests/**/*.test.mjs"` (about 3 minutes: the carried breeding tests) |
 | Parity (plan 3.3) | `PZ2QOL=<PZ2QoL checkout at d9e56bf> node --test tests/parity.test.mjs` (about 45 s). A missing checkout is a counted skip; one at another commit fails. Each PR says whether parity ran, at which commit, on how many cases |
@@ -59,8 +59,8 @@ Read this first. Updated: 2026-12-15.
 | Path | What |
 |---|---|
 | `pack/ZooBreedingMaster/Main/database.zoobreedingmasterluadatabase.lua` | Registers with BEAST (`AddBEASTMod`) |
-| `pack/ZooBreedingMaster/Main/zbm.*.lua` | Lua: moves, the gate, fetching (from Z4) |
-| `pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/` | Page code. The carried algorithm (Z1): `kin*.js` and `speciesnamecore.js` as PZ2QoL's; ZBM's changes in them are marked `ZBM:` (`kinprogtune.js`, `kinprogdeep.js`). `globals.js` (the global settings) and `log.js`. Then the run (Z2) and the pages (Z4) |
+| `pack/ZooBreedingMaster/Main/zbm.*.lua` | Lua. `zbm.zoo.lua`: the open zoo's key (Z4a). Then moves, the gate, fetching (from Z4) |
+| `pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/` | Page code. The carried algorithm (Z1): `kin*.js` and `speciesnamecore.js` as PZ2QoL's; ZBM's changes in them are marked `ZBM:` (`kinprogtune.js`, `kinprogdeep.js`). `globals.js` (the global settings) and `log.js`. Then the run (Z2), the data kept per zoo (`zoostore.js` and its measure `slottext.js`, opened by `park.js`, Z4a) and the pages (Z4) |
 | `tests/lua/` | Lua tests |
 | `tests/` | Node tests (`*.test.mjs`): PZ2QoL's breeding tests as carried, `options.test.mjs` (spec 7), `parity.test.mjs`; `helpers/` (the seeded zoos), `fixtures/` |
 | `tools/` | The bare-global check; `mating_rules.py` (the game's mating rules, for the replay) |
