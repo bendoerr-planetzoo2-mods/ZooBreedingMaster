@@ -223,6 +223,7 @@ local function habitatOk(tAPIs, h, tGuids)
 	end
 	return true, nil
 end
+Facts.HabitatOk = habitatOk      -- zbm.moves.lua asks it again just before a move
 
 -----------------------------------------------------------------------
 -- A species' rules

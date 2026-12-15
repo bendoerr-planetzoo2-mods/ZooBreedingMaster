@@ -6,16 +6,15 @@ import { TRADE } from './kinboardcore.js';
 const homeOf = a => a.hab || (a.lt === 'trade' ? TRADE : '');
 const living = a => a && a.alive !== false;
 
-// who is in a habitat: this species' adults and young, and the other species there. skip: ids left out (the animals the
-// plan moves). sent: moves made that the herd may not show yet, [{ id, to }]
-function groupOf(model, species, hab, skip, sent) {
+// who is in a habitat: this species' adults and young, and the other species there. sent: moves made that the herd may not
+// show yet, [{ id, to }]
+function groupOf(model, species, hab, sent) {
     const adults = new Map(), young = new Set(), others = new Set();
     const to = new Map((sent || []).map(s => [String(s.id), String(s.to)]));
     for (const a of model.animals.values()) {
         if (!living(a) || a.exhibit) continue;
         if ((to.has(String(a.id)) ? to.get(String(a.id)) : homeOf(a)) !== hab) continue;
         if (a.species !== species) others.add(a.species);
-        else if (skip.has(String(a.id))) continue;
         else if (a.juv) young.add(String(a.id));
         else adults.set(String(a.id), a.name);
     }
@@ -24,17 +23,16 @@ function groupOf(model, species, hab, skip, sent) {
 
 // moves: [{ id, to }]; settings: the species' settings as one text (settings.js planPrint)
 export function usesOf(model, species, moves, settings = '') {
-    const ids = new Set(moves.map(m => String(m.id)));
     const habitats = new Map();
     for (const m of moves) {
         const hab = String(m.to);
-        if (hab !== TRADE && !habitats.has(hab)) habitats.set(hab, groupOf(model, species, hab, ids));
+        if (hab !== TRADE && !habitats.has(hab)) habitats.set(hab, groupOf(model, species, hab));
     }
     const animals = moves.map(m => {
         const a = model.animals.get(String(m.id));
         return { id: String(m.id), name: (a && a.name) || String(m.id), home: a ? homeOf(a) : '', preg: !!(a && a.preg) };
     });
-    return { species, ids, animals, habitats, settings };
+    return { species, animals, habitats, settings };
 }
 
 // What has changed since, in words, or null when the plan still fits. names: { species(id), place(habitat id) }
@@ -44,11 +42,12 @@ export function staleWhy(uses, model, settings, names, sent = []) {
     for (const x of uses.animals) {
         const a = model.animals.get(x.id);
         if (!living(a)) return `${x.name} is no longer in the zoo`;
-        if (a.moving || homeOf(a) !== x.home) return `${x.name} has moved`;
+        if (a.moving) return `${x.name} is being moved`;
+        if (homeOf(a) !== x.home) return `${x.name} has moved`;
         if (a.preg && !x.preg) return `${x.name} is pregnant`;
     }
     for (const [hab, was] of uses.habitats) {
-        const now = groupOf(model, uses.species, hab, uses.ids, sent);
+        const now = groupOf(model, uses.species, hab, sent);
         const place = names.place(hab);
         for (const sp of now.others) if (!was.others.has(sp)) return `${names.species(sp)} moved into ${place}`;
         for (const [id, name] of now.adults) if (!was.adults.has(id)) return was.young.has(id) ? `${name} has grown up in ${place}` : `${name} is in ${place} now`;

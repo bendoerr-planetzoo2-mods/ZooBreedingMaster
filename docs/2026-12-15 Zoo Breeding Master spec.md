@@ -88,7 +88,7 @@ Status: draft 5: a plan that goes out of date (4.8), no quarantine step (7.6), t
 
 4.5. **One run at a time across species,** as in PZ2QoL. Others wait their turn; the panel shows the order.
 
-4.6. **Stop** ends a run after the move in hand. The moves not made stay on the card as not made.
+4.6. **Stop** ends a run after the move in hand. The moves not made stay on the card as not made. An animal already on its way arrives.
 
 4.7. **Manual run:** Run programme shows "Planning…" while the search runs (up to about 6 s, the Standard search), then the plan as a run card marked "Planned, nothing moved yet", how many moves, with Move now and Discard. Discard keeps nothing. Move now runs the moves as any run.
 
@@ -231,7 +231,7 @@ Everything else is per species, per zoo.
 
 8.2. **Bring to the trade centre:** for one species ("Bring N stored adults to the trade centre") or all ("Bring all stored animals to the trade centre"). As PZ2QoL's: ZBM opens Animal Storage in the hub, ticks the animals, presses the game's own Send to Zoo, and back in the zoo sends each arrival to the trade centre, one at a time. The park has no call to take an animal out of storage.
 
-8.3. **Listed animals:** just before each move, ZBM asks the game whether the animal is listed on the Market; if it is, the move is skipped and its row says "Listed on the Market". The call is the one the zoo's own animal list uses (`GetRelocatePreventers`, its `bListed`). Trade Center Master needs no change, and the two mods never talk to each other. PZ2QoL never checked this. Whether a listed animal can be in the zoo at all, and what the call says of it, is checked in the first session that moves animals.
+8.3. **Listed animals:** just before each move, ZBM asks the game whether the animal is listed on the Market; if it is, the move isn't made and its row says "Listed on the Market". The call is the one the zoo's own animal list uses (`GetRelocatePreventers`, its `bListed`). Trade Center Master needs no change, and the two mods never talk to each other. PZ2QoL never checked this. Whether a listed animal can be in the zoo at all, and what the call says of it, is checked in the first session that moves animals.
 
 8.4. **Plan with stored animals** (global, off by default): on, a run may also pick stored adults. The zoo reads them with genes and parents (`GetAdultsOfSpeciesInStorageSplitByGender`, `GetMarketAnimalCompareMatesData`, `GetParents`), in an online Franchise only, at most 150 a species. A plan that picks one fetches it as in 8.2, which switches the player to Animal Trading & Storage and back during the run. Off, stored animals are counted in the panel but never planned with.
 

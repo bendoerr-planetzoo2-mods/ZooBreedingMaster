@@ -5,10 +5,10 @@
 --  (docs/2026-12-15 Zoo Breeding Master spec.md).
 --  Needs BEAST 0.1.
 --
---  Release 1 plan steps Z0, Z4a and Z4: the registration, the data kept
+--  Release 1 plan steps Z0, Z4a, Z4 and Z5: the registration, the data kept
 --  per zoo (zbm.zoo.lua, js/mods/zbm/zoostore.js), the main page
 --  (js/mods/zbm/page.js), what the planner needs from the game
---  (zbm.facts.lua) and the global settings
+--  (zbm.facts.lua), the moves (zbm.moves.lua) and the global settings
 --  (docs/2026-12-15 Zoo Breeding Master release 1 plan.md).
 --
 --  The game runs this file without catching errors (BEAST spec 2.55):
@@ -29,7 +29,7 @@ local Database = module(...)
 -- function sName of each of ZBM's modules that has it, the modules loaded
 -- on first use (never at this file's top level); one's error doesn't stop
 -- the others, and the first is passed on for BEAST to count and report
-local MODULES = { "ZBM.Zoo", "ZBM.Facts" }
+local MODULES = { "ZBM.Zoo", "ZBM.Facts", "ZBM.Moves" }
 local function each(sName, ...)
 	local sErr = nil
 	for i = 1, #MODULES do
