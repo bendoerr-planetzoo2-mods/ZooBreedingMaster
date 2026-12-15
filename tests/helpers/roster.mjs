@@ -8,16 +8,20 @@
 // species: Helix `app/data/species.json` .species (Zoopedia, keyed by the
 //   game's species id: adult, sterile, groupMin, groupMax, maxMales,
 //   maxFemales, interbirth, mating).
-// The game-side facts the roster lacks (contraception, habitat room, the
-// game's own destinations, leaders) are filled plainly: no contraception,
-// room from the group size, a species may move between its own habitats,
-// leaders for the pack species named in LEADERS. Both planners get the same
-// zoo, so parity holds whatever they are.
+// mating: the game's mating rules (animals.fdb Social_MatingRules, exported
+//   by tools/mating_rules.py; the game's data, never committed), keyed by the
+//   game's species id: OnlyLeaderMaleCanMate, OnlyLeaderFemaleCanMate,
+//   MourningSeasons, ... Read as PZ2QoL reads it in the game (pz2qol.kin.lua):
+//   leaderMale, leaderFemale only when set, mourningSeasons.
+// The game-side facts the roster lacks are filled plainly: no contraception,
+// room from the group size, a species may move between its own habitats, no
+// pair bonds (every animal has no mates and no bond, so no plan weighs
+// splitting a bonded pair or the mourning after it; the parity test's bonded
+// zoos cover bonds). Both planners get the same zoo, so parity holds
+// whatever they are.
 import { Sex } from '../../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kincore.js';
 
 const MATING = { Polygynous: 'polygyny', Monogamous: 'monogamy', Polyandrous: 'polyandry', Promiscuous: 'mixed' };
-// only leaders breed (the game's leaderMale, leaderFemale), as kinprogramme.js names them
-const LEADERS = { 'African Wild Dog': { leaderMale: true, leaderFemale: true }, 'Grey Wolf': { leaderMale: true, leaderFemale: true }, 'Plains Zebra': { leaderMale: true } };
 const DEFAULT_FACTS = { adult: 3, sterile: null, groupMin: 2, groupMax: 10, maxMales: 1, maxFemales: 9, interbirth: 1, mating: 'Polygynous' };
 
 const words = s => new Set(String(s).replace(/'/g, '').replace(/([a-z])([A-Z])/g, '$1 $2').split(/[\s_]+/).filter(Boolean).map(w => w.toLowerCase()));
@@ -39,6 +43,19 @@ export function speciesIdFor(display, species) {
     return best;
 }
 
+// One species' mating rules as PZ2QoL's Lua passes them to the planner
+// (Kin._SpeciesDb, SpeciesInfo): only leaders breed (kinprogramme.js
+// groupRule), the seasons a monogamous animal mourns its mate (packMourn).
+const yes = v => v === true || v === 1 || v === '1' || v === 'true';
+export function matingFacts(rule) {
+    const out = {};
+    if (yes(rule.OnlyLeaderMaleCanMate)) out.leaderMale = true;
+    if (yes(rule.OnlyLeaderFemaleCanMate)) out.leaderFemale = true;
+    const n = rule.MourningSeasons == null ? NaN : Number(rule.MourningSeasons);
+    if (n >= 0) out.mourningSeasons = n;
+    return out;
+}
+
 export function rosterZoos(roster) {
     const out = new Set();
     for (const a of roster.animals || []) if (a.status && a.status !== 'Ancestor only' && a.status !== 'Market offer' && a.hab) out.add(a.status);
@@ -46,18 +63,25 @@ export function rosterZoos(roster) {
 }
 
 // -> { snap, species: [display name], info: { sp: speciesInfo }, dest,
-//      unknown: [display names with no Zoopedia facts] }
-export function zooFromRoster(roster, zoo, species = {}) {
+//      unknown: [display names with no Zoopedia facts],
+//      noRules: [display names with no mating rules] }
+// A species with no Zoopedia facts is found in the mating rules by the same
+// words.
+export function zooFromRoster(roster, zoo, species = {}, mating = {}) {
     const all = roster.animals || [];
     const live = all.filter(a => a.status === zoo);
     const habNames = [...new Set(live.map(a => a.hab).filter(Boolean))].sort();
     const habId = new Map(habNames.map((n, i) => [n, String(i + 1)]));
     const names = [...new Set(live.map(a => a.sp))].sort();
-    const facts = {}, unknown = [];
+    const facts = {}, rules = {}, unknown = [], noRules = [];
     for (const sp of names) {
         const id = speciesIdFor(sp, species);
         if (!id) unknown.push(sp);
         facts[sp] = Object.assign({}, DEFAULT_FACTS, id ? species[id] : {});
+        const rid = id || speciesIdFor(sp, mating);
+        const rule = rid && mating ? mating[rid] : null;
+        if (!rule) noRules.push(sp);
+        rules[sp] = rule ? matingFacts(rule) : {};
     }
     const genes = st => (st ? { S: st.V.join(''), L: st.L.join(''), F: st.F.join(''), I: st.I.join('') } : null);
     const animals = live.map(a => {
@@ -91,8 +115,8 @@ export function zooFromRoster(roster, zoo, species = {}) {
             sexMax: { male: f.maxMales, female: f.maxFemales },
             interBirthYears: f.interbirth,
             habitats: Object.fromEntries(own.map(h => [h, {}])),
-        }, LEADERS[sp] || {});
+        }, rules[sp]);
         bySpecies[sp] = Object.fromEntries(own.map(h => [h, { ok: true }]));
     }
-    return { snap, species: names, info, dest: { bySpecies, habitats: habitats.map(h => ({ id: h.id, name: h.name })), tradeCentre: { id: '99', name: 'Trade Centre' } }, unknown };
+    return { snap, species: names, info, dest: { bySpecies, habitats: habitats.map(h => ({ id: h.id, name: h.name })), tradeCentre: { id: '99', name: 'Trade Centre' } }, unknown, noRules };
 }

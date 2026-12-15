@@ -1,17 +1,26 @@
 // node --test tests/roster.test.mjs
 // The replay's zoo from a Helix roster (tests/helpers/roster.mjs, release
-// 1 plan Z3), on a made-up roster: no owner data in the repo.
+// 1 plan Z3), on a made-up roster and made-up mating rules: no owner data
+// and no game data in the repo.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Sex, buildKinModel } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kincore.js';
-import { planProgramme } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kinprogramme.js';
-import { rosterZoos, speciesIdFor, zooFromRoster } from './helpers/roster.mjs';
+import { groupRule, planProgramme } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kinprogramme.js';
+import { matingFacts, rosterZoos, speciesIdFor, zooFromRoster } from './helpers/roster.mjs';
 
 const SPECIES = {
     Leopard_African: { adult: 2.5, sterile: 15, groupMin: 1, groupMax: 2, maxMales: 1, maxFemales: 1, interbirth: 1.73, mating: 'Promiscuous' },
     Oryx_Gemsbok: { adult: 2, sterile: null, groupMin: 5, groupMax: 10, maxMales: 1, maxFemales: 9, interbirth: 0.833, mating: 'Polygynous' },
     Dog_AfricanWild: { adult: 1.5, sterile: 10, groupMin: 2, groupMax: 27, maxMales: 26, maxFemales: 26, interbirth: 1, mating: 'Monogamous' },
     Gazelle_Thomsons: { adult: 2, sterile: null, groupMin: 3, groupMax: 36, maxMales: 1, maxFemales: 35, interbirth: 0.5, mating: 'Polygynous' },
+};
+// made-up mating rules (not the game's), in tools/mating_rules.py's shape
+const rule = (male, female, mourn) => ({ MaleHasSingleMate: 0, FemaleHasSingleMate: 0, OnlyLeaderMaleCanMate: male, OnlyLeaderFemaleCanMate: female, MourningSeasons: mourn });
+const MATING = {
+    Oryx_Gemsbok: rule(1, 0, 0),
+    Leopard_African: rule(0, 1, 0.0),
+    Dog_AfricanWild: rule(1, 1, 6.0),
+    Okapi: rule(1, 0, 2),
 };
 const st = (a, b) => ({ V: [a, b], L: [a, b], F: [a, b], I: [a, b] });
 const ROSTER = {
@@ -37,7 +46,7 @@ test('species ids by name: all the words, the fewest others', () => {
 
 test('a roster\'s zoos, and one zoo as a kin snapshot with species info and destinations', () => {
     assert.deepEqual(rosterZoos(ROSTER), ['Zoo A', 'Zoo B']);
-    const z = zooFromRoster(ROSTER, 'Zoo A', SPECIES);
+    const z = zooFromRoster(ROSTER, 'Zoo A', SPECIES, MATING);
     assert.deepEqual(z.species, ['African Leopard', 'Gemsbok', 'Okapi']);
     assert.deepEqual(z.unknown, ['Okapi']);
     assert.deepEqual(z.snap.habitats.map(h => h.name), ['Leopard 01', 'Okapi 01', 'Plains 1', 'Plains 2']);
@@ -56,6 +65,39 @@ test('a roster\'s zoos, and one zoo as a kin snapshot with species info and dest
     assert.deepEqual(Object.keys(z.dest.bySpecies.Gemsbok).sort(), [byId.g1.hab, byId.g2.hab].sort());
     const model = buildKinModel(z.snap);
     assert.ok(planProgramme(model, 'Gemsbok', z.info.Gemsbok, z.dest, {}), 'the planner takes it');
-    const dogs = zooFromRoster({ animals: [{ id: 'd1', sp: 'African Wild Dog', name: 'D', sex: 'M', age: 3, status: 'Z', hab: 'Den', st: null }] }, 'Z', SPECIES);
-    assert.equal(dogs.info['African Wild Dog'].leaderMale, true);
+});
+
+test('the game\'s mating rules by species id: leaders, mourning', () => {
+    assert.deepEqual(matingFacts(rule(1, 0, 0)), { leaderMale: true, mourningSeasons: 0 }, 'a leader flag only when set, as PZ2QoL\'s Lua');
+    assert.deepEqual(matingFacts(rule('1', 'true', 4.0)), { leaderMale: true, leaderFemale: true, mourningSeasons: 4 });
+    assert.deepEqual(matingFacts({ OnlyLeaderMaleCanMate: 0 }), {}, 'no mourning seasons: none');
+    const z = zooFromRoster(ROSTER, 'Zoo A', SPECIES, MATING);
+    assert.deepEqual(z.noRules, []);
+    assert.equal(z.info.Gemsbok.leaderMale, true);
+    assert.equal('leaderFemale' in z.info.Gemsbok, false);
+    assert.equal(z.info.Gemsbok.mourningSeasons, 0);
+    assert.equal(z.info['African Leopard'].leaderFemale, true);
+    assert.equal('leaderMale' in z.info['African Leopard'], false);
+    assert.equal(z.info.Okapi.leaderMale, true, 'no Zoopedia facts: found in the mating rules by name');
+    assert.equal(z.info.Okapi.mourningSeasons, 2);
+    // the planner reads them: a harem (one breeding male per habitat)
+    assert.deepEqual([groupRule(z.info.Gemsbok).m, groupRule(z.info.Gemsbok).f, groupRule(z.info.Gemsbok).source], [1, Infinity, 'game']);
+    const dogs = zooFromRoster({ animals: [{ id: 'd1', sp: 'African Wild Dog', name: 'D', sex: 'M', age: 3, status: 'Z', hab: 'Den', st: null }] }, 'Z', SPECIES, MATING);
+    assert.deepEqual(['leaderMale', 'leaderFemale', 'mourningSeasons'].map(k => dogs.info['African Wild Dog'][k]), [true, true, 6]);
+    assert.equal(groupRule(dogs.info['African Wild Dog']).pack, true, 'only the leader pair breeds: a pack');
+    // no rules for a species: none set, and named
+    const bare = zooFromRoster(ROSTER, 'Zoo A', SPECIES, { Oryx_Gemsbok: rule(1, 0, 0) });
+    assert.deepEqual(bare.noRules, ['African Leopard', 'Okapi']);
+    assert.equal('leaderFemale' in bare.info['African Leopard'], false);
+    assert.equal('mourningSeasons' in bare.info.Okapi, false);
+    const none = zooFromRoster(ROSTER, 'Zoo A', SPECIES);
+    assert.deepEqual(none.noRules, none.species, 'no mating table: no rules');
+    assert.equal('leaderMale' in none.info.Gemsbok, false);
+});
+
+test('a roster with no zoo: no animal with a zoo and a habitat', () => {
+    assert.deepEqual(rosterZoos({ animals: [] }), []);
+    assert.deepEqual(rosterZoos({}), []);
+    assert.deepEqual(rosterZoos({ animals: ROSTER.animals.map(a => Object.assign({}, a, { hab: '' })) }), []);
+    assert.deepEqual(rosterZoos({ animals: ROSTER.animals.map(a => ({ id: a.id, sp: a.sp, where: a.status, hab: a.hab })) }), [], 'status under another name');
 });
