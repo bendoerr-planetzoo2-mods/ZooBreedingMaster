@@ -11,7 +11,7 @@ const load = name => import(new URL(`../pack/ZooBreedingMaster/UI/UIGameface${J}
 const { ANSWER_MS, createAsks } = await load('asks.js');
 const { createHerd } = await load('herd.js');
 const { ADVANCED, MORE, UP_FRONT, createSettings } = await load('settings.js');
-const { createPlanner, FACTS_MS } = await load('planner.js');
+const { createPlanner, FACTS_MS, placesFor } = await load('planner.js');
 const { getPref, readSettings, OPTIMISER_PREF, SEARCH_PREF } = await load('globals.js');
 const { getOptimiser, deepSettings } = await load('kinprogdeep.js');
 const { planAutoRun } = await load('kinautocore.js');
@@ -179,8 +179,20 @@ test('the herd: species with their counts, one model a close-kin line, BEAST\'s 
 });
 
 // ----- a plan
+// open: as the game has it, every habitat suits every species, and one more stands empty
 function setup(seed, over = {}) {
     const z = makeZoo(seed);
+    if (over.open) {
+        const free = { id: 'free', name: 'Free', hid: 'free' };
+        z.snap.habitats.push(free);
+        z.dest.habitats.push({ id: free.id, name: free.name });
+        for (const sp of z.species) {
+            for (const h of z.snap.habitats) {
+                z.dest.bySpecies[sp][h.id] = { ok: true };
+                z.info[sp].habitats[h.id] = z.info[sp].habitats[h.id] || Object.values(z.info[sp].habitats)[0];
+            }
+        }
+    }
     const herd = createHerd();
     herd.take(clone(z.snap));
     const d = data();
@@ -252,13 +264,46 @@ test('a full trade centre reaches the plan: nothing is sent there', async () => 
     let sent = 0, kept = 0;
     for (const seed of ['zbm-3', 'zbm-4', 'zbm-5']) {
         const room = setup(seed), full = setup(seed, { full: true });
-        const tc = r => r.run.moves.filter(m => m.to === room.z.dest.tradeCentre.name).length;
+        const tc = r => r.run.moves.filter(m => m.to === 'Trade centre').length;
         for (const sp of room.z.species) {
             sent += tc(await room.planner.plan(sp, 'manual'));
             kept += tc(await full.planner.plan(sp, 'manual'));
         }
     }
     assert.ok(sent > 0 && kept === 0, `${sent} sent; with no room ${kept}`);
+});
+
+test('with no habitat set aside a species goes where it lives and to free habitats, never in with others; set aside, where the player says', async () => {
+    const ok = { ok: true };
+    const dest = { habitats: [], bySpecies: { Lion: { 1: ok, 2: ok, 3: ok, 4: ok, 5: { ok: false, reason: 'the water is saltwater' } }, Crab: { 1: ok } } };
+    const before = JSON.stringify(dest);
+    // 1 lions and crabs, 2 crabs alone, 3 free, 4 a dead crab's
+    const model = { animals: new Map([['Lion', '1'], ['Crab', '1'], ['Crab', '2'], ['Crab', '4', false], ['Crab', '']].map(([species, hab, alive], i) => [String(i), { species, hab, alive }])) };
+    const to = (species, aside) => Object.entries(placesFor(dest, model, species, aside).bySpecies[species]).filter(([, d]) => d.ok).map(([h]) => h);
+    assert.deepEqual(to('Lion', new Map()), ['1', '3', '4']);
+    assert.deepEqual(to('Lion', new Map([['2', new Set(['Lion'])]])), ['1', '2', '3', '4'], 'the player set one aside: the programme keeps to it itself');
+    assert.equal(placesFor(dest, model, 'Lion', new Map()).bySpecies.Lion[2].reason, 'Another species lives there');
+    assert.equal(placesFor(dest, model, 'Lion', new Map()).bySpecies.Crab, dest.bySpecies.Crab);
+    assert.equal(JSON.stringify(dest), before);
+    // whole plans on seeded zoos
+    let into = 0, free = 0, moves = 0;
+    for (let i = 1; i <= 14; i++) {
+        const { z, planner } = setup(`zbm-${i}`, { open: true });
+        const names = new Map(z.snap.habitats.map(h => [h.name, h.id]));
+        const live = (hab, sp) => z.snap.animals.filter(a => a.hab === hab && (!sp || a.species === sp)).length;
+        for (const sp of z.species) {
+            const { run } = await planner.plan(sp, 'manual');
+            for (const m of run.moves) {
+                if (!names.has(m.to)) continue;
+                moves += 1;
+                assert.ok(live(names.get(m.to), sp) || !live(names.get(m.to)), `zbm-${i}: ${sp} in with others at ${m.to}`);
+                free += live(names.get(m.to)) ? 0 : 1;
+            }
+            const raw = planAutoRun({ model: buildKinModel(clone(z.snap)), species: sp, info: z.info[sp], destinations: z.dest, settings: { on: true }, view: {}, tradeFree: 140, tune: Object.assign({}, START_TUNING), months: 853.5 });
+            into += raw.moves.filter(m => m.to !== 'trade' && live(String(m.to)) && !live(String(m.to), sp)).length;
+        }
+    }
+    assert.ok(moves > 50 && free > 0 && into > 10, `${moves} moves, ${free} to free habitats; the carried planner alone sends ${into} in with others`);
 });
 
 test('Classic search, a global setting, reaches the search: how many layouts it may try, and how long', async () => {

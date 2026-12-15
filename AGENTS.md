@@ -72,4 +72,6 @@ Read this first. Updated: 2026-12-15.
 |---|---|
 | A page's event calls a Lua listener as `fn(view, value)`: the view is `AddEventListener`'s last argument. Read the second one, as BEAST's `beast.swap.lua` does | proven (S37: ZBM's answered no ask) |
 | A box just made or just shown reads 0 wide and high until a later frame. Measure boxes that stay in the page, and again later (`RECHECK_MS`); take a new box's size from its rem. `tests/helpers/dom.mjs` does the same with `fakeDocument(boxOf)` and `layOut` | proven for a page just shown (S37: names cut as at Font Size 100%); offline for a box just made (the game's own code measures in a later frame) |
+| The game lets a species into almost every habitat, other species' included (`IsValidHabitatForAnimalsGUID`). The seeded zoos and the rosters allow only a few: `setup(seed, { open: true })` in `tests/planner.test.mjs` is as the game has it | proven (S37: plans put flamingos in with hyenas) |
+| New data can redraw a button between its press and its release, and the click is lost. What the page draws by itself goes through `whenFree` (`page.js`) | proven (S37) |
 | While a text box has the caret, Esc doesn't reach BEAST; the box's own `keydown` takes the caret out | proven (S37); the second part offline (`InputFieldBase.js`) |

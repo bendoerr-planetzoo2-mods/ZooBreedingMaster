@@ -8,9 +8,22 @@ import { planProgrammeAsync } from './kinprogramme.js';
 import { runTuning, tuningCull } from './kinprogtune.js';
 import { CPU_STEPS, deepSettings, getOptimiser } from './kinprogdeep.js';
 import { getPref, SEARCH_PREF } from './globals.js';
+import { assignedHabitatsOf } from './kinboardcore.js';
 import { makeRun } from './run.js';
 
 export const FACTS_MS = 60000;      // a species' facts are asked again after this (PZ2QoL: its rules 60 s, its places 30 s)
+
+// Where a species may go. With none of its habitats set aside: the ones it lives in and the free ones that suit it (spec
+// 7.3); the carried planner would use every habitat the game allows, and put flamingos in with hyenas (S37). -> the
+// destinations, with the habitats where only other species live refused; the given ones are not changed
+export function placesFor(destinations, model, species, assignments) {
+    const all = destinations.bySpecies && destinations.bySpecies[species];
+    if (!all || assignedHabitatsOf(assignments, species).length) return destinations;
+    const own = new Set(), others = new Set();
+    for (const a of model.animals.values()) if (a.hab && a.alive !== false) (a.species === species ? own : others).add(String(a.hab));
+    const mine = Object.fromEntries(Object.entries(all).map(([h, d]) => [h, d.ok && others.has(h) && !own.has(h) ? { ok: false, reason: 'Another species lives there' } : d]));
+    return Object.assign({}, destinations, { bySpecies: Object.assign({}, destinations.bySpecies, { [species]: mine }) });
+}
 
 // env: { asks (asks.js), herd (herd.js), settings() (settings.js), now(), search (kinprogramme.js planProgrammeAsync when left
 // out; a test sees what it is given) }
@@ -56,12 +69,13 @@ export function createPlanner(env) {
             const set = s.of(species);
             const model = env.herd.model(set.kin);
             if (!model || !env.herd.of(species)) return { why: 'no animals' };
-            const { destinations } = known;
+            const assignments = s.habitats(model);
+            const destinations = placesFor(known.destinations, model, species, assignments);
             const info = known.info || null;
             const tune = runTuning(set.tune, { search: getPref(SEARCH_PREF) });
             const free = zoo && typeof zoo.tcMax === 'number' && typeof zoo.tcCount === 'number' ? Math.max(0, zoo.tcMax - zoo.tcCount) : null;
             const years = months() == null ? 0 : months() / 12;
-            const input = { model, species, info, destinations, assignments: s.habitats(model), settings: set, ratio: set.ratio,
+            const input = { model, species, info, destinations, assignments, settings: set, ratio: set.ratio,
                 view: ledgerView(s.ledger, model, years, at), tradeFree: free, tune, months: months() };
             const prep = prepareAutoRun(input);
             const options = programmeOptionsFor(prep.settings, set.ratio, prep.pins, tune, prep.waive, prep.waiveGain);

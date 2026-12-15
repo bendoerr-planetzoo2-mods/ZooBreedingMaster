@@ -52,7 +52,7 @@ export function drawSetting(ui, s, o) {
     if (s.kind === 'habitats') {
         const set = () => { const out = new Set(); if (o.model) for (const [hab, list] of o.settings.habitats(o.model)) if (list.has(o.species)) out.add(hab); return out; };
         const n = set().size;
-        return drop(n ? `${n} set aside` : 'Any', () => o.places.map(p => ({ id: p.id, label: p.name, on: set().has(p.id), off: p.ok === false ? p.why || 'Not suitable' : null })), id => o.toggleHabitat(id), true);
+        return drop(n ? `${n} set aside` : 'Own and free', () => o.places.map(p => ({ id: p.id, label: p.name, on: set().has(p.id), off: p.ok === false ? p.why || 'Not suitable' : null })), id => o.toggleHabitat(id), true);
     }
     const pins = () => new Set(o.settings.pins(o.species, o.model).map(a => a.id));
     const n = pins().size;

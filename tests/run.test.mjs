@@ -96,14 +96,14 @@ test('Why: the planner\'s reason, with the mates named where it names none', () 
     assert.equal(why.e.why, 'With Hondo');
     assert.deepEqual([why.e.offspring, why.e.top, why.e.chance], [1, 1, 1]);
     assert.ok(!('mates' in why.e), 'one mate: Why says it all');
-    assert.equal(why.e.from, 'Trade Centre');
+    assert.equal(why.e.from, 'Trade centre');
     assert.equal(why.e.to, 'H1');
     // Kito goes to an empty habitat: no mate to name, the reason stays
     assert.equal(why.c.why, 'breeding programme');
     assert.deepEqual([why.c.offspring, why.c.top, why.c.chance], [null, null, null]);
     assert.equal(why.d.why, 'Thin out: over the habitat\'s room');
     assert.equal(why.d.stage, 'thin');
-    assert.equal(why.d.to, 'Trade Centre');
+    assert.equal(why.d.to, 'Trade centre');
     // a reason that names one is always kept
     assert.equal(why.b.why, 'to lead a pack (only the leaders breed)');
     assert.equal(why.b.stage, 'programme');

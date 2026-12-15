@@ -7,6 +7,15 @@ export const SPAN = 24;             // months shown
 export const BACK = 12;             // of them before now
 const AUTO_KINDS = ['auto', 'now'];
 
+// the seasons' short names for the axis: without the words all four share ("Dry Season 1", "Wet Season 2" -> "Dry 1",
+// "Wet 2"), which the axis has no room for (S37)
+export function shortSeasons(names) {
+    const words = names.map(n => String(n).split(/\s+/));
+    const shared = words[0].filter(w => words.every(l => l.includes(w)));
+    const short = words.map(l => l.filter(w => !shared.includes(w)).join(' '));
+    return short.every(Boolean) && new Set(short).size === new Set(names).size ? short : names;
+}
+
 // runs: the zoo's history; lanes: [{ species, name, next (months, null: none), wait: { from, to, why } | null }];
 // now: the park's months; back: seasons scrolled back; seasons: their four names
 // -> { axis: [{ text, at }], now (a share, null: off the span), lanes: [{ species, name, marks, wait }], earlier, later }
@@ -15,11 +24,11 @@ export function timelineOf({ runs, lanes, now, back = 0, seasons }) {
     const from = seasonStart(now - BACK) - back * 3;
     const share = m => (m - from) / SPAN;
     const inside = m => m >= from && m <= from + SPAN;
-    const axis = [];
+    const axis = [], short = shortSeasons(seasons);
     for (let i = 0; i < SPAN / 3; i++) {
         const m = from + i * 3;
         const year = Math.floor(m / 12);
-        axis.push({ text: `${i === 0 || seasonOf(m) === 0 ? `Y${year} ` : ''}${seasons[seasonOf(m)]}`, at: share(m) });
+        axis.push({ text: `${i === 0 || seasonOf(m) === 0 ? `Y${year} ` : ''}${short[seasonOf(m)]}`, at: share(m) });
     }
     const mine = runs.filter(r => AUTO_KINDS.includes(r.kind) && r.at != null);
     let first = Infinity;

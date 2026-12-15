@@ -6,14 +6,14 @@ import assert from 'node:assert/strict';
 import { register } from 'node:module';
 register('./gameface-loader.mjs', import.meta.url);
 const load = name => import(new URL(`../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/${name}`, import.meta.url));
-const { timelineOf, drawTimeline } = await load('timeline.js');
+const { timelineOf, drawTimeline, shortSeasons } = await load('timeline.js');
 const { stateOf, movedOf, runKey } = await load('words.js');
 const { cardRows, drawCard, drawHistory, figuresOf, trendOf } = await load('card.js');
 const { groupsOf } = await load('specieslist.js');
 const { createUi, thumbOf, RECHECK_MS } = await load('ui.js');
 const { fitTextEm, textEm } = await load('text.js');
 const { install, seasonNames } = await load('park.js');
-const { DATE_MS, PROGRESS_MS, SAVE_MS } = await load('page.js');
+const { DATE_MS, PRESS_MS, PROGRESS_MS, SAVE_MS } = await load('page.js');
 const { makeZoo } = await import('./helpers/zoogen.mjs');
 const { fakeDocument, node } = await import('./helpers/dom.mjs');
 
@@ -169,6 +169,13 @@ test('a list opens under its pill, over it with no room below, its size known be
     assert.deepEqual(at(), ['1420px', '272px']);
     pillTop = 790;
     assert.deepEqual(at(), ['1420px', '650px']);
+});
+
+test('the axis has the seasons without the words all four share', () => {
+    const africa = ['Dry Season 1', 'Wet Season 1', 'Wet Season 2', 'Dry Season 2'];
+    assert.deepEqual(shortSeasons(africa), ['Dry 1', 'Wet 1', 'Wet 2', 'Dry 2']);
+    assert.deepEqual(timelineOf({ runs: [], lanes: [], now: 852.5, seasons: africa }).axis.slice(0, 5).map(a => a.text), ['Y70 Dry 1', 'Wet 1', 'Wet 2', 'Dry 2', 'Y71 Dry 1']);
+    for (const names of [SEASONS, ['Season', 'Season 1', 'Season 2', 'Season 3'], ['Cool', 'Cool', 'Cool', 'Cool']]) assert.deepEqual(shortSeasons(names), names, names.join());
 });
 
 test('the seasons as the place has them; ours when the game\'s list isn\'t four', () => {
@@ -386,4 +393,36 @@ test('the page: the zoo closing drops the plan being made', async () => {
     p.page.show();
     assert.equal(p.mod.main.state().plans.size, 0);
     assert.doesNotMatch(p.body.one('ZBM_middle').text(), /Planned|Planning/);
+});
+
+test('the page: new data never takes a button from under a press; it is drawn when the button is let go, or after a second', async () => {
+    const p = await opened();
+    p.mod.main.choose(p.z.species[0]);
+    await settle();
+    const main = p.body.one('ZBM_main'), button = () => p.body.one('ZBM_right').all('BEAST_button').find(b => b.text() === 'Run programme');
+    const first = button();
+    main.fire('mousedown');
+    p.snapshot();
+    p.tick(DATE_MS);
+    await settle();
+    assert.equal(button(), first, 'held back while the button is down');
+    main.fire('mouseup');
+    assert.equal(button(), first, 'the click comes after the release');
+    p.tick(0);
+    assert.notEqual(button(), first, 'then drawn');
+    assert.equal(p.timers(PRESS_MS), 0);
+    // let go outside the page: no mouseup comes
+    const second = button();
+    main.fire('mousedown');
+    p.snapshot();
+    assert.equal(button(), second);
+    p.tick(PRESS_MS);
+    assert.notEqual(button(), second);
+    // an answer about the species draws nothing while its facts aren't on screen
+    const third = button();
+    p.mod.main.choose(p.z.species[1]);
+    const fresh = button();
+    assert.notEqual(fresh, third);
+    await settle();
+    assert.equal(button(), fresh);
 });

@@ -150,6 +150,8 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 | 9.8 | Z2, Z4 | The card's figures are the average young and the best young possible, with "1 in N" at 100%, not the mean chance of a 100% young and the best pair; a move has its best pair's average and best young, and names one mate and "+N" | Real plans showed the first ones mostly empty: no pair can make a 100% young in 10 of 13 species (spec 1.5, 5.2) |
 | 9.9 | Z4 | What the planner needs besides the herd (a species' rules, the habitats it may go to and their room, the park's date, stored adults) is ZBM's own Lua, `zbm.facts.lua`, in steps of one frame in three; BEAST's park fetch doesn't give it | ZBM is its only user (3.1). PZ2QoL read it in one frame; BEAST switches off a tick that overruns often |
 | 9.10 | Z4 | Plan with stored animals isn't on the settings page yet | It does nothing before Z9, which adds it |
+| 9.11 | Z4 | With no habitats set aside, a species keeps to the ones it lives in and the free ones that suit it, as spec 7.3 says; the carried planner would use every habitat the game allows. `planner.js` refuses the others before the planner sees them (`placesFor`); the carried files are unchanged, so parity holds | S37: the first real plans put flamingos in with hyenas. On that zoo's saved herd, planned offline, 74 of 188 moves went in with other species; with this, none. The seeded zoos and the rosters never let a species into another's habitat, so no test showed it |
+| 9.12 | Z4 | On the timeline the seasons drop the words all four share ("Dry Season 1" is "Dry 1"), and the trade centre is "Trade centre", not the game's "Animal Trade Centre" | S37: both were cut |
 
 ## 10. Changes for BEAST's docs
 

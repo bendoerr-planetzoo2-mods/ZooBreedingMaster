@@ -84,9 +84,10 @@ export function figureTexts(fig) {
 
 // ------------------------------------------------------------- places
 
-// A place's name: a habitat's, the trade centre's, or storage.
+// A place's name: a habitat's, the trade centre's (the page's own word: the game's "Animal Trade Centre" is cut in the
+// table, S37), or storage.
 export function placeName(model, hab, destinations = null) {
-    if (hab === TRADE) return (destinations && destinations.tradeCentre && destinations.tradeCentre.name) || 'Trade centre';
+    if (hab === TRADE) return 'Trade centre';
     const h = model && model.habitats && model.habitats.get(String(hab));
     if (h && h.name) return h.name;
     const d = destinations && (destinations.habitats || []).find(x => String(x.id) === String(hab));

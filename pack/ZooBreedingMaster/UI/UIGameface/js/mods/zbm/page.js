@@ -13,6 +13,7 @@ import { capital, historyOf, movedOf, runKey, seasonOf } from './words.js';
 
 export const DATE_MS = 10000;       // the park's date is asked again this often while the page shows
 export const PROGRESS_MS = 400;
+export const PRESS_MS = 1000;       // the longest a press holds back what new data draws
 export const SAVE_MS = 1000;        // a change of settings is saved this long after the last one
 const STRIP_REM = 6.4;                 // one species' lane and the gap under it
 const SIDES_REM = 15 + 22 + 4 * 0.5555555556;
@@ -84,6 +85,29 @@ export function createPage(env) {
         timers.add(id);
     }
 
+    // ----- what new data draws, an answer or a finished plan: never while the mouse button is down, as the press would lose
+    // the button under it (S37: Run programme did nothing). What the player does draws at once
+    let press = null;                               // the timer that ends a press, while the button is down
+    const held = new Set();
+    function whenFree(fn) {
+        if (press === null) fn();
+        else held.add(fn);
+    }
+    function release() {
+        if (press === null) return;
+        env.clearTimeout(press);
+        press = null;
+        const fns = Array.from(held);
+        held.clear();
+        if (shown) for (const fn of fns) fn();
+    }
+    root.addEventListener('mousedown', () => {
+        if (press !== null) env.clearTimeout(press);
+        press = env.setTimeout(release, PRESS_MS);
+    });
+    // after the click that follows the button's release
+    root.addEventListener('mouseup', () => env.setTimeout(release, 0));
+
     // ----- saving: once, a moment after the last change
     function save() {
         if (saving !== null) env.clearTimeout(saving);
@@ -92,7 +116,7 @@ export function createPage(env) {
             env.store.save().then(() => { unsaved = false; }, e => {
                 unsaved = true;
                 env.report('error', `not saved: ${(e && e.message) || e}`);
-            }).then(() => { if (shown) drawRight(); });
+            }).then(() => { if (shown) whenFree(drawRight); });
         }, SAVE_MS);
     }
 
@@ -134,7 +158,7 @@ export function createPage(env) {
         // its habitats, for More settings: the planner keeps the answer a minute
         if (sp && ready()) {
             env.planner.askSpecies(sp).then(v => {
-                if (v && shown && S.chosen === sp) drawRight();
+                if (v && shown && S.chosen === sp && S.more) whenFree(drawRight);
             });
         }
     }
@@ -320,7 +344,7 @@ export function createPage(env) {
         } else if (r.why !== 'stopped') {
             whys.set(sp, WHY_WORDS[r.why] || capital(r.why));
         }
-        if (shown) draw();
+        if (shown) whenFree(draw);
         return r;
     }
 
@@ -331,8 +355,8 @@ export function createPage(env) {
         const mine = showing;
         await env.planner.askZoo();
         if (!shown || mine !== showing) return;
-        drawLeft();
-        drawMiddle();
+        whenFree(drawLeft);
+        whenFree(drawMiddle);
         later(askDate, DATE_MS);
     }
     async function askStored() {
@@ -341,7 +365,7 @@ export function createPage(env) {
         if (!t) return;
         stored.clear();
         for (const [sp, n] of Object.entries(t)) stored.set(sp, n);
-        if (shown) drawRight();
+        if (shown) whenFree(drawRight);
     }
 
     return {
@@ -349,7 +373,7 @@ export function createPage(env) {
             shown = true;
             showing += 1;
             measurePage();
-            for (const ms of RECHECK_MS) later(() => { if (measurePage()) draw(); }, ms);
+            for (const ms of RECHECK_MS) later(() => { if (measurePage()) whenFree(draw); }, ms);
             let first = true;
             off = env.subscribe(({ snapshot }) => {
                 env.herd.take(snapshot);
@@ -360,7 +384,7 @@ export function createPage(env) {
                         env.settings().rekey(env.herd.model());
                         askStored();
                     }
-                    if (shown) draw();
+                    if (shown) whenFree(draw);
                 });
             });
             draw();
