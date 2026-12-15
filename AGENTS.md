@@ -49,8 +49,8 @@ Read this first. Updated: 2026-12-15.
 | Lua tests (Lua 5.3) | `<cobra-tools>\modules\formats\utils\luadec\lua.exe tests/lua/test_<name>.lua`; in CI, `lua5.3` |
 | BEAST accepts the registration | `BEAST=<BEAST checkout> lua tests/lua/test_beast.lua` (BEAST's stand-ins and registration code). Without `BEAST` it is a counted skip; CI has no BEAST checkout |
 | Bare globals | `python tools/check_globals.py --luac <luac> pack/ZooBreedingMaster/Main/*.lua`; its own test `python tests/test_check_globals.py <luac>` |
-| Page tests (Node 22+) | `node --test "tests/**/*.test.mjs"` (from Z1) |
-| Parity (plan 3.3) | `PZ2QOL=<PZ2QoL checkout at d9e56bf>` (from Z1). A missing checkout is a counted skip; one at another commit fails. Each PR says whether parity ran, at which commit, on how many cases |
+| Page tests (Node 22+) | `node --test "tests/**/*.test.mjs"` (about 3 minutes: the carried breeding tests) |
+| Parity (plan 3.3) | `PZ2QOL=<PZ2QoL checkout at d9e56bf> node --test tests/parity.test.mjs` (about 35 s). A missing checkout is a counted skip; one at another commit fails. Each PR says whether parity ran, at which commit, on how many cases |
 
 ## 5. Layout
 
@@ -58,7 +58,7 @@ Read this first. Updated: 2026-12-15.
 |---|---|
 | `pack/ZooBreedingMaster/Main/database.zoobreedingmasterluadatabase.lua` | Registers with BEAST (`AddBEASTMod`) |
 | `pack/ZooBreedingMaster/Main/zbm.*.lua` | Lua: moves, the gate, fetching (from Z4) |
-| `pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/` | Page code: the carried algorithm (Z1), the run (Z2), the pages (Z4) |
+| `pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/` | Page code. The carried algorithm (Z1): `kin*.js` and `speciesnamecore.js` as PZ2QoL's; ZBM's changes in them are marked `ZBM:` (`kinprogtune.js`, `kinprogdeep.js`). `globals.js` (the global settings) and `log.js`. Then the run (Z2) and the pages (Z4) |
 | `tests/lua/` | Lua tests |
-| `tests/` | Node tests (`*.test.mjs`) |
+| `tests/` | Node tests (`*.test.mjs`): PZ2QoL's breeding tests as carried, `options.test.mjs` (spec 7), `parity.test.mjs`; `helpers/` (the seeded zoos), `fixtures/` |
 | `tools/` | The bare-global check |
