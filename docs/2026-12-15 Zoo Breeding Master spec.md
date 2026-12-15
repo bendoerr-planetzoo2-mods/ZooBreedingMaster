@@ -1,6 +1,6 @@
 # Zoo Breeding Master: spec (2026-12-15)
 
-Status: draft 2, for the owner's corrections. Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and two mock-ups (section 16). Draft 2 takes the owner's answers to draft 1's questions a, c, d and e (section 15). Open questions are in section 15.
+Status: draft 3. Every question from drafts 1 and 2 is answered (section 15). Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and two mock-ups (section 16).
 
 ## 1. Bottom line
 
@@ -170,7 +170,7 @@ The picked run's mark is ringed in pink (pink means selected).
 | Thin out before the programme | **On**, Off | First thin out habitats over their room |
 | Hands off | Per animal, from the run card's row | Hands off |
 
-7.4. **Advanced** (per species, under its own heading): options with no clear reason to change, kept as they are:
+7.4. **Advanced** (per species, per zoo, under its own heading): options with no clear reason to change, kept as they are:
 
 | Setting | Choices (default in bold) | Note |
 |---|---|---|
@@ -185,16 +185,18 @@ The picked run's mark is ringed in pink (pink means selected).
 | Mix of family lines | Off, **Small**, Medium, Large | |
 | Strand bonus | **Off**, Low, Medium, High | Failed its own test in PZ2QoL |
 | Cost of a move | **Slider**, Free, Tiny, Low, Medium, High, Very high | Overrides Fewer moves ↔ Best genetics when set |
-| Classic search | Quick, **Standard**, Long, Very long | Auto always plans with Classic |
-| Optimiser, Deep search and its custom numbers | **Classic**, Deep | For Manual runs only; Auto never uses Deep |
 
-These are player-wide in PZ2QoL; ZBM keeps them per species only if they cost nothing extra to carry. Otherwise they stay player-wide (15 b).
+These are player-wide in PZ2QoL; ZBM keeps them per species, per zoo.
 
 7.5. **Global settings** (BEAST's settings page, E4):
 
 | Setting | Choices (default in bold) | Note |
 |---|---|---|
 | Plan with stored animals | On, **Off** | Lets a run open the storage window (Animal Trading & Storage) to send a stored animal it picked to the trade centre (8.4). The player's own Bring to the trade centre buttons (8.2) work either way |
+| Classic search | Quick, **Standard**, Long, Very long | How hard the planner searches: about the computer, not the animals. Auto always plans with Classic |
+| Optimiser, Deep search and its custom numbers | **Classic**, Deep | For Manual runs only; Auto never uses Deep |
+
+Everything else is per species, per zoo.
 
 7.6. **Removed, each fixed at the value the owner runs today:**
 
@@ -292,21 +294,18 @@ These are player-wide in PZ2QoL; ZBM keeps them per species only if they cost no
 
 ## 15. Open
 
-15.1. Answered (draft 2):
+15.1. Answered:
 
 | # | Question | Answer |
 |---|---|---|
 | a | Thin out's board choices | Dropped (9.3) |
+| b | Global settings | Plan with stored animals and the search's effort; everything else per species, per zoo (7.4, 7.5) |
 | c | Run history | Kept for the zoo's life (12.2) |
 | d | Pause between moves | BEAST's global pause (11.2) |
 | e | Market picks | Dropped; it may come back in Gene Lens Master (7.6) |
 | f | Listed animals | ZBM asks the game just before each move; Trade Center Master unchanged (8.3) |
 
-15.2. Still open:
-
-| # | Question | Why it matters |
-|---|---|---|
-| b | Which settings are global? Everything else is per species, per zoo | Global already: Plan with stored animals (7.5). Proposed: also the search's effort (Classic search, Optimiser, Deep search and its numbers): it is about the computer, not the animals |
+15.2. Nothing is open.
 
 ## 16. Sources
 
