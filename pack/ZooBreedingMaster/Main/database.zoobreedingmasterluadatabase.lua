@@ -5,9 +5,10 @@
 --  (docs/2026-12-15 Zoo Breeding Master spec.md).
 --  Needs BEAST 0.1.
 --
---  Release 1 plan steps Z0 and Z4a: the registration, and the data kept
---  per zoo (zbm.zoo.lua, js/mods/zbm/zoostore.js). The page and the
---  settings arrive with Z4
+--  Release 1 plan steps Z0, Z4a and Z4: the registration, the data kept
+--  per zoo (zbm.zoo.lua, js/mods/zbm/zoostore.js), the main page
+--  (js/mods/zbm/page.js), what the planner needs from the game
+--  (zbm.facts.lua) and the global settings
 --  (docs/2026-12-15 Zoo Breeding Master release 1 plan.md).
 --
 --  The game runs this file without catching errors (BEAST spec 2.55):
@@ -25,12 +26,23 @@ local type   = global.type
 
 local Database = module(...)
 
--- ZBM.Zoo's function sName, the module loaded on first use (never at this
--- file's top level)
-local function zoo(sName, ...)
-	local bOk, Zoo = pcall(global.require, "ZBM.Zoo")
-	if bOk and type(Zoo) == "table" then
-		return Zoo[sName](...)
+-- function sName of each of ZBM's modules that has it, the modules loaded
+-- on first use (never at this file's top level); one's error doesn't stop
+-- the others, and the first is passed on for BEAST to count and report
+local MODULES = { "ZBM.Zoo", "ZBM.Facts" }
+local function each(sName, ...)
+	local sErr = nil
+	for i = 1, #MODULES do
+		local bOk, t = pcall(global.require, MODULES[i])
+		if bOk and type(t) == "table" and type(t[sName]) == "function" then
+			local bRan, sWhy = pcall(t[sName], ...)
+			if not bRan then
+				sErr = sErr or sWhy
+			end
+		end
+	end
+	if sErr ~= nil then
+		global.error(sErr, 0)
 	end
 end
 
@@ -42,14 +54,28 @@ local BEASTEntry = {
 			version = "0.1.0",
 			needsBEAST = "0.1",
 			overlay = "ZooBreedingMaster/UI/ZooBreedingMasterUI",
-			park = { scripts = { "js/mods/zbm/park.js" } },
+			park = { css = { "css/mods/zbm.css" }, scripts = { "js/mods/zbm/park.js" } },
+			-- at most 98rem wide, as Trade Center Master's (spec 3.1)
+			pages = { { name = "Main", title = "Zoo Breeding Master", icon = "img/icons/Icon_Heart.svg", width = 98, where = "park" } },
+			-- the global settings (spec 7.5): how hard a run searches, and the optimiser of Manual runs; BEAST's settings
+			-- page shows the options as they are written here (js/mods/zbm/globals.js reads them)
+			settings = {
+				{ key = "search", type = "choice", options = { "Quick", "Standard", "Long", "Very long" }, default = "Standard", help = "Classic search" },
+				{ key = "optimiser", type = "choice", options = { "Classic", "Deep" }, default = "Classic", help = "Optimiser for Manual runs" },
+				{ key = "deep", type = "choice", options = { "Quick", "Standard", "Thorough", "Extreme", "Marathon", "Custom" }, default = "Standard", help = "Deep search" },
+				{ key = "deepStarts", type = "choice", options = { "1", "2", "4", "8", "16", "32", "64", "128", "256", "512", "1024", "2048", "4096" }, default = "16", help = "Custom: starts" },
+				{ key = "deepEffort", type = "choice", options = { "0.5", "1", "2", "4", "8" }, default = "1", help = "Custom: effort" },
+				{ key = "deepRepair", type = "choice", options = { "Off", "Light", "Strong" }, default = "Light", help = "Custom: repair" },
+				{ key = "deepMinutes", type = "choice", options = { "1", "2", "5", "10", "30", "60", "180", "480", "No limit" }, default = "30", help = "Custom: minutes" },
+				{ key = "deepPatience", type = "choice", options = { "Off", "1", "2", "4", "8" }, default = "Off", help = "Custom: stop after rounds with no gain" },
+			},
 			-- every zoo's data in one slot (zoostore.js BUDGET, the same number)
 			store = { budget = 262144, version = 1 },
-			tick = { where = "park", fn = function() zoo("Tick") end },
-			onWorld = function(sEvent) zoo("OnWorld", sEvent) end,
+			tick = { where = "park", fn = function() each("Tick") end },
+			onWorld = function(sEvent) each("OnWorld", sEvent) end,
 			onPage = function(oView, sWhere)
 				if sWhere == "park" then
-					zoo("Attach", oView)
+					each("Attach", oView)
 				end
 			end,
 		})

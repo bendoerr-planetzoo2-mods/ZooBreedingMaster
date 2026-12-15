@@ -1,0 +1,1051 @@
+/* Zoo Breeding Master's page (spec 3; release 1 plan Z4), on BEAST's shared classes (fieldkit.css, DESIGN.md "The Keeper's
+   Ledger"). Boxes in rem, text in em; a colour from a variable in per-side longhands; every box says display: flex
+   (Gameface's divs are blocks); no ellipsis (ui.js cuts text). The species list, the search field, the on/off toggle and
+   the scrollbar are the game's as Trade Center Master draws them (its tcm.css gives the game's files for each) */
+
+/* a width or height includes its padding and edge: the game's boxes don't by themselves (content-box), and its css gives
+   no rule for all of them. Every class here with both, BEAST's rows and headings in our tables too */
+.ZBM_main, .ZBM_left, .ZBM_view, .ZBM_search, .ZBM_searchFrame, .ZBM_group, .ZBM_spPill, .ZBM_season, .ZBM_laneName,
+.ZBM_mark, .ZBM_wait, .ZBM_portrait, .ZBM_chip, .ZBM_tableHead, .ZBM_line, .ZBM_fact, .ZBM_drop, .ZBM_list, .ZBM_listRow,
+.ZBM_tip, .ZBM_tableRow, .ZBM_tableHead > .BEAST_cell, .ZBM_tableRow > .BEAST_cell {
+  box-sizing: border-box;
+}
+
+/* ----- the page */
+.ZBM_main {
+  display: flex;
+  flex-direction: row;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  padding: 0.5555555556rem;
+  color: var(--brown);
+}
+.ZBM_left, .ZBM_middle, .ZBM_right {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.ZBM_left {
+  flex-shrink: 0;
+  width: 15rem;
+  padding: 0.2777777778rem;
+  border-radius: 0.2777777778rem;
+  background-color: var(--whiteBrown10);
+}
+.ZBM_middle {
+  flex: 1;
+  min-width: 0;
+  margin: 0 0.5555555556rem;
+}
+.ZBM_right {
+  flex-shrink: 0;
+  width: 22rem;
+}
+.ZBM_row {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: center;
+}
+.ZBM_grow {
+  display: flex;
+  flex: 1;
+}
+.ZBM_fill {
+  flex: 1;
+  min-height: 0;
+}
+.ZBM_probeRem, .ZBM_probeEm {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 0.1rem;
+  opacity: 0;
+}
+.ZBM_probeRem {
+  width: 10rem;
+}
+.ZBM_probeEm {
+  width: 10em;
+}
+.ZBM_small {
+  width: 1.4444444444rem;
+  height: 1.4444444444rem;
+  margin-left: 0.2777777778rem;
+}
+.ZBM_small > .BEAST_icon {
+  width: 0.7777777778rem;
+  height: 0.7777777778rem;
+}
+.ZBM_caret {
+  width: 0.7777777778rem;
+  height: 0.7777777778rem;
+}
+.ZBM_good {
+  filter: var(--positive-filter);
+}
+.ZBM_warn {
+  filter: var(--warning-filter);
+}
+.ZBM_bad {
+  filter: var(--negative-filter);
+}
+.ZBM_male {
+  filter: var(--maleGroup-filter);
+}
+.ZBM_female {
+  filter: var(--femaleGroup-filter);
+}
+
+/* ----- a box that scrolls, with the game's scrollbar */
+.ZBM_scroll {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+}
+.ZBM_view {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.ZBM_content {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+.ZBM_bar {
+  display: none;
+  position: absolute;
+  top: 0.2777777778rem;
+  bottom: 0.2777777778rem;
+  right: 0.2777777778rem;
+  width: 0.2222222222rem;
+  border-radius: 0.1111111111rem;
+  background-color: var(--brown20);
+}
+.ZBM_bar.ZBM_barOn {
+  display: flex;
+}
+.ZBM_thumb {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-radius: 0.1111111111rem;
+  background-color: rgba(var(--brown-triplet), 0.6);
+}
+
+/* ----- the search field */
+.ZBM_search {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  position: relative;
+  align-items: center;
+  height: 2.2222222222rem;
+  padding: 0 0.5555555556rem;
+  margin-bottom: 0.5555555556rem;
+  border-radius: 1.1111111111rem;
+}
+.ZBM_search:hover {
+  background-color: rgba(var(--pinkLight-triplet), 0.5);
+}
+.ZBM_search.ZBM_focused {
+  background-color: rgba(var(--pinkDark-triplet), 0.5);
+}
+.ZBM_searchFill, .ZBM_searchFrame {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 1.1111111111rem;
+  pointer-events: none;
+}
+.ZBM_searchFill {
+  background-color: rgba(var(--brown-triplet), 0.5);
+}
+.ZBM_hasText .ZBM_searchFill {
+  background-color: var(--pink);
+}
+.ZBM_focused.ZBM_hasText .ZBM_searchFill {
+  background-color: rgba(var(--brown-triplet), 0.5);
+}
+.ZBM_searchFrame {
+  border-width: 0.1111111111rem;
+  border-style: solid;
+  border-top-color: var(--white);
+  border-right-color: var(--white);
+  border-bottom-color: var(--white);
+  border-left-color: var(--white);
+}
+.ZBM_search:hover .ZBM_searchFrame, .ZBM_focused .ZBM_searchFrame {
+  border-top-color: var(--pinkLight);
+  border-right-color: var(--pinkLight);
+  border-bottom-color: var(--pinkLight);
+  border-left-color: var(--pinkLight);
+}
+.ZBM_searchIcon {
+  position: relative;
+  flex-shrink: 0;
+  width: 1.6666666667rem;
+  height: 1.6666666667rem;
+  margin-right: 0.3333333333rem;
+  background-image: url(/img/icons/IconSearch.svg);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  filter: var(--white-filter);
+  pointer-events: none;
+}
+.ZBM_searchPrompt {
+  display: flex;
+  position: absolute;
+  left: 2.5555555556rem;
+  top: 0;
+  bottom: 0;
+  align-items: center;
+  font-size: 1.1111111111em;
+  font-weight: bold;
+  color: var(--white);
+  opacity: 0.8;
+  pointer-events: none;
+}
+.ZBM_hasText .ZBM_searchPrompt {
+  display: none;
+}
+.ZBM_searchInput {
+  display: flex;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 1.6666666667rem;
+  padding: 0;
+  margin: 0;
+  font-family: StandardFont, StandardFont_fallback1, StandardFont_fallback2, StandardFont_fallback3, StandardFont_fallback4, StandardFont_fallback5, StandardFont_fallback6, StandardFont_fallback7;
+  font-size: 1.1111111111em;
+  font-weight: bold;
+  color: var(--white);
+  background-color: transparent;
+  border-width: 0;
+}
+.ZBM_searchClear {
+  display: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 0.8888888889rem;
+  height: 0.8888888889rem;
+  margin: 0 0.1111111111rem 0 0.3333333333rem;
+  background-image: url(/img/icons/Icon_Close.svg);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  filter: var(--white-filter);
+  opacity: 0.5;
+  cursor: pointer;
+}
+.ZBM_hasText .ZBM_searchClear {
+  display: flex;
+}
+.ZBM_searchClear:hover {
+  opacity: 1;
+}
+
+/* ----- the species (the game's Zoopedia list row, AnimalListButton.css) */
+.ZBM_speciesWell {
+  border-radius: 0.5555555556rem;
+  background-color: rgba(var(--brown-triplet), 0.14);
+}
+.ZBM_speciesWell > .ZBM_view {
+  padding: 0.2777777778rem 0.8333333333rem 0.2777777778rem 0.2777777778rem;
+}
+.ZBM_group {
+  display: flex;
+  padding: 0.5rem 0 0 0.5555555556rem;
+  font-size: 0.8888888889em;
+  font-weight: bold;
+  color: rgba(var(--brown-triplet), 0.72);
+}
+.ZBM_sp {
+  position: relative;
+  flex-shrink: 0;
+  height: 3.5555555556rem;
+  margin-top: 0.3888888889rem;
+  cursor: pointer;
+}
+.ZBM_spPill {
+  position: absolute;
+  left: 0.5555555556rem;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 5.5rem;
+  border-width: 0.1111111111rem;
+  border-style: solid;
+  border-top-color: var(--white);
+  border-right-color: var(--white);
+  border-bottom-color: var(--white);
+  border-left-color: var(--white);
+  background-color: var(--white);
+}
+.ZBM_sp:hover .ZBM_spPill {
+  border-top-color: var(--pink);
+  border-right-color: var(--pink);
+  border-bottom-color: var(--pink);
+  border-left-color: var(--pink);
+}
+.ZBM_sp.ZBM_on .ZBM_spPill {
+  background-color: var(--pink);
+  border-top-color: var(--white);
+  border-right-color: var(--white);
+  border-bottom-color: var(--white);
+  border-left-color: var(--white);
+}
+.ZBM_spPortrait {
+  position: absolute;
+  left: 0;
+  bottom: 0.3888888889rem;
+  width: 3.5555555556rem;
+  height: 3.5555555556rem;
+  pointer-events: none;
+}
+.ZBM_spSticker {
+  position: absolute;
+  left: 0.7777777778rem;
+  right: 0;
+  top: 0.7777777778rem;
+  bottom: 0;
+  border-radius: 100%;
+  background-color: var(--white);
+}
+.ZBM_spShape, .ZBM_spArt, .ZBM_spAll {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+.ZBM_spShape {
+  background-image: url(/img/shapes/shapes_StickerInner.svg);
+  filter: var(--land-filter);
+}
+.ZBM_spAll {
+  left: 1.3888888889rem;
+  right: auto;
+  top: 1.3888888889rem;
+  bottom: auto;
+  width: 1.5555555556rem;
+  height: 1.5555555556rem;
+  filter: var(--white-filter);
+}
+.ZBM_spInner {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  position: absolute;
+  left: 3.8888888889rem;
+  right: 0.5555555556rem;
+  top: 0;
+  bottom: 0;
+}
+.ZBM_spWords {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+}
+.ZBM_spName {
+  font-weight: bold;
+  white-space: nowrap;
+}
+.ZBM_spStatus {
+  white-space: nowrap;
+  transform: skewX(-10deg);
+  color: rgba(var(--brown-triplet), 0.72);
+}
+.ZBM_live .ZBM_spStatus {
+  font-weight: bold;
+  color: var(--brown);
+}
+.ZBM_spCount {
+  display: flex;
+  flex-shrink: 0;
+  margin-left: 0.2777777778rem;
+  font-weight: bold;
+}
+.ZBM_sp.ZBM_on .ZBM_spName, .ZBM_sp.ZBM_on .ZBM_spStatus, .ZBM_sp.ZBM_on .ZBM_spCount {
+  color: var(--white);
+}
+
+/* ----- the timeline */
+.ZBM_timeline {
+  flex-shrink: 0;
+  margin-bottom: 0.5555555556rem;
+}
+.ZBM_timeHead {
+  height: 1.6666666667rem;
+}
+.ZBM_key, .ZBM_keyItem {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.ZBM_key {
+  font-size: 0.8888888889em;
+}
+.ZBM_keyItem {
+  margin-left: 0.8888888889rem;
+}
+.ZBM_timeBody {
+  display: flex;
+  flex-direction: column;
+}
+.ZBM_axis {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  height: 1.5rem;
+  margin-right: 0.6666666667rem;
+}
+.ZBM_axis.ZBM_named {
+  margin-left: 12.8rem;
+}
+.ZBM_season {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  padding-left: 0.3333333333rem;
+  border-left-width: 0.0555555556rem;
+  border-left-style: solid;
+  border-left-color: rgba(var(--brown-triplet), 0.3);
+  font-size: 0.8888888889em;
+  font-weight: bold;
+  white-space: nowrap;
+  overflow: hidden;
+  color: rgba(var(--brown-triplet), 0.72);
+}
+/* twelve lanes, then the wheel */
+.ZBM_lanes {
+  flex: none;
+  max-height: 18.6666666667rem;
+}
+.ZBM_lanes > .ZBM_view {
+  flex: none;
+  max-height: 18.6666666667rem;
+}
+.ZBM_lanes > .ZBM_bar {
+  right: 0;
+}
+.ZBM_lane {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: center;
+  height: 1.5555555556rem;
+  margin-right: 0.6666666667rem;
+}
+.ZBM_lane.ZBM_odd {
+  background-color: rgba(var(--brown-triplet), 0.05);
+}
+.ZBM_lane.ZBM_on {
+  background-color: rgba(var(--pink-triplet), 0.2);
+}
+.ZBM_laneName {
+  display: flex;
+  flex-shrink: 0;
+  width: 12.8rem;
+  padding-left: 0.3333333333rem;
+  font-weight: bold;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ZBM_laneName:hover {
+  color: var(--pinkDark);
+}
+.ZBM_none {
+  display: flex;
+  padding: 0.3333333333rem;
+}
+.ZBM_track {
+  flex: 1;
+  position: relative;
+  height: 1.5555555556rem;
+}
+.ZBM_line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0.75rem;
+  height: 0.0555555556rem;
+  background-color: rgba(var(--brown-triplet), 0.2);
+}
+.ZBM_mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 1.2222222222rem;
+  min-width: 1.2222222222rem;
+  padding: 0 0.3rem;
+  border-radius: 5.5rem;
+  background-color: var(--brown);
+  font-size: 0.8888888889em;
+  font-weight: bold;
+  color: var(--white);
+}
+.ZBM_track > .ZBM_mark {
+  position: absolute;
+  top: 0.1666666667rem;
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+.ZBM_mark.ZBM_mark_none {
+  width: 0.5555555556rem;
+  min-width: 0.5555555556rem;
+  height: 0.5555555556rem;
+  padding: 0;
+}
+.ZBM_track > .ZBM_mark_none {
+  top: 0.5rem;
+}
+.ZBM_mark.ZBM_mark_run {
+  background-color: var(--positive);
+}
+.ZBM_mark.ZBM_mark_next {
+  width: 0.8888888889rem;
+  min-width: 0.8888888889rem;
+  height: 0.8888888889rem;
+  padding: 0;
+  border-width: 0.1666666667rem;
+  border-style: solid;
+  border-top-color: var(--brown);
+  border-right-color: var(--brown);
+  border-bottom-color: var(--brown);
+  border-left-color: var(--brown);
+  background-color: var(--white);
+}
+.ZBM_track > .ZBM_mark_next {
+  top: 0.3333333333rem;
+  cursor: default;
+}
+/* the picked run: ringed in pink, a white gap between (one shadow with a spread, the form the game writes) */
+.ZBM_track > .ZBM_mark.ZBM_picked {
+  top: 0;
+  height: 1.5555555556rem;
+  min-width: 1.5555555556rem;
+  border-width: 0.1666666667rem;
+  border-style: solid;
+  border-top-color: var(--white);
+  border-right-color: var(--white);
+  border-bottom-color: var(--white);
+  border-left-color: var(--white);
+  box-shadow: 0 0 0 0.1666666667rem rgba(var(--pink-triplet), 1);
+}
+.ZBM_track > .ZBM_mark_none.ZBM_picked {
+  top: 0.3333333333rem;
+  width: 0.8888888889rem;
+  min-width: 0.8888888889rem;
+  height: 0.8888888889rem;
+}
+.ZBM_keyItem > .ZBM_mark, .ZBM_keyItem > .ZBM_wait {
+  margin-right: 0.3333333333rem;
+  font-size: 1em;
+}
+.ZBM_keyItem > .ZBM_wait {
+  width: 1.4444444444rem;
+  height: 0.7777777778rem;
+}
+.ZBM_wait {
+  display: flex;
+  align-items: center;
+  border-radius: 0.2777777778rem;
+  background-color: rgba(var(--warning-triplet), 0.35);
+}
+.ZBM_track > .ZBM_wait {
+  position: absolute;
+  top: 0.2222222222rem;
+  height: 1.1111111111rem;
+  padding: 0 0.3888888889rem;
+  font-size: 0.8888888889em;
+  font-weight: bold;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.ZBM_track > .ZBM_now {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0.1666666667rem;
+  background-color: var(--workshop);
+}
+
+/* ----- a run's card */
+.ZBM_card {
+  flex-shrink: 0;
+  margin-bottom: 0.5555555556rem;
+  overflow: hidden;
+}
+.ZBM_card.ZBM_fill {
+  flex-shrink: 1;
+  margin-bottom: 0;
+}
+.ZBM_cardHead {
+  height: 2.2222222222rem;
+}
+.ZBM_cardHead > div + div {
+  margin-left: 0.5555555556rem;
+}
+.ZBM_cardHead > .ZBM_portrait {
+  margin-right: 0;
+}
+.ZBM_portrait {
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  margin-right: 0.5555555556rem;
+  border-radius: 100%;
+  border-width: 0.1111111111rem;
+  border-style: solid;
+  border-top-color: var(--white);
+  border-right-color: var(--white);
+  border-bottom-color: var(--white);
+  border-left-color: var(--white);
+  background-color: var(--land);
+  background-size: cover;
+  background-position: center;
+}
+.ZBM_chip {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 1.4444444444rem;
+  padding: 0 0.6111111111rem;
+  border-radius: 5.5rem;
+  background-color: rgba(var(--brown-triplet), 0.14);
+  font-size: 0.8888888889em;
+  font-weight: bold;
+  white-space: nowrap;
+}
+.ZBM_chip_run {
+  background-color: var(--positive);
+  color: var(--white);
+}
+.ZBM_chip_plan {
+  background-color: var(--workshop);
+  color: var(--white);
+}
+.ZBM_last {
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: center;
+  margin-top: 0.5555555556rem;
+}
+.ZBM_last > .BEAST_strong {
+  margin-right: 0.5555555556rem;
+}
+.ZBM_note {
+  display: flex;
+  padding: 0.2777777778rem 0;
+}
+.ZBM_figures {
+  align-items: flex-start;
+  padding: 0.2777777778rem 0 0.5555555556rem;
+}
+.ZBM_figure {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  margin-right: 2rem;
+}
+.ZBM_figureName {
+  font-size: 0.8888888889em;
+  white-space: nowrap;
+}
+.ZBM_change {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  font-weight: bold;
+  white-space: nowrap;
+}
+.ZBM_figure > .ZBM_change {
+  font-size: 1.1111111111em;
+}
+.ZBM_arrow {
+  width: 0.7777777778rem;
+  height: 0.7777777778rem;
+  margin: 0 0.3333333333rem;
+  opacity: 0.5;
+}
+.ZBM_arrow.ZBM_up, .ZBM_arrow.ZBM_down {
+  width: 0.9444444444rem;
+  height: 0.9444444444rem;
+  opacity: 1;
+}
+.ZBM_arrow.ZBM_down {
+  transform: rotate(180deg);
+}
+.ZBM_small1 {
+  margin-left: 0.3333333333rem;
+  font-size: 0.8em;
+  font-weight: normal;
+  color: rgba(var(--brown-triplet), 0.72);
+}
+
+/* the moves, and a species' earlier runs: BEAST's rows on a pale well */
+.ZBM_tableHead {
+  padding: 0 1.5555555556rem 0 0.6666666667rem;
+}
+.ZBM_well {
+  border-radius: 0.2777777778rem;
+  background-color: var(--whiteBrown20);
+}
+.ZBM_well.ZBM_short {
+  flex: none;
+}
+.ZBM_well > .ZBM_view {
+  padding: 0.2777777778rem 0.8888888889rem 0.2777777778rem 0.2777777778rem;
+}
+.ZBM_c_state, .ZBM_c_sex {
+  justify-content: center;
+}
+.ZBM_c_state {
+  width: 1.8rem;
+}
+.ZBM_c_sex {
+  width: 2rem;
+}
+.ZBM_c_state > .BEAST_icon {
+  width: 1rem;
+  height: 1rem;
+}
+.ZBM_c_sex > .BEAST_icon {
+  width: 1.1111111111rem;
+  height: 1.1111111111rem;
+}
+.ZBM_c_animal {
+  width: 11.2rem;
+}
+.ZBM_c_from {
+  width: 8.2rem;
+}
+.ZBM_c_to {
+  width: 7.8rem;
+}
+.ZBM_c_why {
+  flex: 1;
+}
+.ZBM_c_average {
+  justify-content: flex-end;
+  width: 4.4rem;
+}
+.ZBM_c_best {
+  justify-content: flex-end;
+  width: 6rem;
+  padding-right: 0.5555555556rem;
+}
+.ZBM_move.ZBM_now {
+  border-top-color: var(--positive);
+  border-right-color: var(--positive);
+  border-bottom-color: var(--positive);
+  border-left-color: var(--positive);
+  background-color: var(--whiteBrown10);
+}
+.ZBM_move.ZBM_held {
+  background-color: transparent;
+  border-top-color: transparent;
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+  border-left-color: transparent;
+  color: rgba(var(--brown-triplet), 0.72);
+}
+.ZBM_move.ZBM_unmade {
+  background-color: var(--whiteBrown10);
+}
+.ZBM_h_open {
+  justify-content: center;
+  width: 1.6rem;
+}
+.ZBM_h_date {
+  width: 8.2rem;
+}
+.ZBM_h_kind {
+  width: 6rem;
+}
+.ZBM_h_state {
+  flex: 1;
+}
+.ZBM_h_figure {
+  width: 8rem;
+}
+.ZBM_h_count {
+  width: 5.8rem;
+}
+.ZBM_tableRow.ZBM_opens {
+  cursor: pointer;
+}
+.ZBM_tableRow.ZBM_quiet {
+  height: 1.7rem;
+  background-color: transparent;
+  border-top-color: transparent;
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+  border-left-color: transparent;
+  color: rgba(var(--brown-triplet), 0.72);
+}
+
+/* ----- the panel */
+.ZBM_panel {
+  flex: 1;
+  min-height: 0;
+}
+.ZBM_panelWell.ZBM_scrolls > .ZBM_view {
+  padding-right: 0.6666666667rem;
+}
+.ZBM_panelWell > .ZBM_bar {
+  right: 0;
+}
+.ZBM_panelHead {
+  min-height: 2.2222222222rem;
+}
+.ZBM_panelHead > .ZBM_small {
+  margin-left: 0;
+  margin-right: 0.5555555556rem;
+  width: 1.7777777778rem;
+  height: 1.7777777778rem;
+}
+.ZBM_panelSub {
+  display: flex;
+  margin-bottom: 0.2777777778rem;
+}
+.ZBM_section {
+  display: flex;
+  margin: 0.75rem 0 0.2222222222rem;
+}
+.ZBM_fact {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: center;
+  height: 1.75rem;
+  border-bottom-width: 0.0555555556rem;
+  border-bottom-style: solid;
+  border-bottom-color: rgba(var(--brown-triplet), 0.14);
+  white-space: nowrap;
+}
+.ZBM_factName {
+  flex: 1;
+}
+.ZBM_link {
+  cursor: pointer;
+}
+.ZBM_link:hover {
+  color: var(--pinkDark);
+}
+.ZBM_buttons {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+.ZBM_buttons > .BEAST_button {
+  margin-top: 0.3888888889rem;
+}
+.ZBM_setting {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  margin-top: 0.6111111111rem;
+}
+.ZBM_setting > .BEAST_label {
+  margin-bottom: 0.2222222222rem;
+}
+.ZBM_toggle > .BEAST_option {
+  flex: 1;
+  padding: 0 0.1666666667rem;
+}
+.ZBM_inline {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: center;
+  height: 2rem;
+}
+.ZBM_inlineName {
+  flex: 1;
+  white-space: nowrap;
+}
+.ZBM_foldHead {
+  height: 1.7777777778rem;
+}
+.ZBM_foldHead > .ZBM_caret {
+  margin-right: 0.5555555556rem;
+}
+.ZBM_unsaved {
+  display: flex;
+  flex-shrink: 0;
+  padding: 0.2777777778rem 0.5555555556rem 0;
+}
+
+/* the game's on/off toggle (ToggleButton.css) */
+.ZBM_switch {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: center;
+  height: 2rem;
+  margin-top: 0.2777777778rem;
+  cursor: pointer;
+}
+.ZBM_switchLabel {
+  flex: 1;
+}
+.ZBM_switchBox {
+  position: relative;
+  flex-shrink: 0;
+  width: 2.6666666667rem;
+  height: 1.3333333333rem;
+}
+.ZBM_switchFrame {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2.6666666667rem;
+  height: 1.3333333333rem;
+  border-image: url(/img/shapes/shapes_toggleframe.png);
+  border-image-slice: 10 fill;
+  border-image-width: 0.5555555556rem;
+  filter: var(--brown-filter);
+  opacity: 0.2;
+}
+@media (min-width: 2560px) {
+  .ZBM_switchFrame {
+    border-image: url(/img/shapes/shapes_toggleframe_4k.png);
+    border-image-slice: 60 fill;
+    border-image-width: 3.3333333333rem;
+  }
+}
+.ZBM_switchThumb {
+  position: absolute;
+  left: 0.1666666667rem;
+  top: 0.2222222222rem;
+  width: 1.2222222222rem;
+  height: 0.8888888889rem;
+  border-radius: 5.5rem;
+  background-color: var(--brown);
+}
+.ZBM_switch.ZBM_on .ZBM_switchThumb {
+  left: 1.2777777778rem;
+  background-color: var(--pink);
+}
+
+/* a choice from a list: the game's white button as a pill, its list under it */
+.ZBM_drop {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  width: 9rem;
+  height: 1.6666666667rem;
+  padding: 0 0.5rem 0 0.7222222222rem;
+  border-radius: 5.5rem;
+  border-style: solid;
+  border-width: 0.1111111111rem 0.1111111111rem 0.2222222222rem 0.1111111111rem;
+  border-top-color: rgba(var(--outlineLight-triplet), 0.9);
+  border-right-color: rgba(var(--outlineLight-triplet), 0.9);
+  border-bottom-color: rgba(var(--outlineLight-triplet), 0.9);
+  border-left-color: rgba(var(--outlineLight-triplet), 0.9);
+  background-color: var(--white);
+  cursor: pointer;
+}
+.ZBM_drop:hover {
+  border-top-color: var(--pink);
+  border-right-color: var(--pink);
+  border-bottom-color: var(--pink);
+  border-left-color: var(--pink);
+  background-color: var(--pinkLight);
+}
+.ZBM_dropText {
+  font-size: 0.8888888889em;
+  font-weight: bold;
+  white-space: nowrap;
+}
+.ZBM_dropArrow {
+  width: 0.7222222222rem;
+  height: 0.7222222222rem;
+}
+.ZBM_shade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+}
+.ZBM_list {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  padding: 0.2777777778rem;
+  border-radius: 0.5555555556rem;
+  border-width: 0.1111111111rem;
+  border-style: solid;
+  border-top-color: rgba(var(--outlineLight-triplet), 0.9);
+  border-right-color: rgba(var(--outlineLight-triplet), 0.9);
+  border-bottom-color: rgba(var(--outlineLight-triplet), 0.9);
+  border-left-color: rgba(var(--outlineLight-triplet), 0.9);
+  background-color: var(--white);
+}
+.ZBM_listRow {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: center;
+  height: 1.7777777778rem;
+  padding: 0 0.5555555556rem;
+  border-radius: 5.5rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ZBM_listRow:hover {
+  background-color: var(--pinkLight);
+}
+.ZBM_listRow.ZBM_on {
+  font-weight: bold;
+}
+.ZBM_tick {
+  flex-shrink: 0;
+  width: 0.8888888889rem;
+  height: 0.8888888889rem;
+  margin-right: 0.5rem;
+  border-radius: 0.1666666667rem;
+  background-color: rgba(var(--brown-triplet), 0.2);
+}
+.ZBM_tick.ZBM_on {
+  background-color: var(--pink);
+}
+
+/* a tooltip */
+.ZBM_tip {
+  display: none;
+  position: fixed;
+  z-index: 60;
+  padding: 0.2777777778rem 0.5555555556rem;
+  border-radius: 0.2777777778rem;
+  background-color: var(--brown);
+  color: var(--white);
+  max-width: 32rem;
+  pointer-events: none;
+}
+.ZBM_tip.ZBM_tipOn {
+  display: flex;
+}

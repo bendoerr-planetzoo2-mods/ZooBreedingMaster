@@ -1,0 +1,428 @@
+// The main page (release 1 plan Z4; spec 3, 5, 6): what stands where on the timeline, the words for a run's state, the
+// card, a species' earlier runs, the panel; and the whole page on a seeded zoo: a species chosen, its settings changed and
+// saved, a run planned, shown and discarded. On a stand-in DOM (helpers/dom.mjs).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { register } from 'node:module';
+register('./gameface-loader.mjs', import.meta.url);
+const load = name => import(new URL(`../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/${name}`, import.meta.url));
+const { timelineOf, drawTimeline, shortSeasons } = await load('timeline.js');
+const { stateOf, movedOf, runKey } = await load('words.js');
+const { cardRows, drawCard, drawHistory, figuresOf, trendOf } = await load('card.js');
+const { groupsOf } = await load('specieslist.js');
+const { createUi, thumbOf, RECHECK_MS } = await load('ui.js');
+const { fitTextEm, textEm } = await load('text.js');
+const { install, seasonNames } = await load('park.js');
+const { DATE_MS, PRESS_MS, PROGRESS_MS, SAVE_MS } = await load('page.js');
+const { makeZoo } = await import('./helpers/zoogen.mjs');
+const { fakeDocument, node } = await import('./helpers/dom.mjs');
+
+const clone = v => JSON.parse(JSON.stringify(v));
+const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
+const FIG = (offspring, top, kinPairs, pairs, chance = 0) => ({ offspring, top, chance, kinPairs, pairs });
+const move = (name, state, over = {}) => Object.assign({ id: name, name, sex: 1, from: 'H1', to: 'H2', why: 'With Hondo', offspring: 0.76, top: 0.9, chance: 0, state }, over);
+const runAt = (species, at, over = {}) => Object.assign({ v: 1, species, kind: 'auto', at, start: 1000, end: 61000, ended: 'done', before: FIG(0.7, 0.9, 3, 10), after: FIG(0.74, 0.9, 0, 11), moves: [move('Zuri', 'moved')], held: [], notes: [] }, over);
+const ui = () => createUi({ document: fakeDocument(), setTimeout: () => 0 });
+// Font Size 76%: 18 px a rem, 13.7 px an em
+const probeBox = e => (e.classList.contains('ZBM_probeRem') ? { width: 180 } : e.classList.contains('ZBM_probeEm') ? { width: 137 } : null);
+
+test('the timeline: the past year and the year ahead by season, each mark in its place, scrolled back a season at a time', () => {
+    const now = 71 * 12 + 1.5;
+    const runs = [runAt('Lion', 70 * 12 + 1.5), runAt('Lion', now - 3, { moves: [], ended: 'nothing' }), runAt('Lion', now - 0.1, { ended: null, end: null, moves: [move('a', 'moved'), move('b', 'planned')] }),
+        runAt('Lion', 60 * 12), runAt('Lion', now - 1, { kind: 'manual' }), runAt('Zebra', now - 1), { bare: 1, species: 'Lion', kind: 'now', at: 70 * 12 + 4, ended: 'done', moved: 7 }];
+    const lanes = [{ species: 'Lion', name: 'Lion', next: now - 5, wait: { from: now - 1, to: now + 2, why: 'mourning' } }];
+    const t = timelineOf({ runs, lanes, now, seasons: SEASONS });
+    assert.deepEqual(t.axis.map(a => a.text), ['Y70 Spring', 'Summer', 'Autumn', 'Winter', 'Y71 Spring', 'Summer', 'Autumn', 'Winter']);
+    assert.deepEqual(t.lanes[0].marks.map(m => [m.kind, m.count]), [['done', 1], ['none', 0], ['run', 2], ['done', 7], ['next', 0]], 'Manual runs and other species are not on the lane');
+    assert.ok(Math.abs(t.now - 13.5 / 24) < 1e-9);
+    assert.equal(t.lanes[0].marks[4].at, t.now, 'a run that is due is next now, never in the past');
+    assert.ok(Math.abs(t.lanes[0].marks[0].at - 1.5 / 24) < 1e-9);
+    assert.deepEqual([t.earlier, t.later], [true, false]);
+    assert.equal(t.lanes[0].wait.why, 'mourning');
+    const back = timelineOf({ runs, lanes, now, back: 41, seasons: SEASONS });
+    assert.equal(back.axis[0].text, 'Y59 Winter');
+    assert.deepEqual([back.now, back.earlier, back.later], [null, false, true]);
+    assert.deepEqual(back.lanes[0].marks.map(m => m.kind), ['done']);
+    // drawn: a click on a mark picks its run, on a name its species; a next mark does nothing
+    const picked = [], u = ui();
+    const pane = drawTimeline(u, t, { picked: runKey(runs[0]), pick: r => picked.push(r), pickSpecies: s => picked.push(s), shift: n => picked.push(n), keep: { get: () => 0, set() {} }, widthRem: 57 });
+    const marks = pane.one('ZBM_track').all('ZBM_mark');
+    assert.ok(marks[0].classList.contains('ZBM_picked') && !marks[1].classList.contains('ZBM_picked'));
+    marks[0].fire('click');
+    assert.equal(marks[4].fire('click'), 0);
+    pane.one('ZBM_laneName').fire('click');
+    pane.all('BEAST_round').forEach(b => b.fire('click'));
+    assert.deepEqual(picked, [runs[0], 'Lion', 1], 'Earlier scrolls; Later, at the end, does nothing');
+    assert.match(drawTimeline(u, timelineOf({ runs: [], lanes: [], now, seasons: SEASONS }), { keep: { get: () => 0, set() {} }, widthRem: 57 }).text(), /No species on Auto/);
+});
+
+test('a run\'s state in words, whatever is left of it', () => {
+    const say = (r, now = 1000 + 4 * 60000) => stateOf(r, now).text;
+    assert.equal(say(runAt('Lion', 1)), '1 moved · took 1 min');
+    assert.equal(say(runAt('Lion', 1, { ended: null, end: null, moves: [move('a', 'planned'), move('b', 'planned')] })), 'Planned, nothing moved yet · 2 moves');
+    assert.equal(say(runAt('Lion', 1, { ended: null, end: null, moves: [] })), 'Planned, nothing to move');
+    assert.equal(say(runAt('Lion', 1, { ended: null, end: null, moves: [move('a', 'moved'), move('b', 'planned')] })), '1 of 2 · 4 min so far');
+    assert.equal(say(runAt('Lion', 1, { ended: 'stopped', moves: [move('a', 'moved'), move('b', 'stopped')] })), 'stopped, 1 of 2 moved');
+    assert.equal(say({ species: 'Lion', kind: 'auto', at: 1, ended: 'nothing', why: 'x' }), 'nothing to move');
+    assert.equal(say({ bare: 1, species: 'Lion', kind: 'auto', at: 1, ended: 'done', moved: 7 }), '7 moved');
+    assert.equal(say({ bare: 1, species: 'Lion', kind: 'auto', at: 1, ended: 'stopped', moved: 3 }), 'stopped, 3 moved');
+    assert.deepEqual(movedOf({ counts: { moved: 5, failed: 1, stopped: 2, skipped: 1, held: 3 } }), { moved: 5, of: 9 });
+});
+
+test('the arrow between two figures: the way it went, good or worse', () => {
+    assert.deepEqual(trendOf('76%', '78%', 'up'), { way: 'up', tone: 'good' });
+    assert.deepEqual(trendOf('76%', '74%', 'up'), { way: 'down', tone: 'warn' });
+    assert.deepEqual(trendOf('3', '0', 'down'), { way: 'down', tone: 'good' });
+    for (const [a, b, good] of [['3', '3', 'down'], ['26', '17', null], ['–', '76%', 'up']]) assert.deepEqual(trendOf(a, b, good), { way: '', tone: '' });
+    const f = figuresOf(runAt('Lion', 1, { after: FIG(0.8, 1, 0, 9, 1 / 16) }));
+    assert.deepEqual(f.map(x => [x[2], x[3], x[5]]), [['70%', '80%', ''], ['90%', '100%', '1 in 16'], ['3', '0', ''], ['10', '9', '']]);
+});
+
+const CARD = { seasons: SEASONS, now: 61000, keep: { get: () => 0, set() {} }, widthRem: 60 };
+test('the card: every move with its reason and its best pair, held animals last; the move being made marked', () => {
+    const u = ui();
+    const run = runAt('Lion', 71 * 12 + 1, { ended: null, end: null, moves: [move('Zuri', 'moved', { top: 1, chance: 1 / 12 }), move('Kito', 'planned', { sex: 0, why: 'breeding programme', offspring: null, top: null, chance: null }),
+        move('Ama', 'planned', { why: 'to lead a pack (only the leaders breed)' })], held: [{ name: 'Nia', sex: 1, at: 'H3', why: 'young: stays until grown up' }] });
+    const card = drawCard(u, run, Object.assign({}, CARD, { name: 'African Lion', fill: true }));
+    const rows = card.all('ZBM_move').map(r => r.children.map(c => c.text()));
+    assert.deepEqual(rows, [['', '', 'Zuri', 'H1', 'H2', 'With Hondo', '76%', '1 in 12'], ['', '', 'Kito', 'H1', 'H2', 'Breeding programme', '–', '–'],
+        ['', '', 'Ama', 'H1', 'H2', 'To lead a pack', '76%', '90%'], ['', '', 'Nia', 'H3', 'stays', 'Young: stays until grown up', '', '']]);
+    assert.deepEqual(card.all('ZBM_move').map(r => r.classList.contains('ZBM_now')), [false, true, false, false]);
+    assert.match(card.one('ZBM_cardHead').text(), /^African Lion Y71 Spring · Auto 1 of 3/);
+    assert.equal(drawCard(u, runAt('Lion', 1, { ended: null, moves: [move('a', 'planned')] }), CARD).all('ZBM_now').length, 0, 'a plan has no move being made');
+    // what is left of an older run
+    const summary = drawCard(u, { species: 'Lion', kind: 'auto', at: 5, ended: 'done', before: FIG(0.7, 0.9, 3, 10), after: FIG(0.7, 0.9, 3, 10), counts: { moved: 4, failed: 0, stopped: 0, skipped: 0, held: 0 } }, CARD);
+    assert.ok(summary.one('ZBM_figures') && !summary.one('ZBM_tableHead'));
+    const quiet = drawCard(u, { species: 'Lion', kind: 'auto', at: 5, ended: 'nothing', why: 'Zuri: it left there lately' }, CARD);
+    assert.match(quiet.text(), /nothing to move .*Zuri: it left there lately/);
+});
+
+test('earlier runs as rows: one with a card opens, a quiet one and a bare one don\'t', () => {
+    const u = ui(), picked = [];
+    const runs = [runAt('Lion', 12 * 70 + 10), { species: 'Lion', kind: 'auto', at: 12 * 70 + 7, ended: 'nothing', why: 'x' }, { bare: 1, species: 'Lion', kind: 'now', at: 12 * 60, ended: 'done', moved: 7 }];
+    const pane = drawHistory(u, runs, Object.assign({}, CARD, { pick: r => picked.push(r) }));
+    const rows = pane.all('ZBM_tableRow');
+    assert.deepEqual(rows.map(r => r.text()), ['Y70 Winter Auto 1 moved · 1 min 70% 74% 90% 90% 3 0 10 11', 'Y70 Autumn Auto nothing to move', 'Y60 Spring Run now 7 moved']);
+    rows.forEach(r => r.fire('click'));
+    assert.deepEqual(picked, [runs[0]]);
+    assert.ok(cardRows(46, 1) > cardRows(46, 6) && cardRows(46, 6) === cardRows(46, 60) && cardRows(10, 60) === 5);
+});
+
+test('the species in their groups, A to Z, the search over their names', () => {
+    const rows = [['B', 'manual'], ['C', 'auto'], ['A', 'auto'], ['D', 'running']].map(([name, group]) => ({ species: name, name, group }));
+    assert.deepEqual(groupsOf(rows).map(g => [g.title, g.rows.map(r => r.name).join('')]), [['Auto running', 'D'], ['On Auto', 'AC'], ['Manual', 'B']]);
+    assert.deepEqual(groupsOf(rows, ' b ').map(g => g.title), ['Manual']);
+    assert.deepEqual(groupsOf(rows, 'zz'), []);
+});
+
+test('a text is cut to its room with "…", at the player\'s Font Size; the scrollbar shows only when needed', () => {
+    const name = 'Common Hippopotamus';
+    assert.equal(fitTextEm(name, textEm(name)), name);
+    const cut = fitTextEm(name, 6);
+    assert.ok(cut.endsWith('…') && textEm(cut) <= 6, cut);
+    const doc = fakeDocument(probeBox);
+    const u = createUi({ document: doc, setTimeout: () => 0 });
+    const host = doc.createElement('div');
+    const at100 = u.fit(name, 8, 'bold');
+    assert.equal(u.measure(host), 1, 'boxes just made read 0: Font Size 100% until they are laid out');
+    doc.layOut(host);
+    assert.ok(Math.abs(u.measure(host) - 1.314) < 0.001);
+    assert.equal(host.children.length, 2, 'the same two boxes');
+    assert.ok(u.fit(name, 8, 'bold').length > at100.length, 'smaller text, more of it');
+    assert.equal(u.remPx(), 18);
+    assert.equal(thumbOf(100, 100, 0).show, false);
+    assert.deepEqual(thumbOf(100, 1000, 900), { show: true, size: 0.2, at: 0.8 });
+});
+
+test('the search: Enter and Esc take the caret out and keep the text, as the game\'s search fields', () => {
+    const sets = [], keys = [];
+    let words = '';
+    const field = ui().search('Species Search', () => words, t => { words = t; sets.push(t); });
+    const input = field.one('ZBM_searchInput');
+    const key = (k, keyCode) => input.fire('keydown', { key: k, keyCode, stopPropagation: () => keys.push(k) });
+    input.fire('focus');
+    assert.ok(field.classList.contains('ZBM_focused'));
+    input.value = 'leo';
+    key('o', 79);
+    assert.deepEqual([input.blurs, keys], [0, []], 'other keys are the field\'s');
+    key('Escape', 27);
+    assert.deepEqual([input.blurs, input.value, keys], [1, 'leo', ['Escape']]);
+    assert.ok(!field.classList.contains('ZBM_focused'));
+    key(undefined, 13);
+    assert.deepEqual([input.blurs, sets], [2, ['leo']], 'Enter searches at once');
+});
+
+test('a list opens under its pill, over it with no room below, its size known before the game lays it out', () => {
+    let pillTop = 300;
+    const doc = fakeDocument(e => probeBox(e) || (e.classList.contains('ZBM_drop') ? { left: 1500, top: pillTop, width: 180, height: 30 } : e.classList.contains('host') ? { left: 80, top: 60, width: 1700, height: 800 } : null));
+    const u = createUi({ document: doc, setTimeout: () => 0 });
+    const body = doc.createElement('div'), host = doc.createElement('div');
+    host.className = 'host';
+    body.appendChild(host);
+    const pill = u.dropdown({ host, value: 'Any', widthRem: 10, rows: [{ id: 1, label: 'a' }, { id: 2, label: 'b' }], pick() {} });
+    host.appendChild(pill);
+    u.measure(host);
+    doc.layOut(body);
+    u.measure(host);
+    const at = () => { pill.fire('click'); const { left, top } = host.one('ZBM_list').style; u.closeList(); return [left, top]; };
+    // 10 rem of 18 px wide, its right edge on the pill's; 2 rows: 4.333 rem high
+    assert.deepEqual(at(), ['1420px', '272px']);
+    pillTop = 790;
+    assert.deepEqual(at(), ['1420px', '650px']);
+});
+
+test('the axis has the seasons without the words all four share', () => {
+    const africa = ['Dry Season 1', 'Wet Season 1', 'Wet Season 2', 'Dry Season 2'];
+    assert.deepEqual(shortSeasons(africa), ['Dry 1', 'Wet 1', 'Wet 2', 'Dry 2']);
+    assert.deepEqual(timelineOf({ runs: [], lanes: [], now: 852.5, seasons: africa }).axis.slice(0, 5).map(a => a.text), ['Y70 Dry 1', 'Wet 1', 'Wet 2', 'Dry 2', 'Y71 Dry 1']);
+    for (const names of [SEASONS, ['Season', 'Season 1', 'Season 2', 'Season 3'], ['Cool', 'Cool', 'Cool', 'Cool']]) assert.deepEqual(shortSeasons(names), names, names.join());
+});
+
+test('the seasons as the place has them; ours when the game\'s list isn\'t four', () => {
+    const t = s => ({ '[season_dry1]': 'Dry Season 1', '[season_wet1]': 'Wet Season 1' }[s] || s);
+    assert.deepEqual(seasonNames([{ name: '[season_dry1]' }, { name: '[season_wet1]' }, { name: '[nope]' }, { name: 'Cool' }], t), ['Dry Season 1', 'Wet Season 1', 'Autumn', 'Cool']);
+    assert.deepEqual(seasonNames([], t), SEASONS);
+});
+
+// ----- the whole page on a seeded zoo
+function open(over = {}) {
+    const z = makeZoo('zbm-3');
+    const doc = fakeDocument(over.boxOf);
+    const timers = new Map();
+    let id = 0, now = 1e12;
+    const on = {}, shows = [], hides = [], reports = [], asked = [];
+    const disk = { slot: over.slot || {} };
+    let shown = false, sub = null;
+    const engine = { on: (n, fn) => { on[n] = fn; }, trigger: (n, v) => {
+        if (n !== 'ZBM_Ask') return;
+        const [i, kind, sp] = v.split('\t');
+        asked.push(kind);
+        const answer = kind === 'zoo' ? { mode: 'franchise', year: 71, month: 2, monthProp: 0.5, tcMax: 150, tcCount: 10 } : kind === 'stored' ? { stored: Object.fromEntries(sp.split(',').map((s, k) => [s, k])) }
+            : { destinations: z.dest, info: z.info[sp], stored: 2 };
+        queueMicrotask(() => on.ZBM_Answer(i, 1, 1, JSON.stringify(answer)));
+    } };
+    const page = { body: doc.createElement('div'), onShow: f => shows.push(f), onHide: f => hides.push(f), isShown: () => shown, show() { shown = true; shows.forEach(f => f()); }, hide(why = 'mod') { shown = false; hides.forEach(f => f(why)); } };
+    let button = null;
+    const store = { refuse: null, get: () => clone(disk.slot), set: s => (store.refuse ? Promise.reject(new Error(store.refuse)) : (disk.slot = clone(s), Promise.resolve())), onReady: fn => fn(disk.slot) };
+    const mod = install({ engine, document: doc, store, page, settings: null, subscribe: (f, fn) => { sub = fn; return () => { sub = null; }; }, addButton: b => { button = b; },
+        loc: over.loc || { exists: () => false, translate: s => s }, seasons: () => [], now: () => (now += 5), setTimeout: (fn, ms) => { id += 1; timers.set(id, [fn, ms]); return id; }, clearTimeout: i => timers.delete(i),
+        report: (...a) => reports.push(a.join(' ')) });
+    const tick = ms => { for (const [i, [fn, at]] of [...timers]) if (at === ms) { timers.delete(i); fn(); } };
+    return { z, doc, mod, page, body: page.body, on, timers: ms => [...timers.values()].filter(t => t[1] === ms).length, disk, store, reports, asked, tick, button: () => button, snapshot: () => sub({ seq: 1, snapshot: clone(z.snap) }), subscribed: () => !!sub,
+        press: words => { const e = [...page.body.all('BEAST_button'), ...page.body.all('BEAST_option'), ...page.body.all('ZBM_switch'), ...page.body.all('ZBM_foldHead')].find(x => x.text() === words); assert.ok(e, `no ${words}`); return e.fire('click'); } };
+}
+const settle = () => new Promise(r => setTimeout(r, 5));
+
+test('the page: its button opens it, it reads the zoo, a species is chosen, its settings saved, a run planned and discarded', async () => {
+    const p = open();
+    assert.equal(p.button().isOn(), false);
+    p.button().onClick();
+    assert.equal(p.button().isOn(), true);
+    assert.match(p.body.text(), /Reading the zoo…/);
+    p.on.ZBM_Zoo({ key: 'f_hub_1' });
+    p.snapshot();
+    await settle();
+    const list = p.body.one('ZBM_speciesWell');
+    assert.deepEqual([list.all('ZBM_sp').length, list.all('ZBM_group').map(g => g.text())], [p.z.species.length + 1, ['Manual']]);
+    assert.match(p.body.one('ZBM_right').text(), /All species .*In storage Adults \d+ Species \d+/);
+    const sp = p.z.species[0];
+    p.mod.main.choose(sp);
+    const right = () => p.body.one('ZBM_right').text();
+    assert.match(right(), /Auto Run programme Breeding goal/);
+    assert.equal(p.body.all('ZBM_timeline').length, 0, 'a Manual species has no lane');
+    p.press('Auto');
+    assert.match(right(), /Auto Next run Y71 Spring Run now/);
+    assert.equal(p.body.all('ZBM_timeline').length, 1);
+    p.press('1 year');
+    p.press('More settings');
+    p.press('Advanced');
+    assert.match(right(), /More settings .*Close kin from 1\/16/);
+    p.tick(SAVE_MS);
+    await settle();
+    const saved = JSON.parse(p.disk.slot.zoos.f_hub_1.text);
+    assert.deepEqual([saved.auto.sp[sp].on, saved.auto.sp[sp].every], [true, 12]);
+    // another page of the same zoo has it
+    const again = open({ slot: p.disk.slot });
+    again.button().onClick();
+    again.on.ZBM_Zoo({ key: 'f_hub_1' });
+    again.snapshot();
+    await settle();
+    assert.equal(again.mod.settings().get(sp, 'every'), 12);
+    assert.deepEqual(again.body.one('ZBM_speciesWell').all('ZBM_group').map(g => g.text()), ['On Auto', 'Manual']);
+    // a plan
+    const going = p.mod.main.plan(sp, 'manual');
+    assert.match(p.body.one('ZBM_middle').text(), /Planning… 0% Stop/);
+    const { run } = await going;
+    assert.match(p.body.one('ZBM_middle').text(), run.moves.length ? /Planned, nothing moved yet · \d+ move.* Discard Move now/ : /nothing to move/);
+    assert.equal(p.press('Move now'), 0, 'moving comes with Z5');
+    p.press('Discard');
+    assert.equal(p.mod.main.state().plans.size, 0);
+    assert.match(p.body.one('ZBM_middle').text(), /No runs yet/);
+    assert.deepEqual(p.reports.filter(r => /error|fail/.test(r)), []);
+});
+
+test('the page: habitats set aside in an earlier load are put under today\'s ids, once', async () => {
+    const z = makeZoo('zbm-3');
+    const hab = z.snap.habitats[0];
+    const guids = z.snap.animals.filter(a => a.hab === hab.id).map(a => a.guid).slice(0, 8);
+    const data = { habitats: { 777: { species: [z.species[0]], name: hab.name, guids, seen: 'before' } } };
+    const p = open({ slot: { zoos: { k: { saved: 1, text: JSON.stringify(data) } } } });
+    p.button().onClick();
+    p.on.ZBM_Zoo({ key: 'k' });
+    p.snapshot();
+    await settle();
+    assert.deepEqual(Object.keys(p.mod.zoo.data().habitats), [hab.id]);
+});
+
+test('the page: new data while the search is typed in leaves the search field; hidden, it reads nothing; a refused save says so', async () => {
+    const p = open();
+    p.button().onClick();
+    p.on.ZBM_Zoo({ key: 'k' });
+    p.snapshot();
+    await settle();
+    const field = p.body.one('ZBM_search');
+    p.snapshot();
+    p.mod.main.choose(p.z.species[0]);
+    assert.equal(p.body.one('ZBM_search'), field);
+    p.store.refuse = 'over budget';
+    p.press('1 month');
+    p.tick(SAVE_MS);
+    await settle();
+    assert.match(p.body.one('ZBM_right').text(), /Not saved/);
+    assert.ok(p.reports.some(r => /error not saved: over budget/.test(r)));
+    p.button().onClick();
+    assert.equal(p.subscribed(), false);
+    p.page.show();
+    assert.equal(p.subscribed(), true);
+    p.page.hide('world');
+    assert.equal(p.mod.main.state().plans.size, 0);
+});
+
+// the page opened on a zoo whose key and herd are there
+async function opened(over) {
+    const p = open(over);
+    p.button().onClick();
+    p.on.ZBM_Zoo({ key: 'k' });
+    p.snapshot();
+    await settle();
+    return p;
+}
+
+test('the page: opened before the game has laid it out, it takes the Font Size and its room once they are there, and draws again', async () => {
+    const boxOf = e => probeBox(e) || (e.classList.contains('ZBM_main') ? { left: 80, top: 60, width: 98 * 18, height: 50 * 18 } : null);
+    const p = await opened({ boxOf, loc: { exists: () => true, translate: () => 'African Leopard' } });
+    const names = () => p.body.one('ZBM_speciesWell').all('ZBM_spName').map(n => n.text());
+    assert.match(names()[1], /^African L.*…$/, 'Font Size 100% until it can be measured');
+    p.tick(RECHECK_MS[0]);
+    assert.match(names()[1], /…$/, 'not laid out yet');
+    p.doc.layOut(p.body);
+    p.tick(RECHECK_MS[1]);
+    assert.equal(names()[1], 'African Leopard');
+    const drawn = p.body.one('ZBM_speciesWell').one('ZBM_sp');
+    p.tick(RECHECK_MS[2]);
+    assert.equal(p.body.one('ZBM_speciesWell').one('ZBM_sp'), drawn, 'the same figures: not drawn again');
+    p.button().onClick();
+    p.button().onClick();
+    assert.equal(names()[1], 'African Leopard', 'kept for the next time it opens');
+});
+
+test('the page: More settings has the habitats before any plan', async () => {
+    const p = await opened();
+    const sp = p.z.species[0];
+    p.mod.main.choose(sp);
+    await settle();
+    assert.equal(p.mod.main.state().plans.size, 0);
+    p.press('More settings');
+    const pill = p.body.one('ZBM_right').all('ZBM_inline').find(r => /^Habitats/.test(r.text())).one('ZBM_drop');
+    pill.fire('click');
+    assert.deepEqual(p.body.one('ZBM_list').all('ZBM_listRow').map(r => r.text()).sort(), p.z.dest.habitats.map(h => h.name).sort());
+    assert.equal(p.asked.filter(k => k === 'species').length, 1);
+});
+
+test('the page: two runs at one park date (the game paused) are told apart', async () => {
+    const z = makeZoo('zbm-3');
+    const at = 71 * 12 + 1.5, sp = z.species[0];
+    const runs = [runAt(sp, at, { kind: 'manual', start: 1000, moves: [move('First', 'moved')] }), runAt(sp, at, { kind: 'manual', start: 2000, moves: [move('Second', 'moved')] })];
+    const p = await opened({ slot: { zoos: { k: { saved: 1, text: JSON.stringify({ runs }) } } } });
+    p.mod.main.choose(sp);
+    const card = () => p.body.one('ZBM_card').all('ZBM_move').map(r => r.text()).join();
+    assert.match(card(), /Second/);
+    p.body.one('ZBM_middle').all('ZBM_tableRow').at(-1).fire('click');
+    assert.match(card(), /First/);
+});
+
+test('the page: closed and opened again quickly, one round of date asks goes on; a plan\'s progress goes on too', async () => {
+    const p = await opened();
+    for (let i = 0; i < 6; i++) p.button().onClick();       // shut, open, three times
+    await settle();
+    assert.equal(p.timers(DATE_MS), 1);
+    const before = p.asked.filter(k => k === 'zoo').length;
+    p.tick(DATE_MS);
+    await settle();
+    assert.equal(p.asked.filter(k => k === 'zoo').length, before + 1);
+    const sp = p.z.species[0];
+    p.mod.main.choose(sp);
+    const going = p.mod.main.plan(sp, 'manual');
+    p.button().onClick();
+    assert.equal(p.timers(PROGRESS_MS), 0);
+    p.button().onClick();
+    p.mod.planner.job().progress = 0.5;
+    p.tick(PROGRESS_MS);
+    assert.match(p.body.one('ZBM_middle').text(), /Planning… 50%/);
+    assert.equal(p.timers(PROGRESS_MS), 1);
+    await going;
+});
+
+test('the page: several changes at once are saved once', async () => {
+    const p = await opened();
+    p.mod.main.choose(p.z.species[0]);
+    for (const words of ['1 month', '6 months', '1 year']) p.press(words);
+    assert.equal(p.timers(SAVE_MS), 1);
+    p.tick(SAVE_MS);
+    await settle();
+    assert.equal(JSON.parse(p.disk.slot.zoos.k.text).auto.sp[p.z.species[0]].every, 12);
+});
+
+test('the page: the zoo closing drops the plan being made', async () => {
+    const p = await opened();
+    const sp = p.z.species[0];
+    p.mod.main.choose(sp);
+    const going = p.mod.main.plan(sp, 'manual');
+    p.page.hide('world');
+    assert.deepEqual(await going, { why: 'stopped' });
+    p.page.show();
+    assert.equal(p.mod.main.state().plans.size, 0);
+    assert.doesNotMatch(p.body.one('ZBM_middle').text(), /Planned|Planning/);
+});
+
+test('the page: new data never takes a button from under a press; it is drawn when the button is let go, or after a second', async () => {
+    const p = await opened();
+    p.mod.main.choose(p.z.species[0]);
+    await settle();
+    const main = p.body.one('ZBM_main'), button = () => p.body.one('ZBM_right').all('BEAST_button').find(b => b.text() === 'Run programme');
+    const first = button();
+    main.fire('mousedown');
+    p.snapshot();
+    p.tick(DATE_MS);
+    await settle();
+    assert.equal(button(), first, 'held back while the button is down');
+    main.fire('mouseup');
+    assert.equal(button(), first, 'the click comes after the release');
+    p.tick(0);
+    assert.notEqual(button(), first, 'then drawn');
+    assert.equal(p.timers(PRESS_MS), 0);
+    // let go outside the page: no mouseup comes
+    const second = button();
+    main.fire('mousedown');
+    p.snapshot();
+    assert.equal(button(), second);
+    p.tick(PRESS_MS);
+    assert.notEqual(button(), second);
+    // an answer about the species draws nothing while its facts aren't on screen
+    const third = button();
+    p.mod.main.choose(p.z.species[1]);
+    const fresh = button();
+    assert.notEqual(fresh, third);
+    await settle();
+    assert.equal(button(), fresh);
+});
