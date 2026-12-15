@@ -1,20 +1,21 @@
 // Zoo Breeding Master's script on BEAST's park page. Release 1 plan Z4a: the zoo's data, opened and logged; the main
 // page comes with Z4. BEAST calls start(mod) once a page, with the mod's page handle (beast.js). No game imports at the
 // top, so Node tests it.
-import { createZooStore, sizeOf } from './zoostore.js';
+import { createZooStore } from './zoostore.js';
 
 const NAME = 'ZooBreedingMaster';
 
-export function install({ engine, store, setTimeout, clearTimeout, report }) {
+export function install({ engine, store, setTimeout, clearTimeout, now, report }) {
     const zoo = createZooStore({
         store,
         ask: () => engine.trigger('ZBM_ZooAsk', 'key'),
         setTimeout,
         clearTimeout,
+        now,
         report: (status, text) => report(NAME, status, text),
     });
     engine.on('ZBM_Zoo', zoo.onKey);
-    zoo.onReady(data => report(NAME, 'info', `zoo data: ${zoo.key()}, ${sizeOf(data)} characters, room for ${zoo.room()}`));
+    zoo.onReady(() => report(NAME, 'info', `zoo data: ${zoo.key()}, ${zoo.size()} characters, room for ${zoo.room()} of run history`));
     return zoo;
 }
 
@@ -33,6 +34,7 @@ export async function start(mod) {
         store: mod.store,
         setTimeout: (fn, ms) => setTimeout(fn, ms),
         clearTimeout: id => clearTimeout(id),
+        now: () => Date.now(),
         report,
     });
 }

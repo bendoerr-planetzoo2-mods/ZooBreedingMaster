@@ -60,7 +60,7 @@ Read this first. Updated: 2026-12-15.
 |---|---|
 | `pack/ZooBreedingMaster/Main/database.zoobreedingmasterluadatabase.lua` | Registers with BEAST (`AddBEASTMod`) |
 | `pack/ZooBreedingMaster/Main/zbm.*.lua` | Lua. `zbm.zoo.lua`: the open zoo's key (Z4a). Then moves, the gate, fetching (from Z4) |
-| `pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/` | Page code. The carried algorithm (Z1): `kin*.js` and `speciesnamecore.js` as PZ2QoL's; ZBM's changes in them are marked `ZBM:` (`kinprogtune.js`, `kinprogdeep.js`). `globals.js` (the global settings) and `log.js`. Then the run (Z2), the data kept per zoo (`zoostore.js`, opened by `park.js`, Z4a) and the pages (Z4) |
+| `pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/` | Page code. The carried algorithm (Z1): `kin*.js` and `speciesnamecore.js` as PZ2QoL's; ZBM's changes in them are marked `ZBM:` (`kinprogtune.js`, `kinprogdeep.js`). `globals.js` (the global settings) and `log.js`. Then the run (Z2), the data kept per zoo (`zoostore.js` and its measure `slottext.js`, opened by `park.js`, Z4a) and the pages (Z4) |
 | `tests/lua/` | Lua tests |
 | `tests/` | Node tests (`*.test.mjs`): PZ2QoL's breeding tests as carried, `options.test.mjs` (spec 7), `parity.test.mjs`; `helpers/` (the seeded zoos), `fixtures/` |
 | `tools/` | The bare-global check; `mating_rules.py` (the game's mating rules, for the replay) |

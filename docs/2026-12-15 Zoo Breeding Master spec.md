@@ -271,12 +271,13 @@ Everything else is per species, per zoo.
 
 12.1. Per zoo, in ZBM's own BEAST slot, which ZBM splits by zoo: each species' settings (7.2 to 7.4), habitats set aside, hands-off animals, Auto's ledger (next run, the one-year holds, reversals) and the run records (4.3).
 
-12.2. **Run history is kept for the zoo's life,** not a year: Auto often changes nothing for years in a herd of long-lived, slow-breeding animals, and PZ2QoL kept far more than a year.
+12.2. **Run history is kept as far back as it fits; the oldest runs go.** Settings and Auto's ledger are never dropped for it.
 - A run that moved nothing is kept as one line: its date, its kind and why nothing moved.
 - A run that moved animals is kept whole (4.3).
-- When the zoo's data nears its room (a third of what the other zoos leave of ZBM's 262,144 characters; BEAST spec 4.12b), the oldest runs lose their move tables first and keep their date, kind and figures, so the timeline still reaches back to the zoo's first run.
+- The history's room is a third of what everything else leaves of ZBM's 262,144 characters (BEAST spec 4.12b), at least 24,000. Past it, the oldest runs lose their move tables, then everything but their mark on the timeline (species, kind, date, ending, how many moved), then go. The newest keep their detail.
+- When the other zoos fill the space all the same, the zoo saved longest ago gives up its oldest runs first. A zoo the player has left can't stop another from saving.
 
-12.3. **Size:** PZ2QoL's breeding data came to about 70,000 characters at most (phase 4 plan 8.3). A run of 40 moves is about 4,000 characters; one that moved nothing, under 100.
+12.3. **How far it reaches:** with 16 species on Auto every 3 months (64 runs a park year), a zoo alone keeps about 9 park years, the last 15 to 20 runs of 12 moves whole; at the least room, about 3 park years. Keeping every run isn't possible: even one line a run fills a zoo's room in 7 to 10 park years.
 
 12.4. Nothing goes into park saves or online saves. Nothing is imported from PZ2QoL.
 
@@ -300,7 +301,7 @@ Everything else is per species, per zoo.
 |---|---|---|
 | a | Thin out's board choices | Dropped (9.3) |
 | b | Global settings | Plan with stored animals and the search's effort; everything else per species, per zoo (7.4, 7.5) |
-| c | Run history | Kept for the zoo's life (12.2) |
+| c | Run history | Kept as far back as it fits; the oldest runs go (12.2) |
 | d | Pause between moves | BEAST's global pause (11.2) |
 | e | Market picks | Dropped; it may come back in Gene Lens Master (7.6) |
 | f | Listed animals | ZBM asks the game just before each move; Trade Center Master unchanged (8.3) |

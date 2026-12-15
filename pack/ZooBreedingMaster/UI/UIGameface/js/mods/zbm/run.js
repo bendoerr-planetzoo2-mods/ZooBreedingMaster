@@ -14,7 +14,7 @@ import { TRADE, simulatePlan } from './kinboardcore.js';
 import { relatedBy } from './kinprogramme.js';
 import { chanceText } from './kinstrands.js';
 import { breedingPairsIn, explainMoves, pairFigures } from './explain.js';
-import { sizeOf } from './zoostore.js';
+import { sizeOf } from './slottext.js';
 
 export const RUN_VERSION = 1;
 export const RUN_KINDS = Object.freeze(['auto', 'now', 'manual', 'thin']);
@@ -244,10 +244,11 @@ export function parkDateText(months, seasonNames = null) {
 // The stored form of a record: the same fields, with each move and held
 // animal as an array (no key names), no entity ids (they change every time
 // a zoo loads; the GUID stays) and packed: 1 to mark it. About 60% of the
-// plain JSON. Only a record with a move table has a stored form: a line or
-// a summary is stored as it is.
+// plain JSON. A bare record (compactRuns) is stored as one array; a line or
+// a summary as it is.
 const MOVE_FIELDS = ['guid', 'name', 'sex', 'from', 'to', 'stage', 'why', 'chance', 'state', 'note', 'wait'];
 const HELD_FIELDS = ['guid', 'name', 'sex', 'at', 'why'];
+const BARE_FIELDS = ['species', 'kind', 'at', 'ended', 'moved'];
 const toRow = (x, fields) => {
     const row = fields.map(k => (x[k] === undefined ? null : x[k]));
     while (row.length && row[row.length - 1] == null) row.pop();
@@ -266,6 +267,7 @@ const fromRow = (row, fields) => {
 
 // A record in its stored form; one already stored passes through.
 export function packRun(rec) {
+    if (rec && rec.bare) return toRow(rec, BARE_FIELDS);
     if (!rec || !rec.moves || rec.packed) return rec;
     const out = Object.assign({}, rec, { packed: 1, moves: rec.moves.map(m => toRow(m, MOVE_FIELDS)) });
     if (rec.held) out.held = rec.held.map(h => toRow(h, HELD_FIELDS));
@@ -275,6 +277,7 @@ export function packRun(rec) {
 // A stored record back to its plain form (moves and held animals have no
 // entity id: match them by GUID); any other record passes through.
 export function unpackRun(rec) {
+    if (Array.isArray(rec)) return Object.assign({ bare: 1 }, fromRow(rec, BARE_FIELDS));
     if (!rec || !rec.packed) return rec;
     const out = Object.assign({}, rec);
     delete out.packed;
@@ -310,33 +313,54 @@ const older = (x, y) => {
     return a[0] !== b[0] ? a[0] - b[0] : a[1] - b[1];
 };
 
-// The run history within budget characters (spec 12.2): the oldest runs
-// lose their move tables first (runSummary); if that is not enough, the
-// oldest summaries lose their figures too (plan 8.4). No run is dropped,
-// so the timeline reaches back to the zoo's first run. A run still going
-// (no ending) is left whole. The runs may be plain or stored; the size is
-// the stored one, and the runs left whole come back as they came. ->
-// { runs (oldest first), size, summarised, bare, over (still over budget) }
+// A run as its mark on the timeline: its species, kind, date, ending and how
+// many animals moved.
+function bareRun(rec) {
+    if (rec.bare) return rec;
+    const r = runSummary(rec);
+    return { bare: 1, species: r.species, kind: r.kind, at: r.at == null ? null : Math.round(r.at * 100) / 100, ended: r.ended, moved: r.counts ? r.counts.moved : 0 };
+}
+
+// The newest runs that fit in these shares of the budget keep their tables,
+// and their figures.
+const WHOLE_SHARE = 0.6;
+const FIGURES_SHARE = 0.72;
+
+// The run history within budget characters (spec 12.2), given and returned
+// in its plain form; the size is the stored one. Over budget, the oldest
+// runs lose their move tables (runSummary), then everything but their mark
+// (bareRun), and then go, oldest first, each only as far as needed. The
+// newest keep their detail: a run isn't cut while it and the newer ones fit
+// in the share above. A run still going (no ending) is left whole. ->
+// { runs (oldest first), size, summarised, bare, dropped, over (a run still
+// going is more than the budget) }
 export function compactRuns(runs, budget) {
-    const list = (runs || []).slice().sort(older);
-    let size = list.reduce((s, r) => s + runSize(r) + 1, 1);
-    let summarised = 0, bare = 0;
-    for (let i = 0; i < list.length && size > budget; i++) {
-        if (!list[i].moves || !list[i].ended) continue;
-        const s = runSummary(list[i]);
-        size += runSize(s) - runSize(list[i]);
-        list[i] = s;
-        summarised++;
+    let list = (runs || []).slice().sort(older);
+    let sizes = list.map(r => runSize(r) + 1);
+    let size = sizes.reduce((a, b) => a + b, 1);
+    function cut(share, smaller) {
+        let from = size;    // this run and the newer ones
+        let n = 0;
+        for (let i = 0; i < list.length && size > budget && from > budget * share; i++) {
+            from -= sizes[i];
+            const r = list[i].ended ? smaller(list[i]) : list[i];
+            if (r === list[i]) continue;
+            size -= sizes[i];
+            list[i] = r;
+            sizes[i] = runSize(r) + 1;
+            size += sizes[i];
+            n++;
+        }
+        return n;
     }
-    for (let i = 0; i < list.length && size > budget; i++) {
-        const r = list[i];
-        if (!r.ended || (!r.before && !r.after && !r.counts)) continue;
-        const b = { v: r.v, species: r.species, kind: r.kind, at: r.at, start: r.start, ended: r.ended };
-        if (r.end != null) b.end = r.end;
-        if (r.why) b.why = r.why;
-        size += runSize(b) - runSize(r);
-        list[i] = b;
-        bare++;
-    }
-    return { runs: list, size, summarised, bare, over: size > budget };
+    const summarised = cut(WHOLE_SHARE, runSummary);
+    const bare = cut(FIGURES_SHARE, bareRun);
+    const keep = list.map((r, i) => {
+        if (!r.ended || size <= budget) return true;
+        size -= sizes[i];
+        return false;
+    });
+    const dropped = keep.filter(k => !k).length;
+    if (dropped) list = list.filter((r, i) => keep[i]);
+    return { runs: list, size, summarised, bare, dropped, over: size > budget };
 }
