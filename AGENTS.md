@@ -50,7 +50,9 @@ Read this first. Updated: 2026-12-15.
 | BEAST accepts the registration | `BEAST=<BEAST checkout> lua tests/lua/test_beast.lua` (BEAST's stand-ins and registration code). Without `BEAST` it is a counted skip; CI has no BEAST checkout |
 | Bare globals | `python tools/check_globals.py --luac <luac> pack/ZooBreedingMaster/Main/*.lua`; its own test `python tests/test_check_globals.py <luac>` |
 | Page tests (Node 22+) | `node --test "tests/**/*.test.mjs"` (about 3 minutes: the carried breeding tests) |
-| Parity (plan 3.3) | `PZ2QOL=<PZ2QoL checkout at d9e56bf> node --test tests/parity.test.mjs` (about 35 s). A missing checkout is a counted skip; one at another commit fails. Each PR says whether parity ran, at which commit, on how many cases |
+| Parity (plan 3.3) | `PZ2QOL=<PZ2QoL checkout at d9e56bf> node --test tests/parity.test.mjs` (about 45 s). A missing checkout is a counted skip; one at another commit fails. Each PR says whether parity ran, at which commit, on how many cases |
+| The game's mating rules, for the replay (once per game build) | `python tools/mating_rules.py C:\Users\Rowl\Projects\Helix\cache\game-source\pz2-game-source-<build>\data\animals.fdb C:\Users\Rowl\Projects\Helix\cache\mating-rules-<build>.json` (Python 3.11). The output is the game's data: never committed |
+| Replay on the owner's herds (plan Z3, local only) | `PZ2QOL=<checkout> ZBM_SPECIES=C:\Users\Rowl\Projects\Helix\app\data\species.json ZBM_ROSTERS="C:\Users\Rowl\Projects\Helix\cache\out\data.json;C:\Users\Rowl\Projects\Helix\cache\pz2qol-backup\sim-2026-11-30\cradle2-2026-11-21-data.json" ZBM_MATING=C:\Users\Rowl\Projects\Helix\cache\mating-rules-27267441.json node --test tests/replay.test.mjs` (about 50 s). Rosters are Helix `scripts/pz.sh roster` output from the owner's saves: never committed. Without the rosters, the species or the mating rules, a counted skip; a roster that gives no zoo fails |
 
 ## 5. Layout
 
@@ -61,4 +63,4 @@ Read this first. Updated: 2026-12-15.
 | `pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/` | Page code. The carried algorithm (Z1): `kin*.js` and `speciesnamecore.js` as PZ2QoL's; ZBM's changes in them are marked `ZBM:` (`kinprogtune.js`, `kinprogdeep.js`). `globals.js` (the global settings) and `log.js`. Then the run (Z2) and the pages (Z4) |
 | `tests/lua/` | Lua tests |
 | `tests/` | Node tests (`*.test.mjs`): PZ2QoL's breeding tests as carried, `options.test.mjs` (spec 7), `parity.test.mjs`; `helpers/` (the seeded zoos), `fixtures/` |
-| `tools/` | The bare-global check |
+| `tools/` | The bare-global check; `mating_rules.py` (the game's mating rules, for the replay) |
