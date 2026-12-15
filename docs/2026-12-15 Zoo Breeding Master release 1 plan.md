@@ -1,0 +1,153 @@
+# Zoo Breeding Master: release 1 plan (2026-12-15)
+
+Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](2026-12-15%20Zoo%20Breeding%20Master%20spec.md) (draft 3) and the BEAST parts it needs, in one plan, the way Trade Center Master's release 1 was built: each BEAST part just before its first use. It is BEAST phase 4 part C up to retirement (BEAST `docs/2026-12-05 Phase 4 plan.md` 5c).
+
+## 1. Bottom line
+
+1.1. Release 1 is the whole spec: the main page (timeline, run cards, programme panel), Manual runs, Auto, Thin out now, Bring to the trade centre and Plan with stored animals. After it, a stretch of the owner's daily play, then PZ2QoL is retired.
+
+1.2. ZBM needs six BEAST parts (spec 11.1): zoo pages (E1 with `where = "park"`), a button in the zoo's left toolbar (E8 in the zoo), park animal fetching (E5), per-zoo store areas (E6), park moves (E9), and the global pause between moves (built for TCM). Auto's gate is ZBM's own hook (3.5), not E10.
+
+1.3. Four stages, each ending in a check:
+
+| Stage | Builds | Check |
+|---|---|---|
+| 1 | The algorithm carried over, with its tests and a replay against PZ2QoL; the run's explanations and figures | Tests and replay only; nothing in the game |
+| 2 | Zoo pages, the toolbar button, park fetching, per-zoo store; the main page with plans that move nothing | S37: the page in the zoo, real herds planned |
+| 3 | Park moves; Manual runs; Auto | S38: animals moved by a Manual run and by Auto |
+| 4 | Thin out now; Bring to the trade centre; Plan with stored animals | S39: release 1 whole |
+
+1.4. **Deviation clause:** if the codebase or the game contradicts a step, stop, record the deviation and its reason in section 9, then continue.
+
+## 2. Approach
+
+2.1. **Carried over, not rewritten.** The breeding algorithm is PZ2QoL's (spec 1.1, 10.1). ZBM takes its code as it is and changes it only where it reads its inputs (the herd, the species' rules, the settings) and writes its results (moves, holds, notes). Everything around it, the screens, the run records and the explanations, is new.
+
+2.2. **Parity guards the carry-over.** PZ2QoL's own breeding tests come with the code and must pass unchanged. A replay test runs ZBM's planner and PZ2QoL's on the same inputs and requires the same moves (3.3).
+
+## 3. Decisions
+
+| # | Decision | Reason |
+|---|---|---|
+| 3.1 | Each BEAST part in its own BEAST PR, with a test mod in `lab/p4/`, just before its first use | As Trade Center Master (its plan 3.1): a part built ahead may go unused |
+| 3.2 | ZBM carries PZ2QoL's breeding code over as it is (2.1). Its module names stay, under `js/mods/zbm/` | The owner tuned this algorithm over many rounds; rewriting it risks new bugs. Same names keep the replay simple |
+| 3.3 | **Parity** is tested against a local clone of PZ2QoL named by `PZ2QOL`, at `d9e56bf`. Without one the test is skipped with a counted line ("0 of N compared"); at another commit it fails. Each PR says whether parity ran, at which commit, on how many cases | As Trade Center Master's plan 3.10: CI has no clone, so a silent skip would look like a pass |
+| 3.4 | **Zoo pages are panels in BEAST's park page,** as hub pages are panels in the hub page | Separate views crashed at quit in BEAST's lab (BEAST spec 2.62, 2.63); panels work daily for TCM |
+| 3.5 | **Auto's gate is ZBM's own hook** through BEAST `hooks`: the UI mode the game last set and `IsPlayerAnimalMovementEnabled`, as PZ2QoL's `Kin.AutoGate` reads them. No E10 | ZBM is the only user; a BEAST part with one user waits (3.1) |
+| 3.6 | Layout as Trade Center Master's: `pack/ZooBreedingMaster/`, Lua `Main/zbm.*`, page code `js/mods/zbm/` | One pattern across the owner's mods |
+| 3.7 | CI as BEAST's: Lua 5.3 compile and tests, Node 22 and 24, the bare-global check | Every PR runs both suites |
+| 3.8 | **The store:** ZBM's slot holds a per-zoo area each (E6), within BEAST's most for one mod, 262,144 characters (`beast.store.lua` `MAX_BUDGET`). Run history is compacted as spec 12.2 says, oldest first | History for the zoo's life must fit one mod's budget across all zoos |
+| 3.9 | Moves pause by BEAST's global pause (spec 11.2), never their own | One pause for every mod |
+| 3.10 | One PR per step, squash-merged on the owner's word; reviews are welcome but don't hold a merge | As the owner's other mods |
+
+## 4. Traceability
+
+| Spec | Requirement | Steps |
+|---|---|---|
+| 10.1, 10.2 | The algorithm carried over; its tests; parity | Z1, Z3 |
+| 5.2, 5.4, 4.3 | The card's figures; Why for every move; the run record | Z2 |
+| 12 | Per-zoo store; history for the zoo's life; compaction | B9, Z2, Z4 |
+| 2, 11.1 E8 | The left-toolbar button | B7, Z4 |
+| 3, 6, 11.1 E1 | The main page: species list, timeline, run cards, panel | B6, Z4 |
+| 7, 11.1 E4 | Settings: up front, More, Advanced per species per zoo; the global ones | Z4 |
+| 11.1 E5 | The herd from the zoo | B8, Z4 |
+| 4.1-4.7, 11.1 E9, 11.2 | Runs: Manual with review, Move now, Stop, one at a time; the global pause | B10, Z5 |
+| 4.1, 4.2, 7.7 | Auto: Run every, Run now, the fixed rules, the gate | Z6 |
+| 8.3 | A listed animal is never moved | Z5; checked in S37 |
+| 9 | Thin out now | Z7 |
+| 8.1, 8.2 | Bring to the trade centre | Z8 |
+| 8.4, 7.5 | Plan with stored animals (global, off) | Z9 |
+| 13 | Speed budgets | S37, S38, S39 |
+| 14.2 | Retirement | After S39 |
+
+## 5. Steps
+
+5.1. One PR per step: B in `bendoerr/BEAST`, Z here. Every pack builds and every test passes after each. PZ2QoL references are at `d9e56bf`: page code in `mods/PZ2QoL/UI/UIGameface/js/mods/pz2qol/`, Lua in `mods/PZ2QoL/Main/`. Steps run in order. Each session writes a report in BEAST's `docs/experiments/`. The game build is 1.0.15.1072384.
+
+5.2. **Stage 1: the algorithm**
+
+| # | Step | Files | Verify |
+|---|---|---|---|
+| Z0 | Scaffold: registration (`AddBEASTMod`, `ZooBreedingMaster`), CI, `AGENTS.md`, `ACKNOWLEDGMENTS.md` crediting PZ2QoL | `Manifest.xml`, `Main/database.zoobreedingmasterluadatabase.lua`, `.github/workflows/ci.yml` | CI green; the pack builds (BEAST `tools/build_pack.py`); BEAST accepts the registration |
+| Z1 | The algorithm carried over: `kinprogramme.js`, `kinautocore.js`, `kincull.js`, `kinstrands.js`, `kincore.js`, the logic of `kinboardcore.js`, `kinprogtune.js` and `kinprogdeep.js`, with their tests. Options trimmed as spec 7: removed ones fixed at the owner's values (7.6), the global ones read once (7.5), the rest per species | `js/mods/zbm/`, `tests/` | PZ2QoL's breeding tests pass unchanged, except where an option the spec removes is tested at a value it no longer takes, each listed in the PR. Replay on the test suite's generated zoos (`kinprogrammedeep.test.mjs` `makeZoo`): the same moves as PZ2QoL at `d9e56bf` (3.3) |
+| Z2 | The run: its record (spec 4.3); the card's figures before and after (5.2: expected offspring genes, chance of a 100% young as 1 in N, best pair, close-kin pairs, breeding pairs); Why for every move (5.4), naming the mate and the pair's figures where PZ2QoL's reason is only "breeding programme"; compaction (12.2) | `js/mods/zbm/run.js`, `explain.js` | Node: fixed plans give their figures and reasons; a plan's moves are unchanged by explaining them; compaction keeps date, kind and figures and drops move tables oldest first, within a set budget |
+| Z3 | Replay on the owner's herds: rosters from the owner's saves (Helix's roster data and PZ2QoL's Auto replay kit) through both planners | `tests/replay.test.mjs` (local only) | The same moves for every species and zoo replayed; skipped in CI with a counted line (3.3) |
+
+5.3. **Stage 2: seeing it in the zoo**
+
+| # | Step | Files | Verify |
+|---|---|---|---|
+| B6 | E1 zoo pages: `where = "park"` pages as panels in BEAST's park page (3.4): `Show`, `Hide`, `Send`; X and Esc close the page only; pages removed at world end | `beast.modpages.lua`, `js/beast/pages.js`; `lab/p4/PageTest` | Lua and Node tests; PageTest in the zoo: Esc, X, a quit with the page open |
+| B7 | E8 in the zoo: a mod's button in the zoo's left toolbar, each mod's code in its own try and catch, off after repeated errors | `js/beast/hooks.js`; `lab/p4/ToolbarTest` | Two buttons; a failing one off, the other kept |
+| B8 | E5 park animal fetching (phase 4 plan 5d): fields a mod asks for (list data, genes, parents, place); sliced at about 1.2 ms a frame; starts on ask or change, merged to once every 5 s; the park guard | `beast.parkfetch.lua`, `js/beast/data.js`; `lab/p4/ParkFetchTest` | Lua tests: slices, merged changes, a close mid-read, a world switch mid-read, Exit to Main Menu mid-fetch. In game: a zoo's animals counted against the game's, no frame's fetch over 1.2 ms |
+| B9 | E6 per-zoo store areas inside a mod's slot: the zoo key (hub and zoo IDs), an area per zoo, the slot's budget shared | `beast.store.lua`; `lab/p4/ZooStoreTest` | Lua tests: two zoos' areas apart; a switch of zoo; the budget across areas |
+| Z4 | The main page (spec 2, 3, 6, 7): the toolbar button; species list (Market Insights' component); the timeline; run cards; the programme panel; settings stored per species per zoo; the global settings on BEAST's settings page. The herd from E5 into the planner's inputs, the same fields PZ2QoL's scan gave. Plans are made and shown as "Planned"; nothing moves yet | `js/mods/zbm/page.js`, `timeline.js`, `card.js`, `panel.js`, `herd.js`, its CSS; `Main/zbm.core.lua` | Node: the herd adapter gives PZ2QoL's scan fields for fixed rows; the page's views on fixed runs. Mock-ups from the design brief as the look |
+| S37 | In the zoo: the button, the page, Esc and X, a quit with the page open; every species planned; a planned run's figures and reasons read against the herd; the listed check: whether the game says an animal in the trade centre is listed (spec 8.3); A-B frame timing with the page open and shut | | The report |
+
+5.4. **Stage 3: moving animals**
+
+| # | Step | Files | Verify |
+|---|---|---|---|
+| B10 | E9 park moves (phase 4 plan 5d): to a habitat or the trade centre, quarantine first, one at a time, each confirmed by the game; a refusal reported; under the park guard; paced by the global pause | `beast.parkmoves.lua`; `lab/p4/MoveTest` | Lua tests on a fake game: each destination, quarantine first, a refusal mid-plan, a world switch mid-plan. In game: moves the game confirms |
+| Z5 | Manual runs (spec 4.1, 4.6, 4.7): Run programme, "Planning…", the Planned card, Move now and Discard; moves through E9; Stop after the move in hand; the listed check before each move (8.3); the run record stored | `js/mods/zbm/runner.js`, `Main/zbm.moves.lua` | Lua and Node: a run moved, stopped, refused; a listed animal skipped with its reason; the record stored and compacted |
+| Z6 | Auto (spec 4.1, 4.2, 4.5, 7.7): Run every, Run now, one run at a time across species, the waits, the ledger (the one-year hold, reversals); Auto's gate (3.5) | `js/mods/zbm/auto.js`, `Main/zbm.gate.lua` | PZ2QoL's Auto tests (`kinauto*`) pass on the carried code; Node: the queue, Run now, no Manual run while Auto is on; Lua: the gate |
+| S38 | A Manual run moved and one discarded; Auto on two species, a run seen through; Stop; a refused move; quits on every path, one mid-run; the timeline and cards after a restart | | The report |
+
+5.5. **Stage 4: trade centre and storage**
+
+| # | Step | Files | Verify |
+|---|---|---|---|
+| Z7 | Thin out now (spec 9): a run of its own, Auto's choices | `js/mods/zbm/thin.js` | Node: a Thin out run's record and reasons |
+| Z8 | Bring to the trade centre (spec 8.2): one species, or all; the hub's Send to Zoo, then the trade centre, one arrival at a time. PZ2QoL's `storagefetch`, `storagesend` and `tradejump` carried over onto BEAST's hub hooks | `Main/zbm.fetch.lua`, `js/mods/zbm/fetch.js` | Lua tests on a fake game; the guards of spec 10.3 |
+| Z9 | Plan with stored animals (spec 8.4): the global switch, off; stored adults read in an online Franchise, at most 150 a species; a picked stored adult fetched as Z8 during the run | `js/mods/zbm/stored.js` | Node: off plans without them; on, a stored pick fetched before its move |
+| S39 | Bring to the trade centre for one species and all; Thin out now; Plan with stored animals on, a run that picks a stored adult; quits on every path; A-B timing. Release 1 whole | | The report. Retirement follows |
+
+5.6. **Retirement** (phase 4 plan 5c, spec 14.2): a stretch of the owner's daily play on BEAST, ZBM, Trade Center Master, Gene Lens Master, SearchFix and PZ2Guardian 1.3.0; then PZ2QoL is removed. Review point C.
+
+## 6. Findings
+
+6.1. **BEAST today:** park ticks with the park guard (`beast.tick.lua`, `where = "park"`); one store slot per mod, at most 262,144 characters (`beast.store.lua`); E1 hub pages only (`beast.modpages.lua`); E4 settings and the global pause; E7 server errors; E8 on hub rows. Not built: E1 in the zoo, E5, E6, E9, a toolbar hook in the zoo. `lab/p4/` holds ParkTick, ErrorTest, SettingsTest, PanelHookTest and PageTest.
+
+6.2. **PZ2QoL's breeding code** at `d9e56bf`: 33 files, 23,945 lines with their UI; about 8,000 lines of breeding tests (`kinprogramme`, `kinauto*`, `kincull`, `kinstrands`, `kin`). Z1 carries the algorithm's files, not the board, the Breeding window or Kin's UI.
+
+6.3. **A programme move's reason** is often only "breeding programme" (`kinprogramme.js:2443`). Z2 names the mate and the pair's figures from the planned layout, using the planner's own functions.
+
+6.4. **The game is at 1.0.15.1072384** (first seen 2026-12-15; earlier sessions ran 1.0.14.1067620). BEAST, Trade Center Master, Gene Lens Master and PZ2Guardian 1.3.0 work on it in play.
+
+6.5. **Run history size:** a run of 40 moves is about 4,000 characters, one that moved nothing under 100. 262,144 characters across all zoos holds about a year of full records for the owner's 16 Auto species; compaction (3.8) keeps the timeline reaching back beyond that.
+
+## 7. Do not touch
+
+- PZ2QoL's fork: read, cloned for parity, never changed.
+- Game files and saves.
+- Trade Center Master: the spec needs no change to it (spec 8.3).
+- BEAST's existing APIs, except additions; `lab/` except `lab/p4/`.
+- Dropped by the spec: the Species board's columns, hand moves, Kin's UI, Market picks, Thin out's extra choices.
+
+## 8. Risks and rollback
+
+8.1. **Real moves in the owner's zoos.** A wrong plan moves animals; moving them back is the only undo. Manual runs come before Auto (stage 3), and S38 starts with one species. The owner accepts test losses (BEAST D5).
+
+8.2. **The carry-over's inputs.** The algorithm was tuned on PZ2QoL's scan of the herd. ZBM's herd comes from E5 instead; if a field differs, plans differ. Z4's herd adapter is tested field by field against PZ2QoL's scan, and Z3's replay runs real herds.
+
+8.3. **Zoo pages are new for BEAST.** The park page is the game's HUD, busier than the hub page. B6's PageTest and S37's A-B timing come before any ZBM page work goes further.
+
+8.4. **The store budget** (6.5): if compaction isn't enough, the oldest runs keep fewer figures; recorded as a deviation.
+
+8.5. **Rollback:** delete `Win64\ovldata\ZooBreedingMaster` with the game closed and put the PZ2QoL set back (BEAST D2). BEAST's new parts do nothing without ZBM.
+
+## 9. Deviations
+
+None yet.
+
+## 10. Changes for BEAST's docs
+
+10.1. BEAST's phase 4 plan 5c points to this plan for part C's steps, as 5b points to Trade Center Master's release 1 plan.
+
+## 11. Sources
+
+- Spec: `docs/2026-12-15 Zoo Breeding Master spec.md` (draft 3).
+- BEAST: `docs/2026-12-05 Phase 4 plan.md` (5c, 5d E1, E5, E6, E8, E9, E10; 6.2, 6.3); `packs/BEAST/Main/beast.modpages.lua`, `beast.store.lua`, `beast.tick.lua`.
+- Trade Center Master: `docs/2026-12-08 Trade Center Master release 1 plan.md` (its layout and decisions 3.1, 3.2, 3.10).
+- PZ2QoL fork, `main` `d9e56bf`.
+- The options audit: notes folder `2026-12-14_zbm-options-audit.md`.
