@@ -259,7 +259,7 @@ Everything else is per species, per zoo.
 | **E1 mod pages in the zoo** | The main page | **New:** E1 builds hub pages only today (`beast.modpages.lua`: `where = "hub"`). ZBM needs `where = "park"` |
 | E4 settings | The global setting (7.5) | Built |
 | E5 park animal fetching | The herd: animals, genes, parents, places | Designed, not built |
-| E6 per-zoo store areas | Settings, habitats set aside, hands off, run records (12) | Designed, not built |
+| E6 per-zoo store areas | Not needed: ZBM splits its own slot by zoo (12.1) | Not built |
 | E8 component hooks | The left-toolbar button; Animal Storage for Bring to the trade centre | Built for hub rows; the zoo toolbar is new |
 | E9 park moves | Every move, quarantine first, one at a time, each confirmed | Designed, not built |
 | E10 the UI mode, or ZBM's own hook | Auto's gate (no runs while the player is moving animals, a menu is open or the park isn't live) | Designed, not built |
@@ -269,12 +269,12 @@ Everything else is per species, per zoo.
 
 ## 12. Stored data
 
-12.1. Per zoo, in ZBM's slot (E6): each species' settings (7.2 to 7.4), habitats set aside, hands-off animals, Auto's ledger (next run, the one-year holds, reversals) and the run records (4.3).
+12.1. Per zoo, in ZBM's own BEAST slot, which ZBM splits by zoo: each species' settings (7.2 to 7.4), habitats set aside, hands-off animals, Auto's ledger (next run, the one-year holds, reversals) and the run records (4.3).
 
 12.2. **Run history is kept for the zoo's life,** not a year: Auto often changes nothing for years in a herd of long-lived, slow-breeding animals, and PZ2QoL kept far more than a year.
 - A run that moved nothing is kept as one line: its date, its kind and why nothing moved.
 - A run that moved animals is kept whole (4.3).
-- When ZBM's store for the zoo nears its budget (BEAST spec 4.12b), the oldest runs lose their move tables first and keep their date, kind and figures, so the timeline still reaches back to the zoo's first run.
+- When the zoo's data nears its room (a third of what the other zoos leave of ZBM's 262,144 characters; BEAST spec 4.12b), the oldest runs lose their move tables first and keep their date, kind and figures, so the timeline still reaches back to the zoo's first run.
 
 12.3. **Size:** PZ2QoL's breeding data came to about 70,000 characters at most (phase 4 plan 8.3). A run of 40 moves is about 4,000 characters; one that moved nothing, under 100.
 

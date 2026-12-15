@@ -6,7 +6,7 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 
 1.1. Release 1 is the whole spec: the main page (timeline, run cards, programme panel), Manual runs, Auto, Thin out now, Bring to the trade centre and Plan with stored animals. After it, a stretch of the owner's daily play, then PZ2QoL is retired.
 
-1.2. ZBM needs six BEAST parts (spec 11.1): zoo pages (E1 with `where = "park"`), a button in the zoo's left toolbar (E8 in the zoo), park animal fetching (E5), per-zoo store areas (E6), park moves (E9), and the global pause between moves (built for TCM). Auto's gate is ZBM's own hook (3.5), not E10.
+1.2. ZBM needs five BEAST parts (spec 11.1): zoo pages (E1 with `where = "park"`), a button in the zoo's left toolbar (E8 in the zoo), park animal fetching (E5), park moves (E9), and the global pause between moves (built for TCM). ZBM keeps its data per zoo itself (3.8), not E6. Auto's gate is ZBM's own hook (3.5), not E10.
 
 1.3. Four stages, each ending in a check:
 
@@ -36,7 +36,7 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 | 3.5 | **Auto's gate is ZBM's own hook** through BEAST `hooks`: the UI mode the game last set and `IsPlayerAnimalMovementEnabled`, as PZ2QoL's `Kin.AutoGate` reads them. No E10 | ZBM is the only user; a BEAST part with one user waits (3.1) |
 | 3.6 | Layout as Trade Center Master's: `pack/ZooBreedingMaster/`, Lua `Main/zbm.*`, page code `js/mods/zbm/` | One pattern across the owner's mods |
 | 3.7 | CI as BEAST's: Lua 5.3 compile and tests, Node 22 and 24, the bare-global check | Every PR runs both suites |
-| 3.8 | **The store:** ZBM's slot holds a per-zoo area each (E6), within BEAST's most for one mod, 262,144 characters (`beast.store.lua` `MAX_BUDGET`). Run history is compacted as spec 12.2 says, oldest first | History for the zoo's life must fit one mod's budget across all zoos |
+| 3.8 | **The store:** ZBM splits its own BEAST slot by zoo; BEAST isn't changed (no E6). The slot holds one text a zoo under the zoo's key, and a save carries the other zoos' texts along unread. The whole is within BEAST's most for one mod, 262,144 characters (`beast.store.lua` `MAX_BUDGET`); a zoo may take a third of what the others leave. Run history is compacted as spec 12.2 says, oldest first | ZBM is the only mod that needs it, and E6 would rework the code that saves every mod's data. The limit is the same either way. The cost: a save writes every zoo's text, and a damaged slot sets every zoo's data aside (BEAST keeps the copy). The data isn't critical |
 | 3.9 | Moves pause by BEAST's global pause (spec 11.2), never their own | One pause for every mod |
 | 3.10 | One PR per step, squash-merged on the owner's word; reviews are welcome but don't hold a merge | As the owner's other mods |
 
@@ -46,7 +46,7 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 |---|---|---|
 | 10.1, 10.2 | The algorithm carried over; its tests; parity | Z1, Z3 |
 | 5.2, 5.4, 4.3 | The card's figures; Why for every move; the run record | Z2 |
-| 12 | Per-zoo store; history for the zoo's life; compaction | B9, Z2, Z4 |
+| 12 | Per-zoo store; history for the zoo's life; compaction | Z4a, Z2, Z4 |
 | 2, 11.1 E8 | The left-toolbar button | B7, Z4 |
 | 3, 6, 11.1 E1 | The main page: species list, timeline, run cards, panel | B6, Z4 |
 | 7, 11.1 E4 | Settings: up front, More, Advanced per species per zoo; the global ones | Z4 |
@@ -80,9 +80,9 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 | B6 | E1 zoo pages: `where = "park"` pages as panels in BEAST's park page (3.4): `Show`, `Hide`, `Send`; X and Esc close the page only; pages removed at world end | `beast.modpages.lua`, `js/beast/pages.js`; `lab/p4/PageTest` | Lua and Node tests; PageTest in the zoo: Esc, X, a quit with the page open |
 | B7 | E8 in the zoo: a mod's button in the zoo's left toolbar, each mod's code in its own try and catch, off after repeated errors | `js/beast/hooks.js`; `lab/p4/ToolbarTest` | Two buttons; a failing one off, the other kept |
 | B8 | E5 park animal fetching (phase 4 plan 5d): fields a mod asks for (list data, genes, parents, place); sliced at about 1.2 ms a frame; starts on ask or change, merged to once every 5 s; the park guard | `beast.parkfetch.lua`, `js/beast/data.js`; `lab/p4/ParkFetchTest` | Lua tests: slices, merged changes, a close mid-read, a world switch mid-read, Exit to Main Menu mid-fetch. In game: a zoo's animals counted against the game's, no frame's fetch over 1.2 ms |
-| B9 | E6 per-zoo store areas inside a mod's slot: the zoo key (hub and zoo IDs), an area per zoo, the slot's budget shared | `beast.store.lua`; `lab/p4/ZooStoreTest` | Lua tests: two zoos' areas apart; a switch of zoo; the budget across areas |
+| Z4a | ZBM's data per zoo (3.8): the zoo key as PZ2QoL's (hub and zoo GUIDs; an offline park by its name), found on the park tick; this zoo's data read and saved on the page; the room a zoo may take | `Main/zbm.zoo.lua`, `js/mods/zbm/zoostore.js`, `park.js`; the registration | Lua tests: the key, a switch of zoo, with BEAST's own code too. Node tests: two zoos apart, a refused save, a text that doesn't read, eight full zoos under the budget. In game: S37 |
 | Z4 | The main page (spec 2, 3, 6, 7): the toolbar button; species list (Market Insights' component); the timeline; run cards; the programme panel; settings stored per species per zoo; the global settings on BEAST's settings page. The herd from E5 into the planner's inputs, the same fields PZ2QoL's scan gave. Plans are made and shown as "Planned"; nothing moves yet | `js/mods/zbm/page.js`, `timeline.js`, `card.js`, `panel.js`, `herd.js`, its CSS; `Main/zbm.core.lua` | Node: the herd adapter gives PZ2QoL's scan fields for fixed rows; the page's views on fixed runs. Mock-ups from the design brief as the look |
-| S37 | In the zoo: the button, the page, Esc and X, a quit with the page open; every species planned; a planned run's figures and reasons read against the herd; the listed check: whether the game says an animal in the trade centre is listed (spec 8.3); A-B frame timing with the page open and shut | | The report |
+| S37 | In the zoo: the button, the page, Esc and X, a quit with the page open; every species planned; a planned run's figures and reasons read against the herd; the listed check: whether the game says an animal in the trade centre is listed (spec 8.3); two zoos' data apart and back after a restart, and the hitch of a save with a full slot (Z4a); A-B frame timing with the page open and shut | | The report |
 
 5.4. **Stage 3: moving animals**
 
@@ -144,6 +144,7 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 | 9.2 | Z1 | The replay uses `tests/helpers/zoogen.mjs`'s `makeZoo`, not `kinprogrammedeep.test.mjs`'s; it adds each species with no room from the game | zoogen's zoos carry species info and destinations, so Auto's whole run is replayed, not only the programme. Its zoos always give room, so the no-room cases reach the fixed Room when the game gives none (7.6) |
 | 9.3 | Z1 | `kinprogdeep.js` reads ZBM's `globals.js` and `log.js` in place of PZ2QoL's `prefs.js`, `errors.js` and `debuglog.js`; its reset event is `ZBM_StoreReset` | Those are PZ2QoL's plumbing, not the algorithm. Z4 fills `globals.js` from BEAST's settings page, forwards the log to BEAST's and sends the reset at a park's end |
 | 9.4 | Z2 | A stored run is larger than 6.5 says: about 115 characters a move plus about 450 for the header, held animals, notes and figures. A 40-move run is about 5,100 characters, not 4,000, so 262,144 characters hold about nine months of full records for 16 Auto species, not a year | Measured on 93 seeded runs of 1 to 15 moves, a straight-line fit; no seeded run reaches 40 moves. Per move, header included: about 186 over runs of 3 moves or more, about 155 over runs of 10 or more. The Why text is the biggest part of a move, about 42% of it; the stored form already drops key names and entity ids. Compaction (3.8) keeps the history within any budget, and the owner may raise BEAST's per-mod store limit |
+| 9.5 | Z4a | Step B9 (E6 in BEAST, with a test mod) is replaced by Z4a in ZBM | 3.8. A whole save measured outside the game (page and Lua together, medians): 7 ms with 48,000 characters in the slot, 15 ms with 97,000, 42 ms with 241,000. So ZBM saves at a run's start and end and on a changed setting, not on every move. One text a zoo makes BEAST's Lua read and write it in about half the time of nested tables. If the hitch shows in play, E6 can still be built: only `zoostore.js` would change |
 
 ## 10. Changes for BEAST's docs
 

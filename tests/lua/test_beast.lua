@@ -31,4 +31,46 @@ check(tMod ~= nil and tMod.sVersion == "0.1.0", "at version 0.1.0")
 local tSkipped = Beast and Beast.Skipped() or {}
 check(#tSkipped == 0, "no mod skipped" .. (tSkipped[1] and (": " .. tostring(tSkipped[1].sName) .. ", " .. tostring(tSkipped[1].sWhy)) or ""))
 
+-- the zoo's key and store through BEAST (release 1 plan Z4a): the park tick finds the key, the zoo's page gets it
+package.preload["UI.Controllers.HUDUI"] = function() return G.subclass(require("UI2.ViewWrapper")) end
+G.loadPlayer({})
+local sZoo = "zoo-1"
+api.world.GetWorldAPIs = function()
+	return {
+		franchise = { PlanetHubType_FranchiseOnline = 1, GetPlanetHubType = function() return 1 end,
+			GetPlanetHubGuid = function() return "hub" end, GetCurrentZooGUID = function() return sZoo end },
+		park = { GetParkName = function() return "Test Park" end },
+	}
+end
+local function enterPark(sFrom)
+	G.sWorld = "startscreenglobe"
+	G.startScreen(true)
+	G.advance(2)
+	G.GameScript.TransitionToNewWorld(G.GameScript, sFrom or "startscreenglobe", "franchise")
+	G.startScreen(false)
+	G.sWorld = "franchise"
+	G.advance(1)
+	local oPark = require("UI.Controllers.HUDUI"):new()
+	oPark:Init({ sViewName = "HUD", sViewAddress = "coui://UIGameface/HUD.html" })
+	oPark:_Ready()
+	G.advance(90)
+	return oPark
+end
+local function askKey(oPark)
+	local fn = oPark.tListeners.ZBM_ZooAsk and oPark.tListeners.ZBM_ZooAsk[1]
+	if fn == nil then
+		return "no listener"
+	end
+	fn("key")
+	local e = oPark.tSent[#oPark.tSent]
+	return e and e[1] == "ZBM_Zoo" and e[2].key or nil
+end
+local sKey = askKey(enterPark())
+check(sKey == "f_hub_zoo-1", "in a zoo, its page gets the key: " .. tostring(sKey))
+G.GameScript.TransitionToNewWorld(G.GameScript, "franchise", "startscreenglobe")
+sZoo = "zoo-2"
+sKey = askKey(enterPark())
+check(sKey == "f_hub_zoo-2", "in the next zoo, its own: " .. tostring(sKey))
+check(tMod.tStore ~= nil and tMod.tStore.nBudget == 262144, "BEAST takes the store's budget")
+
 G.done("test_beast (1 of 1 compared)")
