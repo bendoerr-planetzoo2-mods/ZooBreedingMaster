@@ -243,6 +243,7 @@ test('zoos opened once and left, each with more history than fits: no save is re
     const disk = { slot: {} };
     const keys = Array.from({ length: 20 }, (_, i) => `f_01a13bea-4343_zoo${i}`);
     const has = key => JSON.parse(disk.slot.zoos[key].text);
+    let partly = 0;
     for (const [i, key] of keys.entries()) {
         const before = JSON.parse(JSON.stringify(disk.slot));
         const v = await visit(disk, key, runs(200));
@@ -253,6 +254,7 @@ test('zoos opened once and left, each with more history than fits: no save is re
         const withRuns = keys.slice(0, i).filter(k => JSON.parse(before.zoos[k].text).runs.length);
         assert.deepEqual(changed, withRuns.slice(0, changed.length));
         for (const k of changed.slice(0, -1)) assert.equal(has(k).runs.length, 0);
+        if (changed.length && has(changed[changed.length - 1]).runs.length) partly += 1;
         for (const k of changed) {
             const was = JSON.parse(before.zoos[k].text).runs, now = has(k).runs;
             const at = r => (Array.isArray(r) ? r[2] : r.at);
@@ -261,6 +263,7 @@ test('zoos opened once and left, each with more history than fits: no save is re
         }
     }
     assert.ok(keys.every(k => has(k).species.Cheetah.auto), 'every zoo keeps its settings');
+    assert.ok(partly > 3, `only as far as needed: ${partly} times the last one touched kept some runs`);
     assert.equal(has(keys[0]).runs.length, 0);
     // the first zoo opened again: it has room again
     const back = await visit(disk, keys[0], runs(200));
