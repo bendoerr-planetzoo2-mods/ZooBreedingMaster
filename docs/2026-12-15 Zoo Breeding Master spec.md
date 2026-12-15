@@ -215,7 +215,7 @@ These are player-wide in PZ2QoL; ZBM keeps them per species only if they cost no
 
 8.2. **Bring to the trade centre:** for one species ("Bring N stored adults to the trade centre") or all ("Bring all stored animals to the trade centre"). As PZ2QoL's: ZBM opens Animal Storage in the hub, ticks the animals, presses the game's own Send to Zoo, and back in the zoo sends each arrival to the trade centre, one at a time. The park has no call to take an animal out of storage.
 
-8.3. **Listed animals:** a run never picks an animal listed on the Market, and Trade Center Master never lists one a running plan has picked. PZ2QoL checked neither. Which of the two the game refuses when both happen is not known.
+8.3. **Listed animals:** just before each move, ZBM asks the game whether the animal is listed on the Market; if it is, the move is skipped and its row says "listed on the Market". Trade Center Master needs no change, and the two mods never talk to each other. PZ2QoL never checked this. Whether the game answers for an animal in the trade centre (PZ2QoL read the listing only for stored animals, `bForSale`) is checked in the first session.
 
 8.4. **Plan with stored animals** (global, off by default): on, a run may also pick stored adults. The zoo reads them with genes and parents (`GetAdultsOfSpeciesInStorageSplitByGender`, `GetMarketAnimalCompareMatesData`, `GetParents`), in an online Franchise only, at most 150 a species. A plan that picks one fetches it as in 8.2, which switches the player to Animal Trading & Storage and back during the run. Off, stored animals are counted in the panel but never planned with.
 
@@ -300,13 +300,13 @@ These are player-wide in PZ2QoL; ZBM keeps them per species only if they cost no
 | c | Run history | Kept for the zoo's life (12.2) |
 | d | Pause between moves | BEAST's global pause (11.2) |
 | e | Market picks | Dropped; it may come back in Gene Lens Master (7.6) |
+| f | Listed animals | ZBM asks the game just before each move; Trade Center Master unchanged (8.3) |
 
 15.2. Still open:
 
 | # | Question | Why it matters |
 |---|---|---|
 | b | Which settings are global? Everything else is per species, per zoo | Global already: Plan with stored animals (7.5). Proposed: also the search's effort (Classic search, Optimiser, Deep search and its numbers): it is about the computer, not the animals |
-| f | Listed animals (8.3): how a run knows an animal is listed | Proposed: just before each move, ZBM asks the game whether the animal is listed and skips it if so ("listed on the Market"). Trade Center Master needs no change and the two mods never talk to each other. Whether the game answers for an animal in the trade centre is a check for the first session |
 
 ## 16. Sources
 
