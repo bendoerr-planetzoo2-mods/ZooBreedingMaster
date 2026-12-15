@@ -43,7 +43,7 @@ local animals = {
 	IsBoxAnimating = function() return false end,
 	IsBoxingClaimed = function() return A.claimed == true end,
 	GetRelocatePreventers = function() return A.preventers end,
-	GetAnimalTransportData = function() return { bHasTransportJob = A.job == true } end,
+	GetAnimalTransportData = function() return { bHasTransportJob = A.job == true, nTransportTargetEntity = A.target } end,
 	GetCurrentLocationType = function() return A.where end,
 	GetAssignedHabitatEntityID = function() return A.home end,
 	IsValidHabitatForAnimalsGUID = function(_, h, t) return h ~= 101 and t[1] == "g7" end,
@@ -163,6 +163,27 @@ reset()
 animals.GetRelocatePreventers, A.keep = nil, animals.GetRelocatePreventers
 check(move("102") == true, "the list not given: the move goes on")
 animals.GetRelocatePreventers = function() return A.preventers end
+
+-- one boxed before the move, as at the trade centre: the box says nothing
+reset()
+A.where, A.boxed, G.works = TRADE, true, false
+bOk, sWhy, sLog = move("102")
+check(bOk == false and sWhy == "The game didn't confirm the move" and sLog == "move 7 102 5", "boxed before, and nothing happens: not made")
+reset()
+A.where, A.boxed = TRADE, true
+check(move("102") == true, "boxed before, and it gets a transport job: made")
+reset()
+G.works = false
+check(move("102", nil, function(i) if i == 30 then A.boxed = true end end) == true, "boxed after the ask: made")
+-- asked again after the page gave up on the first answer
+reset()
+A.job, A.target = true, 102
+bOk, sWhy, sLog = move("102")
+check(bOk == true and sLog == "", "on its way there already: made, and not asked of the game again")
+reset()
+A.job, A.target = true, 100
+bOk, sWhy = move("102")
+check(bOk == false and sWhy == "Already being moved", "on its way elsewhere: not made")
 
 -- accepted, but nothing happens
 reset()

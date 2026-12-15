@@ -79,9 +79,13 @@ local function call(api_, sName, ...)
 	return table.unpack(tRes, 2, tRes.n)
 end
 
+-- has it a transport job, and where to (an entity id, or nil)
 local function transporting(animals, e)
 	local t = call(animals, "GetAnimalTransportData", e)
-	return type(t) == "table" and t.bHasTransportJob == true
+	if type(t) == "table" and t.bHasTransportJob == true then
+		return true, t.nTransportTargetEntity
+	end
+	return false, nil
 end
 
 local function atTrade(animals, e)
@@ -187,7 +191,8 @@ local function taken(animals, tJob)
 	if not isStill(animals, e, tJob.sGuid) then
 		return tJob.sTo == TRADE
 	end
-	if transporting(animals, e) or call(animals, "IsAnimalBoxed", e) == true then
+	-- a box it was in before the move says nothing of the move
+	if transporting(animals, e) or (not tJob.bBoxed and call(animals, "IsAnimalBoxed", e) == true) then
 		return true
 	end
 	if tJob.sTo == TRADE then
@@ -218,6 +223,12 @@ Moves.Tick = function()
 			if now() - tJob.nAsked > START_S then
 				return true, "wait"
 			end
+			-- on its way there already: this ask's first try, whose answer the page didn't wait for
+			local bJob, nTarget = transporting(animals, tJob.nEntity)
+			if bJob and tJob.nTo ~= nil and nTarget == tJob.nTo and isStill(animals, tJob.nEntity, tJob.sGuid) then
+				return true, nil
+			end
+			tJob.bBoxed = call(animals, "IsAnimalBoxed", tJob.nEntity) == true
 			local sNo = animalWhy(animals, tJob.nEntity, tJob.sGuid)
 			if sNo == nil then
 				if tJob.sTo == TRADE then

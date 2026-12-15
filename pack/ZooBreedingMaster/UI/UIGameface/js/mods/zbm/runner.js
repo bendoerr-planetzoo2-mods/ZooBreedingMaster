@@ -8,11 +8,12 @@
 // - A plan started while another run has moves left waits its turn, and is checked again when it comes (plan.check).
 // - The run is in the zoo's history from its start; saved then and at its end (zoostore.js).
 import { waitsReady, waitText } from './kinautocore.js';
+import { TRADE } from './kinboardcore.js';
 import { animalPlace, endRun, setMoveState } from './run.js';
 
 export const AGAIN_MS = 5000;       // a move the zoo wasn't ready for is asked again after this
 export const LOOK_MS = 10000;       // while a run waits for animals to leave or arrive, the herd is read again this often
-export const TRIES = 12;            // that many in a row, and the run stops
+export const TRIES = 120;           // that many in a row (10 minutes), and the run stops: the player may be in the game's trade centre a while
 
 // env: { move({ id, guid, to }) -> { moved, why, again (the zoo isn't running: ask later) }, herd (herd.js), watch(fn) -> off
 // (fn on each new herd), refresh(), months(), runs() (the zoo's history, a live list), save(), pinned(id), pauseMs(), changed(),
@@ -85,6 +86,8 @@ export function createRunner(env) {
         }
         if (hand !== entry) return;         // the zoo closed meanwhile
         hand = null;
+        // asked again after no answer: the first ask did it
+        if (entry.tries && !r.moved && (r.why === 'It is already there' || (todo.to === TRADE && r.why === 'No longer in the zoo'))) r = { moved: true };
         const { run } = entry;
         const name = (run.moves.find(m => m.id === todo.id) || {}).name || todo.id;
         if (r.again && !entry.stop) {
@@ -170,9 +173,10 @@ export function createRunner(env) {
     return {
         // Move now. plan: { run, todo (planner.js), check() -> why it no longer fits, or null; started() when it begins }
         start(plan) {
-            if (queue.includes(plan) || entryOf(plan.run)) return;
+            if (queue.some(p => p.run === plan.run) || entryOf(plan.run)) return;
             queue.push(plan);
             if (!off) off = env.watch(onHerd);
+            if (waiting) rest();        // a run that only waits for animals doesn't hold it up
             env.changed();
             next();
         },
