@@ -1,0 +1,260 @@
+-----------------------------------------------------------------------
+--  ZBM.Facts (zbm.facts.lua; release 1 plan Z4): the date, a species'
+--  places and rules, its stored adults; the work in steps, one frame in
+--  three. With PZ2QOL set to the PZ2QoL checkout, the same species asked of
+--  PZ2QoL's own code on the same fake game gives the same answer; without
+--  it that part is a counted skip (CI has no checkout).
+--  Run from the repo root with Lua 5.3: lua5.3 tests/lua/test_facts.lua
+--  Grade: offline. The game's calls below are stand-ins.
+-----------------------------------------------------------------------
+local nFailed = 0
+local function check(bOk, sWhat)
+	if bOk then
+		print("ok   " .. sWhat)
+	else
+		nFailed = nFailed + 1
+		print("FAIL " .. sWhat)
+	end
+end
+
+function module(sName)
+	local t = package.loaded[sName] or {}
+	package.loaded[sName] = t
+	return t
+end
+
+-- JSON text -> a Lua value (null as nil)
+local function parse(s)
+	local i = 1
+	local value
+	local function skip() i = string.find(s, "%S", i) or #s + 1 end
+	local function str()
+		local j = i + 1
+		while string.sub(s, j, j) ~= '"' do
+			j = j + (string.sub(s, j, j) == "\\" and 2 or 1)
+		end
+		local out = string.gsub(string.gsub(string.sub(s, i + 1, j - 1), "\\u(%x%x%x%x)", function(h) return utf8.char(tonumber(h, 16)) end), "\\(.)", "%1")
+		i = j + 1
+		return out
+	end
+	value = function()
+		skip()
+		local c = string.sub(s, i, i)
+		if c == "{" or c == "[" then
+			local t, n = {}, 0
+			i = i + 1
+			skip()
+			while string.sub(s, i, i) ~= "}" and string.sub(s, i, i) ~= "]" do
+				local k
+				if c == "{" then
+					k = str()
+					skip()
+					i = i + 1
+				else
+					n = n + 1
+					k = n
+				end
+				t[k] = value()
+				skip()
+				if string.sub(s, i, i) == "," then
+					i = i + 1
+					skip()
+				end
+			end
+			i = i + 1
+			return t
+		elseif c == '"' then
+			return str()
+		end
+		local sWord = string.match(s, "^[%w%.%+%-]+", i)
+		i = i + #sWord
+		if sWord == "true" then return true elseif sWord == "false" then return false elseif sWord == "null" then return nil end
+		return tonumber(sWord)
+	end
+	return value()
+end
+local function same(a, b, sPath)
+	if type(a) ~= "table" or type(b) ~= "table" then
+		if a == b then return true end
+		return false, sPath .. ": " .. tostring(a) .. " / " .. tostring(b)
+	end
+	for k in pairs(a) do
+		local bOk, sWhy = same(a[k], b[k], sPath .. "." .. tostring(k))
+		if not bOk then return false, sWhy end
+	end
+	for k in pairs(b) do
+		if a[k] == nil then return false, sPath .. "." .. tostring(k) .. ": missing" end
+	end
+	return true
+end
+
+-- the game: 12 habitats (100 an aquarium of salt water, 101 not allowed), two species
+local HABS = {}
+for i = 1, 12 do HABS[i] = 99 + i end
+local nCalls, bFranchise, bBreak = 0, true, false
+local DB = {
+	GetDesiredPopulationSizes = { { "Lion", 1, 20, 3, 6, 2, 8 }, { "Crab", 1, 50, 0, 0, 0, 0 } },
+	GetMatingRules = { { "Lion", 0, 0, 1, 0, 2 } },
+	GetAnimalSpaceRequirements = { { "Lion", 400, 60, 0, 0, 0, 0, 5, 20, 4, 0, 0 } },
+	GetFertilityData = { { "Lion", 0.6, 14, 1, 0.3, 1.5, 1, 4 } },
+}
+local animals = {
+	Monogamy = 1, Polygyny = 2, Polyandre = 3, Polygyandry = 4,
+	EntityIDToAnimalGUID = function(_, e) return e == 7 and "g7" or nil end,
+	IsValidHabitatForAnimalsGUID = function(_, h) return h ~= 101 end,
+	GetSpeciesFromGUID = function() return "Lion" end,
+	GetSpecies = function() return "Lion" end,
+	IsSalinitySuitable = function(_, _, n) return n ~= 3 end,
+	GetSocialRequirements = function() return { nMin = 2, nMax = 18 } end,
+	GetSpeciesSocialityData = function() return { nMaxMixedMales = 2, nMaxMixedFemales = 9 } end,
+	GetSpeciesFertilityBounds = function() return 3, 14 end,
+	GetSpeciesBreedingSeasons = function() return { true, false, false, true } end,
+	GetMonogamyRule = function(_, sp) return sp == "Lion" and 2 or 99 end,
+	GetAnimalSpeciesFertility = function() return 0.6 end,
+	GetMatingResearchBonus = function() return 0.1 end,
+	CalculateProbabilityOfBreedingEvent = function(_, _, _, ff, fm, f, b) return (ff * 7 + fm) / 100 * f + b end,
+	GetSpaceRequirementsInHabitatForSpecies = function(_, h) return { nLandArea = 400 + h, nClimbArea = 20 } end,
+}
+local APIS = {
+	animals = animals,
+	habitat = {
+		GetAllCompleteHabitats = function() return HABS end,
+		GetHabitatIDFromEntityID = function(_, h) return h + 1000 end,
+		IsAquarium = function(_, h) return h == 100 end,
+		IsAquariumGateBelowWaterLevel = function() return true end,
+		GetHabitatSpeciesOverallNavAreaData = function(_, h)
+			nCalls = nCalls + 1
+			if h == 105 then return true end
+			return false, { nLandArea = h * 10, nWaterArea = 3 }
+		end,
+		GetNumberOfAdultsOfGivenSpecies = function(_, h) return h % 4 end,
+	},
+	park = {
+		Salinity_Saltwater = 3,
+		GetSalinity = function() return 3 end,
+		GetTradeCentreMaxCapacity = function() return 150 end,
+		GetNumberOfAnimalsInTradeCentre = function() return 7 end,
+		GetTimeOfMonth = function()
+			return { Valid = function() return true end, Year = function() return 71 end, Month = function() return 2 end, Prop = function() return 0.5 end }
+		end,
+	},
+	facilities = { GetTradeCentres = function() return { [900] = true } end },
+	franchise = { PlanetHubType_FranchiseOnline = 1, GetPlanetHubType = function() return bFranchise and 1 or 2 end },
+	wildterritory = { SocialGroupType_MixedGroup = 5,
+		GetTerritorySocialGroupsForSpecies = function() return { { nSocialGroupType = 5, sNameSymbol = "MixedGroup", nMale = 2, nFemale = 6 } } end },
+}
+api = {
+	world = { GetWorldAPIs = function() return APIS end },
+	time = { GetPerformanceTimer = function() return 0 end, PerformanceTimeToMilliseconds = function() return 0 end },
+	ui2 = { GetEntityName = function(e) return e == 900 and "Trade Centre" or e == 103 and "Lion \"01\" \195\169" or nil end },
+	planetHub = { GetAdultsOfSpeciesInStorageSplitByGender = function() return { { "a", "b" }, { "c" } } end },
+	database = {
+		GetPreparedStatementInstance = function(_, s) return s end, BindComplete = function() end, Step = function() end,
+		GetAllResults = function(s)
+			if bBreak then error("database down") end
+			return DB[s]
+		end,
+		IsReadyForResult = function() return false end,
+	},
+}
+assert(loadfile("pack/ZooBreedingMaster/Main/zbm.facts.lua"))("ZBM.Facts")
+local Facts = package.loaded["ZBM.Facts"]
+
+local tSent, fnAsk = {}, nil
+Facts.Attach({
+	AddEventListener = function(_, sEvent, _, fn) if sEvent == "ZBM_Ask" then fnAsk = fn end end,
+	TriggerEventAtNextAdvance = function(_, sEvent, sId, i, n, s) tSent[#tSent + 1] = { sEvent, sId, i, n, s } end,
+})
+-- the answer to an ask, and the frames it took
+local function ask(s)
+	tSent = {}
+	fnAsk(s)
+	for nFrames = 1, 400 do
+		Facts.Tick()
+		local t = tSent[#tSent]
+		if t ~= nil and t[3] == t[4] then
+			local sText = ""
+			for _, x in ipairs(tSent) do sText = sText .. x[5] end
+			return parse(sText), nFrames, t[2]
+		end
+	end
+end
+
+local t, nFrames, sId = ask("z1\tzoo")
+check(sId == "z1" and t.mode == "franchise" and t.year == 71 and t.month == 2 and t.monthProp == 0.5 and t.tcMax == 150 and t.tcCount == 7, "the zoo: its date, mode and trade centre")
+
+t, nFrames, sId = ask("s1\tspecies\tLion\t7\t100,101")
+local d, info = t.destinations, t.info
+check(sId == "s1" and #d.habitats == 12 and d.habitats[4].name == "Lion \"01\" \195\169" and d.habitats[4].hid == "1103" and d.tradeCentre.name == "Trade Centre", "every habitat with its name and own id, and the trade centre")
+local ok = d.bySpecies.Lion
+check(ok["102"].ok == true and ok["101"].ok == false and ok["100"].ok == false and string.find(ok["100"].reason, "saltwater") ~= nil, "where the game lets them go; never into the wrong water")
+check(info.leaderMale == true and info.leaderFemale == nil and info.sexMax.female == 8 and info.sexMaxFrom == "db" and info.mourningSeasons == 2 and info.interBirthYears == 1.5 and info.space.land.per == 60,
+	"the game's species tables: leaders, the most of each sex, mourning, litters, space")
+check(info.mating == "polygyny" and info.social.max == 18 and info.fertilityAges.infertility == 14 and info.breedingSeasons[4] == true and info.groups[1].kind == "mixed" and #info.conception == 7 and #info.conception[7] == 7,
+	"its group, mating, ages, seasons and conception table")
+local n = 0
+for _ in pairs(info.habitats) do n = n + 1 end
+check(n == 12 and info.habitats["103"].available.land == 1030 and info.habitats["105"].calculating == true, "the room of every habitat: the species' own, set aside or allowed")
+check(t.stored == 3 and t.errors == nil, "its stored adults, in an online Franchise zoo")
+check(nFrames >= 8 * 3, "in steps, one frame in three (" .. nFrames .. " frames)")
+
+nCalls = 0
+fnAsk("s2\tspecies\tLion\t7\t")
+local nMost, nBusy, nPrev = 0, 0, 0
+for _ = 1, 60 do
+	nPrev = nCalls
+	Facts.Tick()
+	nMost = math.max(nMost, nCalls - nPrev)
+	nBusy = nBusy + (nCalls > nPrev and 1 or 0)
+end
+check(nMost == 8 and nBusy == 2, "at most 8 habitats' room a step")
+
+-- PZ2QoL's own code on the same game
+local sRef = os.getenv("PZ2QOL")
+local fnKin = sRef and sRef ~= "" and loadfile((string.gsub(sRef, "[/\\]$", "")) .. "/mods/PZ2QoL/Main/pz2qol.kin.lua")
+if fnKin then
+	fnKin("PZ2QoL.Kin")
+	local Kin = package.loaded["PZ2QoL.Kin"]
+	Kin._ParkWorld = function() return APIS end
+	local tOut = {}
+	local oUI = { TriggerEventAtNextAdvance = function(_, sEvent, _, s) tOut[sEvent] = parse(s) end }
+	Kin:Destinations(oUI, "r", "7")
+	Kin:SpeciesInfo(oUI, "r", "Lion", "100,101,102,103,104,105,106,107,108,109,110,111")
+	local bOk, sWhy = same(t.destinations, tOut.PZ2QoL_KinDestinationsResult, "destinations")
+	check(bOk, "the places as PZ2QoL's: " .. tostring(sWhy))
+	bOk, sWhy = same(t.info, tOut.PZ2QoL_KinSpeciesResult, "info")
+	check(bOk, "the rules as PZ2QoL's: " .. tostring(sWhy))
+	print("compared with PZ2QoL: 1 of 1")
+else
+	print("skipped: 0 of 1 compared (set PZ2QOL to the PZ2QoL checkout)")
+end
+
+-- no table for a species: the API's own limits, and why
+local c = ask("s3\tspecies\tCrab\t7\t")
+check(c.info.sexMax.female == 9 and c.info.sexMaxFrom == nil and c.info.leaderMale == nil and c.info.matingRaw == "99", "no mixed-group row: the API's limits; a rule ZBM can't read is told")
+bFranchise = false
+check(ask("s4\tspecies\tLion\t7\t").stored == nil, "offline: storage isn't asked")
+bFranchise = true
+
+-- a step that fails
+animals.GetSpeciesFertilityBounds = nil
+APIS.habitat.GetAllCompleteHabitats = function() return nil end
+APIS.habitat.GetHabitats = function() return nil end
+local e = ask("s5\tspecies\tLion\t8\t")
+check(e ~= nil and #e.destinations.habitats == 0 and e.info.fertilityAges == nil and e.info.social.max == 18, "what the game doesn't give is left out")
+local fnTrade = APIS.franchise
+APIS.franchise = nil
+e = ask("z2\tzoo")
+check(e ~= nil and e.mode == "unknown" and e.year == 71, "no franchise API: the mode unknown")
+APIS.franchise = fnTrade
+
+check(Facts.Ask({}, "x\tnope") == false and Facts.Ask({}, "") == false and Facts.Ask({}, "x\tspecies\t") == false, "an ask it can't read is refused")
+tSent = {}
+fnAsk("s6\tspecies\tLion\t7\t")
+Facts.Tick()
+Facts.OnWorld("park-close")
+for _ = 1, 100 do Facts.Tick() end
+check(#tSent == 0, "the park closed: its asks are gone")
+
+print(nFailed == 0 and "all passed" or (nFailed .. " failed"))
+os.exit(nFailed == 0 and 0 or 1)
