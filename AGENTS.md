@@ -1,0 +1,64 @@
+# Agent guide: Zoo Breeding Master
+
+Read this first. Updated: 2026-12-15.
+
+## 1. Bottom line
+
+1.1. Zoo Breeding Master (ZBM) is a Planet Zoo 2 mod: the breeding mod, loaded through BEAST. It keeps PZ2QoL's breeding algorithm and gives it a new UI. Spec: `docs/2026-12-15 Zoo Breeding Master spec.md`. Build plan: `docs/2026-12-15 Zoo Breeding Master release 1 plan.md`. Work the plan's steps in order; each step is one PR.
+
+1.2. Sister repos: `bendoerr/BEAST` (the loader; its phase 4 plan points to this plan for part C), `bendoerr/planet-zoo-2-mods` (PZ2QoL at `d9e56bf`: the breeding algorithm's source, read and cloned for parity, never changed; plan 7), `bendoerr/TradeCenterMaster` (the look, the table rows and Market Insights' species list).
+
+1.3. If the codebase or the game contradicts a step, stop, record the deviation and its reason in the plan's section 9, then continue.
+
+## 2. Rules
+
+2.1. Never write to the game install or the Saves folder, except installing a mod into `<install>\Win64\ovldata\<Mod>`, only while the game is closed, after backing up the mods already there. PZ2QoL and BEAST's set are never installed together.
+
+2.2. Do not commit game files or text extracted from the game (unpacked UI, Lua, localisation). They are Frontier's.
+
+2.3. Branches and PRs; squash merges; never push to `main` or tags. Commit with the global git identity; commits are GPG-signed. Never override the identity or skip signing.
+
+2.4. Line endings: LF (`.gitattributes`).
+
+2.5. Docs: NATO style. Bottom line first, numbered paragraphs, tables. Grade facts **proven** (seen in game), **offline** (read from game files or tested outside the game) or **guess**.
+
+2.6. Do not change Windows security settings; the owner sets them.
+
+2.7. **The algorithm is carried over, not rewritten** (plan 2.1, 3.2). PZ2QoL's breeding code comes over as it is, under `js/mods/zbm/` with its module names, and changes only where it reads its inputs (the herd, the species' rules, the settings) and writes its results (moves, holds, notes). The owner tuned it over many rounds. A change to how it plans is the owner's call, never a review fix. Parity (plan 3.3) guards it.
+
+2.8. **Actions are as the spec says.** No second-click confirms, armed states or confirm dialogs beyond the spec's (a Manual run's Planned card is the spec's review step, spec 4). This is the owner's rule from Trade Center Master's UI pass. A reviewer who thinks an action needs a confirm raises it as a question to the owner, not a change.
+
+2.9. **The look follows the game.** ZBM's pages follow BEAST's `DESIGN.md`: the game's own colours, sizes, icons, words and controls, with BEAST's shared classes (`fieldkit.css`) and Trade Center Master's table rows. A departure from the game needs the owner's explicit approval; review advice is not approval.
+
+## 3. Environment
+
+| Item | Path |
+|---|---|
+| Game install | `D:\SteamLibrary\steamapps\common\Planet Zoo 2` |
+| Mods folder | `<install>\Win64\ovldata` |
+| cobra-tools and its Python | `C:\Users\Rowl\Projects\Helix\cache\tools` (`cobra-tools`, `venv`) |
+| Lua 5.3.6 | cobra-tools' `modules\formats\utils\luadec\lua.exe` (and `luac.exe`); CI runs the same tests on every PR |
+| PZ2QoL reference checkout (parity, `PZ2QOL`) | `C:\Users\Rowl\Projects\Helix\cache\pz2qol-ref` (sparse: `mods/PZ2QoL/UI`, `mods/PZ2QoL/Main`; at `d9e56bf`) |
+| BEAST checkout (`BEAST`) | `C:\Users\Rowl\Projects\BEAST` |
+
+## 4. Commands
+
+| Task | Command (from this repo's root unless said) |
+|---|---|
+| Build the pack | from a BEAST checkout: `C:\Users\Rowl\Projects\Helix\cache\tools\venv\Scripts\python.exe tools\build_pack.py --cobra-tools C:\Users\Rowl\Projects\Helix\cache\tools\cobra-tools --python <same python> --src <ZooBreedingMaster>\pack\ZooBreedingMaster --out <scratch>` |
+| Lua tests (Lua 5.3) | `<cobra-tools>\modules\formats\utils\luadec\lua.exe tests/lua/test_<name>.lua`; in CI, `lua5.3` |
+| BEAST accepts the registration | `BEAST=<BEAST checkout> lua tests/lua/test_beast.lua` (BEAST's stand-ins and registration code). Without `BEAST` it is a counted skip; CI has no BEAST checkout |
+| Bare globals | `python tools/check_globals.py --luac <luac> pack/ZooBreedingMaster/Main/*.lua`; its own test `python tests/test_check_globals.py <luac>` |
+| Page tests (Node 22+) | `node --test "tests/**/*.test.mjs"` (from Z1) |
+| Parity (plan 3.3) | `PZ2QOL=<PZ2QoL checkout at d9e56bf>` (from Z1). A missing checkout is a counted skip; one at another commit fails. Each PR says whether parity ran, at which commit, on how many cases |
+
+## 5. Layout
+
+| Path | What |
+|---|---|
+| `pack/ZooBreedingMaster/Main/database.zoobreedingmasterluadatabase.lua` | Registers with BEAST (`AddBEASTMod`) |
+| `pack/ZooBreedingMaster/Main/zbm.*.lua` | Lua: moves, the gate, fetching (from Z4) |
+| `pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/` | Page code: the carried algorithm (Z1), the run (Z2), the pages (Z4) |
+| `tests/lua/` | Lua tests |
+| `tests/` | Node tests (`*.test.mjs`) |
+| `tools/` | The bare-global check |
