@@ -1,0 +1,320 @@
+# Zoo Breeding Master: spec (2026-12-15)
+
+Status: draft 3. Every question from drafts 1 and 2 is answered (section 15). Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and two mock-ups (section 16).
+
+## 1. Bottom line
+
+1.1. Zoo Breeding Master (ZBM) is the breeding mod for BEAST. It keeps PZ2QoL's breeding algorithm, which the owner tuned, and gives it a new UI. It replaces PZ2QoL's Species board and Breeding window; with it, PZ2QoL can be retired (phase 4 plan, part C).
+
+1.2. **What it is for:** see at a glance what Auto mode is doing, has done and will do, and why, across all species; set each species up; run the programme by hand for a species that isn't on Auto.
+
+1.3. **Pieces:**
+
+| Piece | What it does | Where | From PZ2QoL |
+|---|---|---|---|
+| The way in | Opens the main page | A button in the zoo's left toolbar | The launcher |
+| Main page, All species | A timeline of Auto runs across species; the picked run's card | A BEAST page in the zoo | New |
+| Main page, one species | Its runs as cards, newest first | The same page | New |
+| Run card | One run: before and after figures, every move with its reason | Both views | New (data from Auto mode's run output) |
+| Programme panel | All species: what runs, what's next, what waits. One species: its Auto, settings, Bring to the trade centre, Thin out | The page's right side | Replaces the Species board's toolbar and the Breeding window's settings |
+| The breeding algorithm | Plans, Auto mode, Thin out, strands | Unchanged | Kept as it is (section 10) |
+
+1.4. **Dropped:** the Species board's habitat columns and drag and drop, moving animals by hand, the Kin planner, kin badges, inbreeding alerts and their mutes, Find a mate, Compare Mates, Genealogy, Market picks, Thin out's extra board choices (9.3), and options that don't change plans (7.6). PZ2QoL's saved data is not imported: ZBM starts fresh in every zoo.
+
+1.5. **Judged by what the owner chases:** every run shows expected offspring genes and the chance of a young that is 100% in all four genes, as "1 in N". An average alone hides the top young.
+
+## 2. The way in
+
+2.1. A button in the zoo's left toolbar, where the game keeps its own tools and PZ2QoL kept its launcher. It opens the main page on All species.
+
+2.2. ZBM works only in a zoo: the herd and moves exist only there. Animal Trading & Storage is the hub, where the zoo's calls stop. Bring to the trade centre (8.2) passes through the hub and back.
+
+2.3. Reading stored animals needs an online Franchise (8.4).
+
+## 3. Main page
+
+3.1. **Layout:** a BEAST page, at most 98rem wide, in Trade Center Master's look ("The Keeper's Ledger", BEAST `DESIGN.md`).
+
+| Region | Width | Holds |
+|---|---|---|
+| Species list | 15rem | Market Insights' species list component: search, All species, then the groups below |
+| Middle | The rest | All species: the timeline (6), then the picked run's card (5). One species: a one-lane strip (6.5), then its run cards, newest first |
+| Programme panel | 22rem | 3.4 |
+
+3.2. **Species list groups,** each row the species' picture, name, status and herd size:
+
+| Group | Species | Status line |
+|---|---|---|
+| Auto running | The species whose run is moving animals now (at most one, 4.5) | "moving 22 of 43" |
+| On Auto | Species with Auto on | "next Y70 Summer", or "waiting: mourning" (6.3) |
+| Manual | Species in the zoo with Auto off | "last run Y69 Autumn", or "no runs yet" |
+
+3.3. All species is the first row. The list shows only species with animals in this zoo.
+
+3.4. **Programme panel:**
+
+| View | Holds |
+|---|---|
+| All species | Running (species, n of N, Stop); Next and Then (the next two runs); Waiting (species and why); In storage (adults, species); Bring all stored animals to the trade centre |
+| One species on Auto | Auto switch and the next run's date; Run now; the settings up front (7.2); herd facts (animals, young growing up, habitats, in the trade centre, in storage); Bring N stored adults to the trade centre; Thin out now; More settings |
+| One Manual species | Auto switch; Run programme; the settings up front; herd facts; Bring to the trade centre; Thin out now; More settings |
+
+3.5. Text on screen is data and labels only: no explanations or narration (BEAST `DESIGN.md`).
+
+## 4. Runs
+
+4.1. **A run** is one pass of the programme for one species: Thin out first when the species' setting says so, then the programme, then the moves. Three kinds:
+
+| Kind | Started by | Review before moves |
+|---|---|---|
+| Auto run | Auto mode's schedule (Run every, 7.2) | No |
+| Run now | The player, on a species on Auto: Auto's next run, started early | No |
+| Manual run | The player, on a Manual species: Run programme | Yes: the card shows "Planned, nothing moved yet" with Move now and Discard |
+
+4.2. **Auto and Manual don't mix:** a species on Auto has no Run programme, only Run now. Turning Auto off keeps the species' runs and settings.
+
+4.3. **A run's record** (kept per zoo, 12):
+- species, kind, park date (season and year), wall-clock start and end;
+- the figures before and after (5.2);
+- every move: animal, from, to, stage (Thin out or programme), reason (5.4), and whether it moved, failed or was stopped;
+- every held animal and why (the planner's `held`);
+- the planner's notes and waits (leader changes, the season hold);
+- how it ended: done, done with no moves, stopped, refused by the game.
+
+4.4. **Length:** a run's length is wall-clock time, start to end, shown on its card ("took 6 min", "4 min so far"). Park time is not used for it. A run lasts about a day of park time, too short to show as a width on a year-long timeline, so its length is never drawn there.
+
+4.5. **One run at a time across species,** as in PZ2QoL. Others wait their turn; the panel shows the order.
+
+4.6. **Stop** ends a run after the move in hand. The moves not made stay on the card as not made.
+
+4.7. **Manual run:** Run programme shows "Planning…" while the search runs (up to about 6 s, the Standard search), then the plan as a run card marked "Planned, nothing moved yet", with Move now and Discard. Discard keeps nothing. Move now runs the moves as any run.
+
+## 5. The run card
+
+5.1. One component in both views. In All species it also shows the species' picture and name.
+
+5.2. **Header and figures:** the park date, the kind, the state ("running, 22 of 43", "took 6 min", "stopped"), Stop while running. Then, before → after:
+
+| Figure | Meaning |
+|---|---|
+| Expected offspring genes | The mean, over the breeding pairs, of the expected average of the four genes in their young (PZ2QoL's `predictOffspring`) |
+| Chance of a 100% young | The mean, over the breeding pairs, of the chance that a young is 100% in all four genes (PZ2QoL's `perfectChance`), shown as "1 in N", N = 1 / chance, rounded |
+| Best pair | The highest pair's chance, as 1 in N |
+| Close-kin pairs | Pairs able to breed that are related at or above the close-kin line, sharing a habitat |
+| Breeding pairs | Pairs able to breed |
+
+"Before" is the herd as the run found it; "after" is the planned layout.
+
+5.3. **Moves table,** in Trade Center Master's table look (cream rows with the game's raised edge, bold headings with a line beneath, BEAST `fieldkit.css`):
+
+| Column | Shows |
+|---|---|
+| Sex | The sex badge |
+| Animal | The name; the full name on hover when cut |
+| From | Habitat, trade centre or storage |
+| To | Habitat or trade centre; "stays" for a held animal |
+| Why | 5.4 |
+| 100% young | For a move that makes a pair: that pair's chance, 1 in N; otherwise "–" |
+
+Held animals follow the moves, "stays" in To.
+
+5.4. **Why** is the planner's own reason, never a made-up summary:
+- Thin out moves: Thin out's reason (`kincull.js`), as PZ2QoL words it ("Thin out: over the habitat's room").
+- Programme moves: PZ2QoL's reason where it names one (pack leaders, "no place in a breeding group", "over the group make-up", young back to a mother's habitat).
+- Where PZ2QoL's reason is only "breeding programme" or "from the trade centre into a breeding group", ZBM names the mate or mates in the animal's new group and the pair's expected offspring genes and chance of a 100% young, computed with the planner's functions on the planned layout ("Pairs with Hondo: offspring genes 76%"). This adds an explanation; it doesn't change the plan.
+- Held animals: the planner's `why` ("it left there lately", "the trade centre is full", "the last breeder of its sex stays").
+
+## 6. The timeline (All species)
+
+6.1. **Span:** the past park year and the year ahead, seasons across the top; scroll back through every run kept (12.2).
+
+6.2. **Lanes:** one per species on Auto. Manual species and Manual runs are not on it.
+
+6.3. **Marks:**
+
+| Mark | Meaning |
+|---|---|
+| Filled brown | A run done |
+| Filled green | The run moving animals now |
+| Hollow | The next run |
+| Amber bar | A wait: mourning, the season hold, or a run held back |
+| A line | Now |
+
+The picked run's mark is ringed in pink (pink means selected).
+
+6.4. Picking a mark shows its run's card below. On opening, the running run is picked, else the latest.
+
+6.5. **One species:** the same lane, alone, above its run cards.
+
+## 7. Settings
+
+7.1. **Where they live:** per species and per zoo, in ZBM's store (12), except the global ones (7.5). All start at PZ2QoL's defaults, except Breeding goal, which starts at Push the ceiling; nothing is imported.
+
+7.2. **Up front** on the species' panel (the ones the owner varies between species):
+
+| Setting | Choices (default in bold) | PZ2QoL's |
+|---|---|---|
+| Auto | On, **Off** | Auto mode on/off |
+| Breeding goal | Average young, **Push the ceiling** | Breeding goal, player-wide in PZ2QoL; per species here |
+| Run every | 1 month, **3 months**, 6 months, 1 year | How often |
+| Room kept for adults | Core 0%, Strict 55%, Lean 70%, **Balanced 85%**, Full 100% | Fill level |
+| Use breeders from the trade centre | **On**, Off | Bring breeders from the trade centre (Auto) and Use breeders at the trade centre (Breeding window); one setting here. Off also stops Auto sending a too-old leader away, as in PZ2QoL |
+
+7.3. **More settings** (per species):
+
+| Setting | Choices (default in bold) | PZ2QoL's |
+|---|---|---|
+| Make-up | **The game's**, 1:1, 1:2, 1:3, 1:4, 1:5, harem, 2:1, 3:1, one female per habitat, mixed | Make-up |
+| Habitats set aside | Any habitats; none = the species' habitats plus free ones that suit it | Habitats set aside |
+| Fewer moves ↔ Best genetics | Fewest moves, Fewer moves, Balanced, **Best genetics** | The slider and Auto's programme step, one setting here |
+| Thin out before the programme | **On**, Off | First thin out habitats over their room |
+| Hands off | Per animal, from the run card's row | Hands off |
+
+7.4. **Advanced** (per species, per zoo, under its own heading): options with no clear reason to change, kept as they are:
+
+| Setting | Choices (default in bold) | Note |
+|---|---|---|
+| Splitting a bonded pair | Free, Low, **Normal**, High, Never | Any choice but Normal turns off Auto's pack mourning cost, as in PZ2QoL |
+| Who counts as related | **Family tree**, By the young's genes | |
+| Close kin from | 1/4, 1/8, **1/16**, 1/32 | |
+| Related pairs together | **Never**, Avoid, Allow | Allow works against avoiding inbreeding |
+| Spare adults | **To the trade centre**, Leave them | |
+| Joining a settled group | **Slider**, Free, Low, Medium, High | |
+| Habitat room | **Strict**, Soft, Ignore | |
+| Group make-up limit | **Strict**, Soft, Ignore | |
+| Mix of family lines | Off, **Small**, Medium, Large | |
+| Strand bonus | **Off**, Low, Medium, High | Failed its own test in PZ2QoL |
+| Cost of a move | **Slider**, Free, Tiny, Low, Medium, High, Very high | Overrides Fewer moves ↔ Best genetics when set |
+
+These are player-wide in PZ2QoL; ZBM keeps them per species, per zoo.
+
+7.5. **Global settings** (BEAST's settings page, E4):
+
+| Setting | Choices (default in bold) | Note |
+|---|---|---|
+| Plan with stored animals | On, **Off** | Lets a run open the storage window (Animal Trading & Storage) to send a stored animal it picked to the trade centre (8.4). The player's own Bring to the trade centre buttons (8.2) work either way |
+| Classic search | Quick, **Standard**, Long, Very long | How hard the planner searches: about the computer, not the animals. Auto always plans with Classic |
+| Optimiser, Deep search and its custom numbers | **Classic**, Deep | For Manual runs only; Auto never uses Deep |
+
+Everything else is per species, per zoo.
+
+7.6. **Removed, each fixed at the value the owner runs today:**
+
+| Option | Fixed at | Why removed |
+|---|---|---|
+| Room when the game gives none | 4 | No clear reason; rarely reached |
+| Try every layout up to | 20,000 | Same plans at every choice in 120 test zoos |
+| CPU use | Normal | Speed only |
+| Quarantine sick animals first | On | The Market refuses sick and injured animals |
+| Market picks | (gone) | Marks Market listings, changes no plan; it may come back in Gene Lens Master |
+| `allowPlansOnline` | (gone) | Nothing reads it |
+
+7.7. **Fixed rules,** unchanged from PZ2QoL (`kinautocore.js`): an animal Auto moves stays put for a year; no move back and forth more than twice in a year; young count as breeders half a year before maturity; pairs are kept together from a month before the breeding season; at most two packs or harems change leaders per run; pack mourning cost on; the cooldown waiver and the interbirth allowance off; no strand bonus in Auto. Never moved: pregnant females, animals on the move, hands-off animals.
+
+## 8. The trade centre and storage
+
+8.1. **One pool in Franchise:** the trade centre's capacity is the whole account's storage, and the game shows every stored animal as "In trade centre". An animal sent there this session still has its body in the zoo and can be moved like any trade-centre animal; after a save or a zoo switch it is a record in storage only. Moving a trade-centre animal into a habitat frees its storage slot at once.
+
+8.2. **Bring to the trade centre:** for one species ("Bring N stored adults to the trade centre") or all ("Bring all stored animals to the trade centre"). As PZ2QoL's: ZBM opens Animal Storage in the hub, ticks the animals, presses the game's own Send to Zoo, and back in the zoo sends each arrival to the trade centre, one at a time. The park has no call to take an animal out of storage.
+
+8.3. **Listed animals:** just before each move, ZBM asks the game whether the animal is listed on the Market; if it is, the move is skipped and its row says "listed on the Market". Trade Center Master needs no change, and the two mods never talk to each other. PZ2QoL never checked this. Whether the game answers for an animal in the trade centre (PZ2QoL read the listing only for stored animals, `bForSale`) is checked in the first session.
+
+8.4. **Plan with stored animals** (global, off by default): on, a run may also pick stored adults. The zoo reads them with genes and parents (`GetAdultsOfSpeciesInStorageSplitByGender`, `GetMarketAnimalCompareMatesData`, `GetParents`), in an online Franchise only, at most 150 a species. A plan that picks one fetches it as in 8.2, which switches the player to Animal Trading & Storage and back during the run. Off, stored animals are counted in the panel but never planned with.
+
+## 9. Thin out
+
+9.1. **Thin out now** on a species' panel runs Thin out alone, with the species' settings, as a run of its own (a card, kind "Thin out").
+
+9.2. Auto's Thin out is PZ2QoL's: 0% fertility genes on, poor genes off, too old off, young off, the species' Room kept for adults.
+
+9.3. PZ2QoL's board's other Thin out choices (poor genes, too old, young too, keep or send per animal) are dropped. Thin out now uses exactly Auto's choices (9.2).
+
+## 10. Kept from PZ2QoL
+
+10.1. **The breeding algorithm, as it is** (PZ2QoL fork `d9e56bf`). ZBM takes this code over and changes only where it reads its inputs and writes its results:
+
+| Code | What it does |
+|---|---|
+| `kinprogramme.js` | The programme: pair worth, Classic and Deep search, group make-up, packs and leaders, young back to their mothers |
+| `kinautocore.js` | Auto mode: the run's steps, cooldowns, the season hold, holds and waits |
+| `kincull.js` | Thin out |
+| `kinstrands.js` | Strands and Push the ceiling |
+| `kincore.js` | The kinship core: predicted offspring, relatedness, fertility, own grades |
+| `kinboardcore.js` | The logic Auto uses: the trade centre, habitats set aside, hands off, plan simulation |
+| `kinprogtune.js` | The option values (section 7) |
+| `kin.lua` | The park side: the move engine (`Kin.Move`, quarantine first), species info (group and mating rules), the Auto gate, the park-world guard |
+| `kinmoves.js` | Running a plan's moves, Stop, destinations |
+| `storagefetch.lua`, `storagesend.lua`, `tradejump.lua` | Bring to the trade centre (8.2) |
+
+10.2. **Parity:** PZ2QoL's own breeding tests (about 8,000 lines: `kinprogramme`, `kinauto*`, `kincull`, `kinstrands`, `kin`) come with the code and must pass unchanged. A replay test runs ZBM's planner and PZ2QoL's at `d9e56bf` on the same inputs, the test suite's generated zoos and rosters from the owner's saves, and requires the same moves. Any difference is a bug until the owner says otherwise.
+
+10.3. **Crash guards** stay as PZ2QoL has them (phase 4 plan 6.3): park calls only while the park world ticks and never during the start screen or a world switch; storage reads at most 40 at a time, not within 1 s of a change, 10 s quiet after the game's own quick trade and release.
+
+## 11. What ZBM needs from BEAST
+
+11.1. From the phase 4 catalogue (plan 5d) and beyond:
+
+| Part | For | State |
+|---|---|---|
+| **E1 mod pages in the zoo** | The main page | **New:** E1 builds hub pages only today (`beast.modpages.lua`: `where = "hub"`). ZBM needs `where = "park"` |
+| E4 settings | The global setting (7.5) | Built |
+| E5 park animal fetching | The herd: animals, genes, parents, places | Designed, not built |
+| E6 per-zoo store areas | Settings, habitats set aside, hands off, run records (12) | Designed, not built |
+| E8 component hooks | The left-toolbar button; Animal Storage for Bring to the trade centre | Built for hub rows; the zoo toolbar is new |
+| E9 park moves | Every move, quarantine first, one at a time, each confirmed | Designed, not built |
+| E10 the UI mode, or ZBM's own hook | Auto's gate (no runs while the player is moving animals, a menu is open or the park isn't live) | Designed, not built |
+| The park tick | Auto's schedule and the move engine | Built (phase 2) |
+
+11.2. **Pause between moves:** BEAST's global action pause (Trade Center Master spec 8.2: 1.5 s by default, never under 1 s), shared with every mod. ZBM has no pause of its own.
+
+## 12. Stored data
+
+12.1. Per zoo, in ZBM's slot (E6): each species' settings (7.2 to 7.4), habitats set aside, hands-off animals, Auto's ledger (next run, the one-year holds, reversals) and the run records (4.3).
+
+12.2. **Run history is kept for the zoo's life,** not a year: Auto often changes nothing for years in a herd of long-lived, slow-breeding animals, and PZ2QoL kept far more than a year.
+- A run that moved nothing is kept as one line: its date, its kind and why nothing moved.
+- A run that moved animals is kept whole (4.3).
+- When ZBM's store for the zoo nears its budget (BEAST spec 4.12b), the oldest runs lose their move tables first and keep their date, kind and figures, so the timeline still reaches back to the zoo's first run.
+
+12.3. **Size:** PZ2QoL's breeding data came to about 70,000 characters at most (phase 4 plan 8.3). A run of 40 moves is about 4,000 characters; one that moved nothing, under 100.
+
+12.4. Nothing goes into park saves or online saves. Nothing is imported from PZ2QoL.
+
+## 13. Speed
+
+13.1. Within the phase 4 budgets (plan 3.8, P3): BEAST and all mods under 0.5 ms a frame in steady play; 2 ms a game frame for all ticks, the park fetch included.
+
+13.2. The search runs on the page in slices, as PZ2QoL's at CPU use Normal, so a 6 s Standard search never takes one frame.
+
+## 14. Sessions
+
+14.1. Testing in Franchise is fine, any action (phase 4 plan D5). Reading stored animals needs an online Franchise.
+
+14.2. Retirement (phase 4 plan 5c): after a stretch of daily play the owner sets, PZ2QoL is removed. PZ2Guardian stays: 1.3.0 loads through BEAST (bendoerr/PZ2Guardian#1). No offline parks are played, so the offline-park check (plan 6.4) does not apply.
+
+## 15. Open
+
+15.1. Answered:
+
+| # | Question | Answer |
+|---|---|---|
+| a | Thin out's board choices | Dropped (9.3) |
+| b | Global settings | Plan with stored animals and the search's effort; everything else per species, per zoo (7.4, 7.5) |
+| c | Run history | Kept for the zoo's life (12.2) |
+| d | Pause between moves | BEAST's global pause (11.2) |
+| e | Market picks | Dropped; it may come back in Gene Lens Master (7.6) |
+| f | Listed animals | ZBM asks the game just before each move; Trade Center Master unchanged (8.3) |
+
+15.2. Nothing is open.
+
+## 16. Sources
+
+| Source | Where |
+|---|---|
+| The owner's ideas and answers | Notes folder `2026-12-14_zbm-ideas.md` |
+| Design brief and decisions | Notes folder `2026-12-14_zbm-design-brief.md` (sections 9, 10) |
+| Options audit | Notes folder `2026-12-14_zbm-options-audit.md` |
+| Mock-ups | `BEAST\.impeccable\mocks\zbm-all-species.html`, `zbm-species.html` |
+| PZ2QoL | bendoerr/planet-zoo-2-mods, `main` `d9e56bf` |
+| BEAST | bendoerr/BEAST: `docs/2026-12-05 Phase 4 plan.md` (5c, 5d, 6.2, 6.3), `DESIGN.md`, `packs/BEAST/Main/beast.modpages.lua` |
+| Trade Center Master | bendoerr/TradeCenterMaster: `docs/2026-12-07 Trade Center Master spec.md` (8.2, the global pause) |
