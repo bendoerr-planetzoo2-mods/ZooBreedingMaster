@@ -1,0 +1,229 @@
+// The Breeding programme's fine tuning: every optimiser rule the player may
+// change (kinprogramme.js PROGRAMME_DEFAULTS), with a few choices each.
+// Pure (node tests). Kept player-wide in prefs.js under TUNE_PREF as
+// { key: choice id }; a key left out is the default, so an empty tuning
+// gives exactly the plans the mod made before. Used by the Breeding window
+// (where it is set), the Species board's programme and Auto mode, so all
+// three plan alike.
+//
+// Zoo Breeding Master (spec 7): the tuning is kept per species, per zoo,
+// except Classic search, which is global (7.5: GLOBAL_TUNING_KEYS). Two
+// options are removed and fixed at the owner's values (7.6, FIXED_OPTIONS):
+// Room when the game gives none at 4, and Try every layout up to at
+// 20,000, the programme's own default (kinprogramme.js exactLimit). A
+// species starts at START_TUNING: Push the ceiling (7.1).
+
+export const TUNE_PREF = 'progTune';
+
+// Removed options at their fixed values, under every tuning (spec 7.6)
+export const FIXED_OPTIONS = Object.freeze({ defaultCapacity: 4 });
+
+// The tuning keys that are global settings, not per species (spec 7.5)
+export const GLOBAL_TUNING_KEYS = Object.freeze(['search']);
+
+// A species' tuning before the player changes it (spec 7.1)
+export const START_TUNING = Object.freeze({ goal: 'ceiling' });
+
+// choices: { id, label, value (the options patch) }; the default first-class
+// choice has id 'default' and no patch.
+export const PROGRAMME_TUNING = Object.freeze([
+    {
+        // kinstrands.js perfectState: the most young that are 100% in all
+        // four genes (what sells near the top, the owner 2026-11-30)
+        key: 'goal', group: 'Goal', label: 'Breeding goal',
+        help: 'Push the ceiling breeds for the most young that are 100% in all four genes: a pair scores its expected young plus its chance of a 100% young, and the best pairs stay. An animal that brings a strand the pairs lack (a bought 6/6 Vitality carrier, say) is held with a mate until its young carry it. Where no pair can have a 100% young it breeds for the average young.',
+        choices: [
+            { id: 'default', label: 'Average young' },
+            { id: 'ceiling', label: 'Push the ceiling', value: { goal: 'ceiling' } },
+        ],
+    },
+    {
+        // kinprogramme.js strandBonus, kinstrands.js strandTargets; the
+        // default is Auto mode's own (kinautocore.js AUTO_STRAND_BONUS)
+        key: 'strandBonus', group: 'Goal', label: 'Strand bonus',
+        help: 'Pairs whose young would carry the herd\'s best Vitality or Longevity strand score higher while that strand is rare (at most half of the herd\'s strands). It spreads those strands faster, at some cost to Fertility and Immunity. Off by default: in tests it has not yet raised a herd\'s average.',
+        choices: [
+            { id: 'default', label: 'Off' },
+            { id: 'low', label: 'Low', value: { strandBonus: 0.1 } },
+            { id: 'mid', label: 'Medium', value: { strandBonus: 0.25 } },
+            { id: 'high', label: 'High', value: { strandBonus: 0.4 } },
+        ],
+    },
+    {
+        key: 'moveCost', group: 'Moves', label: 'Cost of a move',
+        help: 'How much one move must gain to be made. "Slider" uses the Fewer moves to Best genetics slider.',
+        choices: [
+            { id: 'default', label: 'Slider' },
+            { id: 'free', label: 'Free', value: { moveCost: 0 } },
+            { id: 'tiny', label: 'Tiny', value: { moveCost: 0.02 } },
+            { id: 'low', label: 'Low', value: { moveCost: 0.04 } },
+            { id: 'mid', label: 'Medium', value: { moveCost: 0.08 } },
+            { id: 'high', label: 'High', value: { moveCost: 0.15 } },
+            { id: 'max', label: 'Very high', value: { moveCost: 0.3 } },
+        ],
+    },
+    {
+        key: 'outsiderCost', group: 'Moves', label: 'Joining a settled group',
+        help: 'Extra cost when an animal joins a habitat that already has this species.',
+        choices: [
+            { id: 'default', label: 'Slider' },
+            { id: 'free', label: 'Free', value: { outsiderCost: 0 } },
+            { id: 'low', label: 'Low', value: { outsiderCost: 0.02 } },
+            { id: 'mid', label: 'Medium', value: { outsiderCost: 0.06 } },
+            { id: 'high', label: 'High', value: { outsiderCost: 0.15 } },
+        ],
+    },
+    {
+        key: 'bondBreakCost', group: 'Moves', label: 'Splitting a bonded pair',
+        // Thin out follows it too (tuningCull, kincull.js PAIR_STEPS)
+        help: 'Cost of separating two monogamous mates (they mourn). Thin out follows it: High sends unpaired animals first; Never sends a bonded one only with its mate.',
+        choices: [
+            { id: 'free', label: 'Free', value: { bondBreakCost: 0 } },
+            { id: 'low', label: 'Low', value: { bondBreakCost: 0.05 } },
+            { id: 'default', label: 'Normal' },
+            { id: 'high', label: 'High', value: { bondBreakCost: 0.4 } },
+            { id: 'never', label: 'Never', value: { bondBreakCost: 3 } },
+        ],
+    },
+    {
+        key: 'relatedPenalty', group: 'Groups', label: 'Related pairs together',
+        help: 'Relatives that could breed in the same habitat.',
+        choices: [
+            { id: 'default', label: 'Never' },
+            { id: 'avoid', label: 'Avoid', value: { relatedPenalty: 0.5 } },
+            { id: 'allow', label: 'Allow', value: { relatedPenalty: 0 } },
+        ],
+    },
+    {
+        // kinprogramme.js relatedBy; Thin out follows it too (tuningCull)
+        key: 'kinRule', group: 'Groups', label: 'Who counts as related',
+        help: 'Family tree: close kin as set in the Kin settings. By the young\'s genes: parents, young and siblings always; other close kin only when their young\'s Fertility or Immunity would be under 50%.',
+        choices: [
+            { id: 'default', label: 'Family tree' },
+            { id: 'genes', label: 'By the young\'s genes', value: { kinRule: 'genes' } },
+        ],
+    },
+    {
+        key: 'overCapacityPenalty', group: 'Groups', label: 'Habitat room',
+        help: 'Adults over a habitat\'s room for the species.',
+        choices: [
+            { id: 'default', label: 'Strict' },
+            { id: 'soft', label: 'Soft', value: { overCapacityPenalty: 0.3 } },
+            { id: 'off', label: 'Ignore', value: { overCapacityPenalty: 0 } },
+        ],
+    },
+    {
+        key: 'structurePenalty', group: 'Groups', label: 'Group make-up limit',
+        help: 'Breeders over the make-up or the game\'s most per sex.',
+        choices: [
+            { id: 'default', label: 'Strict' },
+            { id: 'soft', label: 'Soft', value: { structurePenalty: 0.3 } },
+            { id: 'off', label: 'Ignore', value: { structurePenalty: 0 } },
+        ],
+    },
+    {
+        key: 'lineBonus', group: 'Groups', label: 'Mix of family lines',
+        help: 'A small bonus per family line in a habitat (more choice of mates later).',
+        choices: [
+            { id: 'off', label: 'Off', value: { lineBonus: 0 } },
+            { id: 'default', label: 'Small' },
+            { id: 'mid', label: 'Medium', value: { lineBonus: 0.03 } },
+            { id: 'high', label: 'Large', value: { lineBonus: 0.08 } },
+        ],
+    },
+    {
+        key: 'spareOut', group: 'Groups', label: 'Spare adults',
+        help: 'Adults over the make-up that don\'t breed.',
+        choices: [
+            { id: 'default', label: 'To the trade centre' },
+            { id: 'stay', label: 'Leave them', value: { spareOut: false } },
+        ],
+    },
+    {
+        key: 'search', group: 'Search', label: 'Classic search',
+        help: 'How long the Classic optimiser looks for a better layout.',
+        choices: [
+            { id: 'quick', label: 'Quick', value: { maxEvaluations: 600000, timeBudgetMs: 1500 } },
+            { id: 'default', label: 'Standard' },
+            { id: 'long', label: 'Long', value: { maxEvaluations: 10000000, timeBudgetMs: 20000 } },
+            { id: 'max', label: 'Very long', value: { maxEvaluations: 30000000, timeBudgetMs: 60000 } },
+        ],
+    },
+].map(t => Object.freeze(Object.assign(t, { choices: Object.freeze(t.choices.map(c => Object.freeze(c))) }))));
+
+const BY_KEY = new Map(PROGRAMME_TUNING.map(t => [t.key, t]));
+
+// Only known keys with known choices, never 'default' (that is "left out").
+export function normalizeTuning(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    for (const [k, v] of Object.entries(raw)) {
+        const t = BY_KEY.get(k);
+        if (!t || v === 'default') continue;
+        if (t.choices.some(c => c.id === v)) out[k] = v;
+    }
+    return out;
+}
+
+export function tuningChoice(tune, key) {
+    const t = BY_KEY.get(key);
+    const v = normalizeTuning(tune)[key];
+    return t ? (t.choices.find(c => c.id === v) || t.choices.find(c => c.id === 'default')) : null;
+}
+
+// The programme options with the tuning on top (a new object). The slider's
+// move cost stays unless "Cost of a move" / "Joining a settled group" is set.
+// ZBM: the removed options at their fixed values first (FIXED_OPTIONS).
+export function applyTuning(options, tune) {
+    const out = Object.assign({}, options, FIXED_OPTIONS);
+    const t = normalizeTuning(tune);
+    for (const [k, id] of Object.entries(t)) {
+        const c = BY_KEY.get(k).choices.find(x => x.id === id);
+        if (c && c.value) Object.assign(out, c.value);
+    }
+    return out;
+}
+
+// A short stable key ('' for the defaults): part of a plan's cache key.
+export function tuningKey(tune) {
+    const t = normalizeTuning(tune);
+    return Object.keys(t).sort().map(k => `${k}=${t[k]}`).join(',');
+}
+
+export function tuningCount(tune) {
+    return Object.keys(normalizeTuning(tune)).length;
+}
+
+// The breeding goal the tuning picks: 'average' (the default) or 'ceiling'.
+export function tuningGoal(tune) {
+    return normalizeTuning(tune).goal === 'ceiling' ? 'ceiling' : 'average';
+}
+
+// What Thin out (cullPlan) takes from the tuning, so it culls for the same
+// aim as the programme: the breeding goal, who counts as related and
+// splitting a bonded pair (kincull.js PAIR_STEPS: 'normal' for the default).
+export function tuningCull(tune) {
+    const t = normalizeTuning(tune);
+    return { goal: tuningGoal(tune), kinRule: t.kinRule === 'genes' ? 'genes' : 'pedigree', pairs: t.bondBreakCost || 'normal' };
+}
+
+// ZBM: a species' own tuning, without the global keys (spec 7.4)
+export function speciesTuning(raw) {
+    const t = normalizeTuning(raw);
+    for (const k of GLOBAL_TUNING_KEYS) delete t[k];
+    return t;
+}
+
+// ZBM: only the global keys of a tuning (spec 7.5)
+export function globalTuning(raw) {
+    const t = normalizeTuning(raw);
+    const out = {};
+    for (const k of GLOBAL_TUNING_KEYS) if (k in t) out[k] = t[k];
+    return out;
+}
+
+// ZBM: the tuning a run plans with: the species' own, then the global
+// settings read once for the run (spec 7.5)
+export function runTuning(species, globals) {
+    return Object.assign(speciesTuning(species), globalTuning(globals));
+}
