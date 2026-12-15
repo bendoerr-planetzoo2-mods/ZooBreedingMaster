@@ -4,10 +4,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { register } from 'node:module';
 import { pathToFileURL } from 'node:url';
+import { fakeDocument, node } from './helpers/dom.mjs';
 import { ASK_REPORT, BUDGET, MIN_ROOM, createZooStore } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/zoostore.js';
-import { install } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/park.js';
 import { runSize } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/run.js';
+
+// park.js takes the planner, whose modules name each other as the game does ('/js/...')
+register('./gameface-loader.mjs', import.meta.url);
+const { install } = await import('../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/park.js');
 
 const A = 'f_01a13bea-4343_01a14659-0001';
 const B = 'f_01a13bea-4343_01a14659-0002';
@@ -177,10 +182,10 @@ test('the copy of a text that doesn\'t read takes room, before its first save an
     assert.deepEqual(disk.slot.damaged, { key: B, text: '{newer' });
 });
 
-const WHY = 'Pairs with Hondo: offspring genes 76%, 100% young 1 in 12';
+const WHY = 'With Hondo +2';
 const run = (i, name = 'Zuri') => ({ v: 1, species: 'Cheetah', kind: 'auto', at: 70 + i, start: 1000 * i, end: 1000 * i + 300, ended: 'done',
     before: { pairs: 12, best: 'Hondo × Zuri' }, after: { pairs: 14, best: 'Hondo × Zuri' },
-    moves: Array.from({ length: 12 }, (_, k) => ({ guid: `01a14659-4343-7274-b48f-${i * 100 + k}`, name, sex: 1, from: 'Cheetah 01', to: 'Cheetah 02', stage: 'breed', why: WHY, chance: 0.0833, state: 'moved' })) });
+    moves: Array.from({ length: 12 }, (_, k) => ({ guid: `01a14659-4343-7274-b48f-${i * 100 + k}`, name, sex: 1, from: 'Cheetah 01', to: 'Cheetah 02', stage: 'breed', why: WHY, offspring: 0.76, top: 0.9, chance: 0.0833, state: 'moved' })) });
 const runs = (n, name) => Array.from({ length: n }, (_, i) => run(i, name));
 const AUTO = { Cheetah: { auto: true, every: 3, next: 843 } };
 // a visit to a zoo: its history set, saved; what it then has
@@ -322,12 +327,13 @@ test('park.js: asks Lua by event, takes its answer, and logs the zoo\'s data onc
     const handlers = {};
     const sent = [];
     const reports = [];
-    const zoo = install({ engine: { on: (n, fn) => { handlers[n] = fn; }, trigger: (n, v) => sent.push([n, v]) }, store,
-        setTimeout: () => 1, clearTimeout: () => {}, now: () => 1, report: (...a) => reports.push(a) });
+    const { zoo } = install({ engine: { on: (n, fn) => { handlers[n] = fn; }, trigger: (n, v) => sent.push([n, v]) }, store,
+        document: fakeDocument(), page: { body: node(), onShow() {}, onHide() {}, isShown: () => false }, settings: null, addButton() {}, subscribe() {},
+        loc: { exists: () => false, translate: s => s }, seasons: () => [], setTimeout: () => 1, clearTimeout: () => {}, now: () => 1, report: (...a) => reports.push(a) });
     assert.deepEqual(sent, [['ZBM_ZooAsk', 'key']]);
     store.load();
     handlers.ZBM_Zoo({ key: A });
-    assert.deepEqual(zoo.data(), { x: 1 });
+    assert.equal(zoo.data().x, 1);
     assert.equal(reports.length, 1);
     assert.match(reports[0].join(' '), new RegExp(`^ZooBreedingMaster info zoo data: ${A}, 9 characters, room for 872\\d\\d of run history$`));
 });

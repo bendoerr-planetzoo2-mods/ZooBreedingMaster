@@ -2,9 +2,9 @@
 // animals, Classic search, and the optimiser (Classic or Deep, Deep's
 // numbers). Everything else is per species, per zoo. Pure (Node tests).
 //
-// Release 1 plan Z1: kept in memory, with the names kinprogdeep.js reads
-// (getPref, setPref, onPrefs). Z4 fills them from BEAST's settings page
-// (E4) and a run reads them once at its start.
+// Release 1 plan Z1, Z4: kept in memory, with the names kinprogdeep.js reads
+// (getPref, setPref, onPrefs), filled from BEAST's settings page (E4) by
+// readSettings. A run reads them once at its start.
 
 const values = new Map();
 const listeners = new Set();
@@ -29,6 +29,31 @@ export function setPref(key, value) {
 export function onPrefs(fn) {
     listeners.add(fn);
     return () => listeners.delete(fn);
+}
+
+// BEAST's settings page shows a choice's options as they are written in the
+// registration (database.zoobreedingmasterluadatabase.lua), so they are the
+// player's words; here they become the planner's values.
+export const SEARCH_PREF = 'search';         // kinprogtune.js, the global tuning key
+export const OPTIMISER_PREF = 'progOpt';     // kinprogdeep.js
+const SEARCH = { Quick: 'quick', Long: 'long', 'Very long': 'max' };
+const number = (v, word) => (v === word ? 0 : Number(v));
+
+// get(key): a setting's value (BEAST's handle, mod.settings.get)
+export function readSettings(get) {
+    const word = key => String(get(key) == null ? '' : get(key));
+    setPref(SEARCH_PREF, SEARCH[word('search')] || 'default');
+    setPref(OPTIMISER_PREF, {
+        engine: word('optimiser').toLowerCase(),
+        preset: word('deep').toLowerCase(),
+        custom: {
+            starts: Number(word('deepStarts')),
+            effort: Number(word('deepEffort')),
+            repair: word('deepRepair').toLowerCase(),
+            limitMin: number(word('deepMinutes'), 'No limit'),
+            patience: number(word('deepPatience'), 'Off'),
+        },
+    });
 }
 
 // tests
