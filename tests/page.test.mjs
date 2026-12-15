@@ -215,6 +215,19 @@ test('the page: its button opens it, it reads the zoo, a species is chosen, its 
     assert.deepEqual(p.reports.filter(r => /error|fail/.test(r)), []);
 });
 
+test('the page: habitats set aside in an earlier load are put under today\'s ids, once', async () => {
+    const z = makeZoo('zbm-3');
+    const hab = z.snap.habitats[0];
+    const guids = z.snap.animals.filter(a => a.hab === hab.id).map(a => a.guid).slice(0, 8);
+    const data = { habitats: { 777: { species: [z.species[0]], name: hab.name, guids, seen: 'before' } } };
+    const p = open({ slot: { zoos: { k: { saved: 1, text: JSON.stringify(data) } } } });
+    p.button().onClick();
+    p.on.ZBM_Zoo({ key: 'k' });
+    p.snapshot();
+    await settle();
+    assert.deepEqual(Object.keys(p.mod.zoo.data().habitats), [hab.id]);
+});
+
 test('the page: new data while the search is typed in leaves the search field; hidden, it reads nothing; a refused save says so', async () => {
     const p = open();
     p.button().onClick();

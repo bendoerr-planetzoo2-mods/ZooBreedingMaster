@@ -17,6 +17,7 @@ const { getOptimiser, deepSettings } = await load('kinprogdeep.js');
 const { planAutoRun } = await load('kinautocore.js');
 const { buildKinModel } = await load('kincore.js');
 const { START_TUNING } = await load('kinprogtune.js');
+const { breedingPairsIn } = await load('explain.js');
 const { makeZoo } = await import('./helpers/zoogen.mjs');
 
 const clone = v => JSON.parse(JSON.stringify(v));
@@ -225,9 +226,9 @@ test('the close-kin line reaches the plan: first cousins are close kin at 1/16, 
     const snap = clone(z.snap);
     const sp = z.species[0];
     // two of its breeders in one habitat, made first cousins
-    const pairs = snap.animals.filter(a => a.species === sp && a.hab && !a.juv);
-    const m = pairs.find(a => a.sex === 0 && pairs.some(b => b.sex === 1 && b.hab === a.hab));
-    const f = pairs.find(b => b.sex === 1 && b.hab === m.hab);
+    const model = herd.model();
+    const [one, two] = Array.from(model.groups.keys()).flatMap(hab => breedingPairsIn(model, hab, sp, z.info[sp]))[0];
+    const [m, f] = [one, two].map(x => snap.animals.find(a => a.id === x.id));
     for (const a of snap.animals) if (a.species === sp) a.par = [];
     m.par = ['p1', 'p2'];
     f.par = ['p3', 'p4'];
