@@ -138,7 +138,11 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 
 ## 9. Deviations
 
-None yet.
+| # | Step | Deviation | Reason |
+|---|---|---|---|
+| 9.1 | Z1 | Also carries `kinautoledger.js` (Auto's ledger: the one-year hold, the reversals) and `speciesnamecore.js` | The carried code and tests import them; both are pure |
+| 9.2 | Z1 | The replay uses `tests/helpers/zoogen.mjs`'s `makeZoo`, not `kinprogrammedeep.test.mjs`'s; it adds each species with no room from the game | zoogen's zoos carry species info and destinations, so Auto's whole run is replayed, not only the programme. Its zoos always give room, so the no-room cases reach the fixed Room when the game gives none (7.6) |
+| 9.3 | Z1 | `kinprogdeep.js` reads ZBM's `globals.js` and `log.js` in place of PZ2QoL's `prefs.js`, `errors.js` and `debuglog.js`; its reset event is `ZBM_StoreReset` | Those are PZ2QoL's plumbing, not the algorithm. Z4 fills `globals.js` from BEAST's settings page, forwards the log to BEAST's and sends the reset at a park's end |
 
 ## 10. Changes for BEAST's docs
 
