@@ -1,0 +1,341 @@
+// Zoo Breeding Master: a run's record (spec 4.3), its figures before and
+// after (5.2) and the run history's compaction (12.2). Release 1 plan Z2.
+// Pure (Node tests). A record is plain data, kept per zoo in ZBM's store.
+//
+// A run: one pass of the programme for one species (spec 4.1). Its kind:
+//   auto    Auto mode's schedule
+//   now     Run now: Auto's next run, started early
+//   manual  Run programme on a Manual species (reviewed before moves)
+//   thin    Thin out now (spec 9.1)
+// Its ending: done, nothing (done with no moves), stopped, refused (by the
+// game).
+import { Sex } from './kincore.js';
+import { TRADE, simulatePlan } from './kinboardcore.js';
+import { relatedBy } from './kinprogramme.js';
+import { chanceText } from './kinstrands.js';
+import { breedingPairsIn, explainMoves, pairFigures } from './explain.js';
+
+export const RUN_VERSION = 1;
+export const RUN_KINDS = Object.freeze(['auto', 'now', 'manual', 'thin']);
+export const RUN_ENDINGS = Object.freeze(['done', 'nothing', 'stopped', 'refused']);
+// a move's state on the card
+export const MOVE_STATES = Object.freeze(['planned', 'moved', 'failed', 'stopped', 'skipped']);
+
+const round4 = v => (v == null ? null : Math.round(v * 10000) / 10000);
+// a chance keeps 4 significant digits, so "1 in N" stays right however
+// small it is (a big herd's mean: one pair at 1 in 256 among 30 is 1 in 7680)
+const roundChance = v => (v == null ? null : Number(v.toPrecision(4)));
+
+// ------------------------------------------------------------- figures
+
+// The herd's figures for one species (spec 5.2), over the pairs that breed
+// (explain.js breedingPairsIn: two breeders of sexes that breed together,
+// sharing a habitat; where only leaders breed, that sex's leader only).
+//   offspring  the mean, over the pairs, of the expected average of the four
+//              genes in their young (0..1; null: no pair with genes)
+//   chance     the mean, over the pairs, of the chance of a young 100% in
+//              all four genes (0..1; null: no pair with genes)
+//   best       the highest pair's chance (0..1, null), and bestPair: its
+//              two animals' names
+//   kinPairs   of those pairs, the ones related at or above the close-kin
+//              line (relatedBy, the species' kin rule)
+//   pairs      the pairs that breed
+export function herdFigures(model, species, info = {}, { kinRule = 'pedigree' } = {}) {
+    let pairs = 0, kinPairs = 0, sumO = 0, nO = 0, sumC = 0, nC = 0;
+    let best = null, bestPair = null;
+    for (const hab of (model && model.groups && model.groups.keys()) || []) {
+        if (!hab || hab === TRADE) continue;
+        for (const [a, b] of breedingPairsIn(model, hab, species, info)) {
+            pairs++;
+            if (relatedBy(model, a, b, kinRule)) kinPairs++;
+            const f = pairFigures(a, b);
+            if (f.offspring != null) {
+                sumO += f.offspring;
+                nO++;
+            }
+            if (f.chance != null) {
+                sumC += f.chance;
+                nC++;
+                if (best == null || f.chance > best) {
+                    best = f.chance;
+                    const [m, w] = a.sex === Sex.Female ? [b, a] : [a, b];
+                    bestPair = [m.name || String(m.id), w.name || String(w.id)];
+                }
+            }
+        }
+    }
+    return {
+        offspring: round4(nO ? sumO / nO : null),
+        chance: roundChance(nC ? sumC / nC : null),
+        best: roundChance(best),
+        bestPair,
+        kinPairs,
+        pairs,
+    };
+}
+
+// The figures as the card shows them: "76%", "1 in 12" ('none' for 0), the
+// counts as numbers; '–' where unknown.
+export function figureTexts(fig) {
+    const pct = v => (v == null ? '–' : `${Math.round(v * 100)}%`);
+    const one = v => (v == null ? '–' : chanceText(v));
+    return {
+        offspring: pct(fig && fig.offspring),
+        chance: one(fig && fig.chance),
+        best: one(fig && fig.best),
+        kinPairs: fig ? String(fig.kinPairs) : '–',
+        pairs: fig ? String(fig.pairs) : '–',
+    };
+}
+
+// ------------------------------------------------------------- places
+
+// A place's name: a habitat's, the trade centre's, or storage.
+export function placeName(model, hab, destinations = null) {
+    if (hab === TRADE) return (destinations && destinations.tradeCentre && destinations.tradeCentre.name) || 'Trade centre';
+    const h = model && model.habitats && model.habitats.get(String(hab));
+    if (h && h.name) return h.name;
+    const d = destinations && (destinations.habitats || []).find(x => String(x.id) === String(hab));
+    return d ? d.name : String(hab);
+}
+
+// Where an animal is: its habitat, the trade centre or storage.
+export function animalPlace(model, a, destinations = null) {
+    if (!a) return '';
+    if (a.hab) return placeName(model, a.hab, destinations);
+    if (a.lt === 'storage' || a.stored) return 'Storage';
+    return placeName(model, TRADE, destinations);
+}
+
+// ------------------------------------------------------------- the record
+
+// A new run's record from its plan (spec 4.3).
+// args: { species, kind (RUN_KINDS), months (the park's calendar,
+// kinautocore.js calendarMonths; null: unknown), startedAt (ms, wall clock),
+// model (the herd as the run found it), info, destinations, kinRule,
+// plan: { moves, held, notes, waits } (Auto's run, kinautocore.js; a
+// programme or Thin out gives moves only) }.
+// Every move gets its Why and its pair's chance (explain.js); the plan's
+// own objects are not changed.
+export function makeRun({ species, kind, months = null, startedAt = Date.now(), model, info = {}, destinations = null, kinRule = 'pedigree', plan = {} }) {
+    const moves = (plan.moves || []).concat(plan.waits || []);
+    const after = simulatePlan(model, moves.map(m => ({ id: m.id, to: m.to })), destinations);
+    const why = explainMoves({ after, info, kinRule, moves });
+    const waitIds = new Set((plan.waits || []).map(w => String(w.id)));
+    const animal = id => model && model.animals.get(String(id));
+    const rec = {
+        v: RUN_VERSION,
+        species,
+        kind: RUN_KINDS.includes(kind) ? kind : 'auto',
+        at: typeof months === 'number' && isFinite(months) ? round4(months) : null,
+        start: startedAt,
+        end: null,
+        ended: null,
+        before: herdFigures(model, species, info, { kinRule }),
+        after: herdFigures(after, species, info, { kinRule }),
+        moves: moves.map((m, i) => {
+            const a = animal(m.id);
+            const w = why[i];
+            return {
+                id: String(m.id),
+                guid: (a && a.guid) || '',
+                name: (a && a.name) || String(m.id),
+                sex: a ? a.sex : null,
+                from: animalPlace(model, a, destinations),
+                to: placeName(after || model, m.to, destinations),
+                stage: m.stage || (kind === 'thin' ? 'thin' : 'programme'),
+                why: w.why,
+                chance: roundChance(w.chance),
+                state: 'planned',
+                wait: waitIds.has(String(m.id)) || undefined,
+            };
+        }),
+        held: (plan.held || []).map(h => {
+            const a = animal(h.id);
+            return { id: String(h.id), guid: (a && a.guid) || '', name: (a && a.name) || String(h.id), sex: a ? a.sex : null, at: animalPlace(model, a, destinations), why: h.why || '' };
+        }),
+        notes: (plan.notes || []).slice(),
+    };
+    for (const m of rec.moves) if (m.wait === undefined) delete m.wait;
+    return rec;
+}
+
+// A move's state on the card ('moved', 'failed', 'stopped', 'skipped'),
+// with why when the game refused it or it was skipped ("listed on the
+// Market"). -> the record (changed in place).
+export function setMoveState(rec, id, state, why = '') {
+    const m = rec && rec.moves.find(x => x.id === String(id));
+    if (!m || !MOVE_STATES.includes(state)) return rec;
+    m.state = state;
+    if (why) m.note = why;
+    else delete m.note;
+    return rec;
+}
+
+// The run's end: its ending (RUN_ENDINGS) and the wall-clock time. The
+// moves still planned when a run stops stay as not made ('stopped', spec
+// 4.6). A move still planned when a run is done (a wait that was never
+// made) is skipped, with a note saying so, so the summary counts it. A run
+// done with no moves planned becomes one line (spec 12.2); a run whose
+// moves all failed is kept whole. -> the record (a new one for a line).
+export function endRun(rec, ending, at = Date.now()) {
+    if (!rec) return rec;
+    rec.end = at;
+    rec.ended = RUN_ENDINGS.includes(ending) ? ending : 'done';
+    if (rec.ended === 'stopped' || rec.ended === 'refused') {
+        for (const m of rec.moves) if (m.state === 'planned') m.state = 'stopped';
+    }
+    if (rec.ended === 'done') {
+        for (const m of rec.moves) {
+            if (m.state !== 'planned') continue;
+            m.state = 'skipped';
+            m.note = m.wait ? 'not made: it was waiting' : 'not made';
+        }
+    }
+    if (rec.ended === 'done' && !rec.moves.length) rec.ended = 'nothing';
+    return rec.ended === 'nothing' ? runLine(rec) : rec;
+}
+
+// Why a run moved nothing: the first held animal's reason, else the
+// planner's first note, else that the herd is as the plan wants it.
+export function nothingWhy(rec) {
+    if (rec.why) return rec.why;
+    const h = (rec.held || []).find(x => x.why);
+    if (h) return `${h.name}: ${h.why}`;
+    if (rec.notes && rec.notes.length) return String(rec.notes[0]);
+    if (rec.moves && rec.moves.some(m => m.note)) return rec.moves.find(m => m.note).note;
+    return 'the herd is as the plan wants it';
+}
+
+// A run that moved nothing, as one line: its date, kind and why (spec 12.2),
+// and its wall-clock start and end (the order of runs on one park date, and
+// its length). About 140 characters with a game species id; spec 12.3
+// guessed under 100.
+export function runLine(rec) {
+    return { v: rec.v, species: rec.species, kind: rec.kind, at: rec.at, start: rec.start, end: rec.end, ended: 'nothing', why: nothingWhy(rec) };
+}
+
+// "took 6 min", "4 min so far", "took under a minute" (spec 4.4: wall
+// clock, start to end). "so far" only while it runs: a run that ended
+// without its end kept has no length ('').
+export function lengthText(rec, now = Date.now()) {
+    if (!rec || typeof rec.start !== 'number') return '';
+    if (rec.ended && typeof rec.end !== 'number') return '';
+    const end = typeof rec.end === 'number' ? rec.end : now;
+    const min = Math.max(0, end - rec.start) / 60000;
+    const t = min < 1 ? 'under a minute' : min < 90 ? `${Math.round(min)} min` : `${Math.round(min / 60 * 10) / 10} h`;
+    return typeof rec.end === 'number' ? `took ${t}` : `${t} so far`;
+}
+
+// The park date of a calendar month count (kinautocore.js calendarMonths):
+// "Y70 Summer" with the game's season names (four, season 0 = months 1-3,
+// as TimeOfMonth:Season()), "Y70 M4" without them.
+export function parkDateText(months, seasonNames = null) {
+    if (typeof months !== 'number' || !isFinite(months)) return '';
+    const year = Math.floor(months / 12);
+    const inYear = Math.floor(((months % 12) + 12) % 12);
+    if (Array.isArray(seasonNames) && seasonNames.length === 4) return `Y${year} ${seasonNames[Math.floor(inYear / 3)]}`;
+    return `Y${year} M${inYear + 1}`;
+}
+
+// ------------------------------------------------------------- stored form
+
+// The stored form of a record: the same fields, with each move and held
+// animal as an array (no key names), no entity ids (they change every time
+// a zoo loads; the GUID stays) and packed: 1 to mark it. About 60% of the
+// plain JSON. Only a record with a move table has a stored form: a line or
+// a summary is stored as it is.
+const MOVE_FIELDS = ['guid', 'name', 'sex', 'from', 'to', 'stage', 'why', 'chance', 'state', 'note', 'wait'];
+const HELD_FIELDS = ['guid', 'name', 'sex', 'at', 'why'];
+const toRow = (x, fields) => {
+    const row = fields.map(k => (x[k] === undefined ? null : x[k]));
+    while (row.length && row[row.length - 1] == null) row.pop();
+    return row;
+};
+// note and wait are left out when empty; the other fields keep null
+const OPTIONAL = new Set(['note', 'wait']);
+const fromRow = (row, fields) => {
+    const x = {};
+    fields.forEach((k, i) => {
+        if (row[i] != null) x[k] = row[i];
+        else if (!OPTIONAL.has(k)) x[k] = null;
+    });
+    return x;
+};
+
+// A record in its stored form; one already stored passes through.
+export function packRun(rec) {
+    if (!rec || !rec.moves || rec.packed) return rec;
+    const out = Object.assign({}, rec, { packed: 1, moves: rec.moves.map(m => toRow(m, MOVE_FIELDS)) });
+    if (rec.held) out.held = rec.held.map(h => toRow(h, HELD_FIELDS));
+    return out;
+}
+
+// A stored record back to its plain form (moves and held animals have no
+// entity id: match them by GUID); any other record passes through.
+export function unpackRun(rec) {
+    if (!rec || !rec.packed) return rec;
+    const out = Object.assign({}, rec);
+    delete out.packed;
+    if (rec.moves) out.moves = rec.moves.map(r => fromRow(r, MOVE_FIELDS));
+    if (rec.held) out.held = rec.held.map(r => fromRow(r, HELD_FIELDS));
+    return out;
+}
+
+// ------------------------------------------------------------- compaction
+
+// A record's stored size, in characters (its stored form's JSON), plain or
+// stored.
+export function runSize(rec) {
+    return JSON.stringify(packRun(rec)).length;
+}
+
+// A run kept without its tables: date, kind, ending and figures, and how
+// many moved (spec 12.2). From a plain or a stored record.
+export function runSummary(rec) {
+    if (!rec || !rec.moves) return rec;
+    const r = unpackRun(rec);
+    const count = s => r.moves.filter(m => m.state === s).length;
+    return {
+        v: r.v, species: r.species, kind: r.kind, at: r.at, start: r.start, end: r.end, ended: r.ended,
+        before: r.before, after: r.after,
+        counts: { moved: count('moved'), failed: count('failed'), stopped: count('stopped'), skipped: count('skipped'), held: (r.held || []).length },
+    };
+}
+
+const order = r => [r.at == null ? -Infinity : r.at, r.start || 0];
+const older = (x, y) => {
+    const a = order(x), b = order(y);
+    return a[0] !== b[0] ? a[0] - b[0] : a[1] - b[1];
+};
+
+// The run history within budget characters (spec 12.2): the oldest runs
+// lose their move tables first (runSummary); if that is not enough, the
+// oldest summaries lose their figures too (plan 8.4). No run is dropped,
+// so the timeline reaches back to the zoo's first run. A run still going
+// (no ending) is left whole. The runs may be plain or stored; the size is
+// the stored one, and the runs left whole come back as they came. ->
+// { runs (oldest first), size, summarised, bare, over (still over budget) }
+export function compactRuns(runs, budget) {
+    const list = (runs || []).slice().sort(older);
+    let size = list.reduce((s, r) => s + runSize(r) + 1, 1);
+    let summarised = 0, bare = 0;
+    for (let i = 0; i < list.length && size > budget; i++) {
+        if (!list[i].moves || !list[i].ended) continue;
+        const s = runSummary(list[i]);
+        size += runSize(s) - runSize(list[i]);
+        list[i] = s;
+        summarised++;
+    }
+    for (let i = 0; i < list.length && size > budget; i++) {
+        const r = list[i];
+        if (!r.ended || (!r.before && !r.after && !r.counts)) continue;
+        const b = { v: r.v, species: r.species, kind: r.kind, at: r.at, start: r.start, ended: r.ended };
+        if (r.end != null) b.end = r.end;
+        if (r.why) b.why = r.why;
+        size += runSize(b) - runSize(r);
+        list[i] = b;
+        bare++;
+    }
+    return { runs: list, size, summarised, bare, over: size > budget };
+}
