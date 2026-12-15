@@ -1,6 +1,6 @@
 # Zoo Breeding Master: spec (2026-12-15)
 
-Status: draft 3. Every question from drafts 1 and 2 is answered (section 15). Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and two mock-ups (section 16).
+Status: draft 4: the main page's agreed look (3.4, 5.2 to 5.4, 6.3, 6.5). Every question is answered (section 15). Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and the mock-ups (section 16).
 
 ## 1. Bottom line
 
@@ -21,7 +21,7 @@ Status: draft 3. Every question from drafts 1 and 2 is answered (section 15). Bu
 
 1.4. **Dropped:** the Species board's habitat columns and drag and drop, moving animals by hand, the Kin planner, kin badges, inbreeding alerts and their mutes, Find a mate, Compare Mates, Genealogy, Market picks, Thin out's extra board choices (9.3), and options that don't change plans (7.6). PZ2QoL's saved data is not imported: ZBM starts fresh in every zoo.
 
-1.5. **Judged by what the owner chases:** every run shows expected offspring genes and the chance of a young that is 100% in all four genes, as "1 in N". An average alone hides the top young.
+1.5. **Judged by what the owner chases:** every run shows the average young and the best young possible, with "1 in N" when that is 100%. An average alone hides the top young. The chance of a 100% young isn't a figure of its own: in 10 of the 13 species of the owner's largest zoo no pair can make one, so it would read "none".
 
 ## 2. The way in
 
@@ -46,20 +46,23 @@ Status: draft 3. Every question from drafts 1 and 2 is answered (section 15). Bu
 | Group | Species | Status line |
 |---|---|---|
 | Auto running | The species whose run is moving animals now (at most one, 4.5) | "moving 22 of 43" |
-| On Auto | Species with Auto on | "next Y70 Summer", or "waiting: mourning" (6.3) |
-| Manual | Species in the zoo with Auto off | "last run Y69 Autumn", or "no runs yet" |
+| On Auto | Species with Auto on | "next Summer", or what it waits for, "mourning" (6.3) |
+| Manual | Species in the zoo with Auto off | "last Autumn", or "no runs yet" |
 
-3.3. All species is the first row. The list shows only species with animals in this zoo.
+3.3. All species is the first row: how many are on Auto, and the zoo's animals. The list shows only species with animals in this zoo, and not those kept as one group (shoals).
 
 3.4. **Programme panel:**
 
 | View | Holds |
 |---|---|
-| All species | Running (species, n of N, Stop); Next and Then (the next two runs); Waiting (species and why); In storage (adults, species); Bring all stored animals to the trade centre |
-| One species on Auto | Auto switch and the next run's date; Run now; the settings up front (7.2); herd facts (animals, young growing up, habitats, in the trade centre, in storage); Bring N stored adults to the trade centre; Thin out now; More settings |
-| One Manual species | Auto switch; Run programme; the settings up front; herd facts; Bring to the trade centre; Thin out now; More settings |
+| All species | Running (species, n of N; Stop is on its card); Next (the next two runs); Waiting (species and why); Breeders with no unrelated partner (3.6); In storage (adults, species); Bring all from storage |
+| One species on Auto | Auto switch and the next run's date; Run now; the settings up front (7.2); herd facts (adults, growing up, habitats, in the trade centre, in storage, no unrelated partner); Bring N from storage; Thin out now; More settings |
+| One Manual species | Auto switch; Run programme; the settings up front; herd facts; Bring N from storage; Thin out now; More settings |
+| More settings | In the panel's place, with a back button: 7.3, then 7.4 under Advanced |
 
 3.5. Text on screen is data and labels only: no explanations or narration (BEAST `DESIGN.md`).
+
+3.6. **Breeders with no unrelated partner:** per species, how many breeders have nobody to breed with in the zoo but close kin: the planner's own count, from the species' last plan. These are the species that need new animals.
 
 ## 4. Runs
 
@@ -87,41 +90,42 @@ Status: draft 3. Every question from drafts 1 and 2 is answered (section 15). Bu
 
 4.6. **Stop** ends a run after the move in hand. The moves not made stay on the card as not made.
 
-4.7. **Manual run:** Run programme shows "Planning…" while the search runs (up to about 6 s, the Standard search), then the plan as a run card marked "Planned, nothing moved yet", with Move now and Discard. Discard keeps nothing. Move now runs the moves as any run.
+4.7. **Manual run:** Run programme shows "Planning…" while the search runs (up to about 6 s, the Standard search), then the plan as a run card marked "Planned, nothing moved yet", how many moves, with Move now and Discard. Discard keeps nothing. Move now runs the moves as any run.
 
 ## 5. The run card
 
 5.1. One component in both views. In All species it also shows the species' picture and name.
 
-5.2. **Header and figures:** the park date, the kind, the state ("running, 22 of 43", "took 6 min", "stopped"), Stop while running. Then, before → after:
+5.2. **Header and figures:** the park date, the kind, the state ("6 of 14 · 4 min so far", "4 moved · took 1 min", "stopped, 3 of 9 moved"), Stop while running. Then, before and after:
 
 | Figure | Meaning |
 |---|---|
-| Expected offspring genes | The mean, over the breeding pairs, of the expected average of the four genes in their young (PZ2QoL's `predictOffspring`) |
-| Chance of a 100% young | The mean, over the breeding pairs, of the chance that a young is 100% in all four genes (PZ2QoL's `perfectChance`), shown as "1 in N", N = 1 / chance, rounded |
-| Best pair | The highest pair's chance, as 1 in N |
+| Average young | The mean, over the breeding pairs, of the expected average of the four genes in their young (PZ2QoL's `predictOffspring`) |
+| Best young possible | The highest, over the breeding pairs, of the best average of the four genes their young can have (`predictOffspring`'s four maxima). At 100%, with the best pair's chance of such a young beside it, "1 in N" (PZ2QoL's `perfectChance`) |
 | Close-kin pairs | Pairs able to breed that are related at or above the close-kin line, sharing a habitat |
 | Breeding pairs | Pairs able to breed |
 
-"Before" is the herd as the run found it; "after" is the planned layout.
+"Before" is the herd as the run found it; "after" is the planned layout. The numbers are in the text's ink. Between them stands the game's trend arrow, up or down for the way the figure went, in the player's good colour when that is better and the borderline colour when it is worse; a plain arrow when it is the same, and for Breeding pairs, which is neither. Coloured numbers would be too faint on cream (2.2:1 and 3.1:1).
 
 5.3. **Moves table,** in Trade Center Master's table look (cream rows with the game's raised edge, bold headings with a line beneath, BEAST `fieldkit.css`):
 
 | Column | Shows |
 |---|---|
-| Sex | The sex badge |
+| State | A tick when moved; the move icon on the one moving now |
+| Sex | The sex's icon in its colour |
 | Animal | The name; the full name on hover when cut |
 | From | Habitat, trade centre or storage |
 | To | Habitat or trade centre; "stays" for a held animal |
 | Why | 5.4 |
-| 100% young | For a move that makes a pair: that pair's chance, 1 in N; otherwise "–" |
+| Average | For a move that makes a pair: the average young of its best pair; otherwise "–" |
+| Best young | The best young possible of that pair, or its "1 in N" when that is 100%; otherwise "–" |
 
 Held animals follow the moves, "stays" in To.
 
 5.4. **Why** is the planner's own reason, never a made-up summary:
 - Thin out moves: Thin out's reason (`kincull.js`), as PZ2QoL words it ("Thin out: over the habitat's room").
 - Programme moves: PZ2QoL's reason where it names one (pack leaders, "no place in a breeding group", "over the group make-up", young back to a mother's habitat).
-- Where PZ2QoL's reason is only "breeding programme" or "from the trade centre into a breeding group", ZBM names the mate or mates in the animal's new group and the pair's expected offspring genes and chance of a 100% young, computed with the planner's functions on the planned layout ("Pairs with Hondo: offspring genes 76%"). This adds an explanation; it doesn't change the plan.
+- Where PZ2QoL's reason is only "breeding programme" or "from the trade centre into a breeding group", ZBM names the best mate in the animal's new group and how many more there are, "With Hondo +2", found with the planner's functions on the planned layout. The best is the pair with the highest chance of a 100% young, then the best young possible, then the average young. All the mates are in the tooltip. This adds an explanation; it doesn't change the plan. Where the animal makes no pair, the planner's words stay ("Breeding programme").
 - Held animals: the planner's `why` ("it left there lately", "the trade centre is full", "the last breeder of its sex stays").
 
 ## 6. The timeline (All species)
@@ -134,17 +138,18 @@ Held animals follow the moves, "stays" in To.
 
 | Mark | Meaning |
 |---|---|
-| Filled brown | A run done |
-| Filled green | The run moving animals now |
+| Filled brown, a number | A run done, and how many animals it moved |
+| A small brown dot | A run with nothing to move |
+| Filled in the player's good colour, a number | The run moving animals now, and how many it will move |
 | Hollow | The next run |
-| Amber bar | A wait: mourning, the season hold, or a run held back |
+| Amber bar, its reason | A wait: mourning, the season hold, or a run held back |
 | A line | Now |
 
 The picked run's mark is ringed in pink (pink means selected).
 
 6.4. Picking a mark shows its run's card below. On opening, the running run is picked, else the latest.
 
-6.5. **One species:** the same lane, alone, above its run cards.
+6.5. **One species:** the same lane, alone. Below it the latest run's card (or the picked one's), then Earlier runs: a table, a row a run, with its date, kind, how many moved and how long it took, and the card's four figures before and after. A row opens into the run's card. A run that moved nothing is a quiet line, "nothing to move", its reason in the tooltip. A run kept without its figures (12.2) shows its date, kind and how many moved. A Manual species has no lane.
 
 ## 7. Settings
 
@@ -315,7 +320,7 @@ Everything else is per species, per zoo.
 | The owner's ideas and answers | Notes folder `2026-12-14_zbm-ideas.md` |
 | Design brief and decisions | Notes folder `2026-12-14_zbm-design-brief.md` (sections 9, 10) |
 | Options audit | Notes folder `2026-12-14_zbm-options-audit.md` |
-| Mock-ups | `BEAST\.impeccable\mocks\zbm-all-species.html`, `zbm-species.html` |
+| Mock-ups | `BEAST\.impeccable\mocks\zbm-all-species.html`, `zbm-species.html`; the agreed look: five screens on the planner's own plans for the owner's largest zoo (notes folder, design brief section 11; they hold the game's pictures, so they are not in a repo) |
 | PZ2QoL | bendoerr/planet-zoo-2-mods, `main` `d9e56bf` |
 | BEAST | bendoerr/BEAST: `docs/2026-12-05 Phase 4 plan.md` (5c, 5d, 6.2, 6.3), `DESIGN.md`, `packs/BEAST/Main/beast.modpages.lua` |
 | Trade Center Master | bendoerr/TradeCenterMaster: `docs/2026-12-07 Trade Center Master spec.md` (8.2, the global pause) |

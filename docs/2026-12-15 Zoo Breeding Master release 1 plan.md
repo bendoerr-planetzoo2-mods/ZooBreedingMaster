@@ -1,6 +1,6 @@
 # Zoo Breeding Master: release 1 plan (2026-12-15)
 
-Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](2026-12-15%20Zoo%20Breeding%20Master%20spec.md) (draft 3) and the BEAST parts it needs, in one plan, the way Trade Center Master's release 1 was built: each BEAST part just before its first use. It is BEAST phase 4 part C up to retirement (BEAST `docs/2026-12-05 Phase 4 plan.md` 5c).
+Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](2026-12-15%20Zoo%20Breeding%20Master%20spec.md) (draft 4) and the BEAST parts it needs, in one plan, the way Trade Center Master's release 1 was built: each BEAST part just before its first use. It is BEAST phase 4 part C up to retirement (BEAST `docs/2026-12-05 Phase 4 plan.md` 5c).
 
 ## 1. Bottom line
 
@@ -81,7 +81,7 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 | B7 | E8 in the zoo: a mod's button in the zoo's left toolbar, each mod's code in its own try and catch, off after repeated errors | `js/beast/hooks.js`; `lab/p4/ToolbarTest` | Two buttons; a failing one off, the other kept |
 | B8 | E5 park animal fetching (phase 4 plan 5d): fields a mod asks for (list data, genes, parents, place); sliced at about 1.2 ms a frame; starts on ask or change, merged to once every 5 s; the park guard | `beast.parkfetch.lua`, `js/beast/data.js`; `lab/p4/ParkFetchTest` | Lua tests: slices, merged changes, a close mid-read, a world switch mid-read, Exit to Main Menu mid-fetch. In game: a zoo's animals counted against the game's, no frame's fetch over 1.2 ms |
 | Z4a | ZBM's data per zoo (3.8): the zoo key as PZ2QoL's (hub and zoo GUIDs; an offline park by its name), found on the park tick; this zoo's data read and saved on the page; the history kept within its room, the oldest runs dropped (spec 12.2) | `Main/zbm.zoo.lua`, `js/mods/zbm/zoostore.js`, `slottext.js`, `run.js`, `park.js`; the registration | Lua tests: the key, a switch of zoo, with BEAST's own code too. Node tests: two zoos apart, a refused save, a text that doesn't read (one copy kept), 20 zoos opened once and left with none refused, a full slot within BEAST's own budget. In game: S37 |
-| Z4 | The main page (spec 2, 3, 6, 7): the toolbar button; species list (Market Insights' component); the timeline; run cards; the programme panel; settings stored per species per zoo; the global settings on BEAST's settings page. The herd from E5 into the planner's inputs, the same fields PZ2QoL's scan gave. Plans are made and shown as "Planned"; nothing moves yet | `js/mods/zbm/page.js`, `timeline.js`, `card.js`, `panel.js`, `herd.js`, its CSS; `Main/zbm.core.lua` | Node: the herd adapter gives PZ2QoL's scan fields for fixed rows; the page's views on fixed runs. Mock-ups from the design brief as the look |
+| Z4 | The main page (spec 2, 3, 6, 7): the toolbar button; species list (Market Insights' component); the timeline; run cards; the programme panel; settings stored per species per zoo; the global settings on BEAST's settings page. The herd from E5 into the planner's inputs, the same fields PZ2QoL's scan gave. The run's figures and Why as the agreed look has them (spec 5.2 to 5.4, 9.8). Plans are made and shown as "Planned"; nothing moves yet: Move now, Stop, Thin out now and Bring from storage are drawn and disabled until their steps, and an Auto species' next run is shown but doesn't start | `js/mods/zbm/page.js`, `timeline.js`, `card.js`, `panel.js`, `specieslist.js`, `ui.js`, `herd.js`, `settings.js`, `planner.js`; `css/mods/zbm.css`; `Main/zbm.facts.lua` | Lua: the species' rules and places as PZ2QoL's, on a fake game. Node: the herd's figures for fixed rows; settings to the planner's options; the page's views on fixed runs. The agreed screens as the look |
 | S37 | In the zoo: the button, the page, Esc and X, a quit with the page open; every species planned; a planned run's figures and reasons read against the herd; the listed check: whether the game says an animal in the trade centre is listed (spec 8.3); two zoos' data apart and back after a restart, and the hitch of a save with a full slot (Z4a); A-B frame timing with the page open and shut | | The report |
 
 5.4. **Stage 3: moving animals**
@@ -147,6 +147,7 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 | 9.5 | Z4a | Step B9 (E6 in BEAST, with a test mod) is replaced by Z4a in ZBM | 3.8. A whole save measured outside the game (page and Lua together, medians): 7 ms with 48,000 characters in the slot, 15 ms with 97,000, 42 ms with 241,000. So ZBM saves at a run's start and end and on a changed setting, not on every move. One text a zoo makes BEAST's Lua read and write it in about half the time of nested tables. If the hitch shows in play, E6 can still be built: only `zoostore.js` would change |
 | 9.6 | Z2, Z4a | The history isn't kept for the zoo's life: the oldest runs go (spec 12.2). Compaction keeps the newest runs whole up to 60% of the room and with figures up to 72%; older runs are marks of about 50 characters, then gone | One line a run is about 115 to 190 characters in the slot, so 64 runs a park year fill a zoo's room in 7 to 10 park years, and then its settings and Auto's ledger would stop saving too. As first built, compaction would also have stripped the newest run before the oldest gave up its figures |
 | 9.7 | Z2, Z4a | A run's size counts as the slot does: ASCII, with quotes and backslashes twice (`slottext.js`). The sizes in 9.4 are plain JSON; the slot takes about 10% more | One measure for the room and for what fills it: a Cyrillic letter is 1 character in JSON and 7 in the slot |
+| 9.8 | Z2, Z4 | The card's figures are the average young and the best young possible, with "1 in N" at 100%, not the mean chance of a 100% young and the best pair; a move has its best pair's average and best young, and names one mate and "+N" | Real plans showed the first ones mostly empty: no pair can make a 100% young in 10 of 13 species (spec 1.5, 5.2) |
 
 ## 10. Changes for BEAST's docs
 
@@ -154,7 +155,7 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 
 ## 11. Sources
 
-- Spec: `docs/2026-12-15 Zoo Breeding Master spec.md` (draft 3).
+- Spec: `docs/2026-12-15 Zoo Breeding Master spec.md` (draft 4).
 - BEAST: `docs/2026-12-05 Phase 4 plan.md` (5c, 5d E1, E5, E6, E8, E9, E10; 6.2, 6.3); `packs/BEAST/Main/beast.modpages.lua`, `beast.store.lua`, `beast.tick.lua`.
 - Trade Center Master: `docs/2026-12-08 Trade Center Master release 1 plan.md` (its layout and decisions 3.1, 3.2, 3.10).
 - PZ2QoL fork, `main` `d9e56bf`.
