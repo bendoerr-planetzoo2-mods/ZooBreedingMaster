@@ -9,8 +9,9 @@
 --
 --  The key is worked out on BEAST's park tick, under its park guard (the
 --  save is loaded by then), tried every RETRY_S until the game knows it,
---  then kept until the park closes. A Franchise zoo waits for its GUID; a
---  park whose mode the game doesn't say is taken as offline after MODE_S.
+--  then kept until the park closes. A Franchise zoo waits for both its
+--  GUIDs, so it never gets a second key; a park whose mode the game
+--  doesn't say is taken as offline after MODE_S.
 --
 --  The zoo's page asks with ZBM_ZooAsk and gets ZBM_Zoo { key } once the
 --  key is known; before that it gets no answer and asks again
@@ -71,15 +72,19 @@ local function findKey(nWaited)
 	pcall(function() sZoo = franchise:GetCurrentZooGUID() end)
 	pcall(function() sHub = franchise:GetPlanetHubGuid() end)
 	sHub = keyPart(sHub, 40)
-	if keyPart(sZoo, 40) ~= "" then
-		return "f_" .. sHub .. "_" .. keyPart(sZoo, 40)
-	end
+	sZoo = keyPart(sZoo, 40)
 	pcall(function()
 		local n = franchise:GetPlanetHubType()
 		if n ~= nil then
 			sMode = (n == franchise.PlanetHubType_FranchiseOnline) and "franchise" or "offline"
 		end
 	end)
+	if sZoo ~= "" then
+		if sHub == "" and sMode ~= "offline" then
+			return nil
+		end
+		return "f_" .. sHub .. "_" .. sZoo
+	end
 	if sMode == "franchise" or (sMode == "unknown" and nWaited < MODE_S) then
 		return nil
 	end

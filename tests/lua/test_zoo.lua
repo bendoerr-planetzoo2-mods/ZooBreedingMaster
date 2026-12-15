@@ -71,7 +71,13 @@ P = { sZoo = nil, sHub = "01a13bea-4343-7274-b48f-d0f705f863ea", nHubType = 1, s
 run(15)
 check(Zoo.Key() == nil and ask() == nil, "a Franchise zoo without its GUID yet: no key, however long, and the page gets no answer")
 check(nLookups <= 16, "tried about once a second (" .. nLookups .. " in 15 s)")
-P.sZoo = "01a14659-1111-2222-3333-444455556666"
+P.sZoo, P.sHub = "01a14659-1111-2222-3333-444455556666", nil
+run(15)
+check(Zoo.Key() == nil and ask() == nil, "nor without its hub's, however long: the zoo would get a second key")
+P.nHubType = nil
+run(15)
+check(Zoo.Key() == nil, "nor when the game doesn't say the mode either")
+P.sHub, P.nHubType = "01a13bea-4343-7274-b48f-d0f705f863ea", 1
 run(2)
 local KEY_A = "f_01a13bea-4343-7274-b48f-d0f705f863ea_01a14659-1111-2222-3333-444455556666"
 check(Zoo.Key() == KEY_A and ask() == KEY_A, "then hub and zoo GUIDs: " .. tostring(Zoo.Key()))
@@ -96,6 +102,11 @@ Zoo.OnWorld("park-close")
 P.sName = "Zoo d'\195\137t\195\169 2"
 Zoo.Tick()
 check(Zoo.Key() ~= sOffline, "another name, another key")
+
+Zoo.OnWorld("park-close")
+P = { sZoo = "01a1", nHubType = 2, sName = "Sandbox" }
+Zoo.Tick()
+check(Zoo.Key() == "f__01a1", "a park the game says is offline, with a GUID but no hub, isn't waited for")
 
 Zoo.OnWorld("park-close")
 P = { sName = "Sandbox" }

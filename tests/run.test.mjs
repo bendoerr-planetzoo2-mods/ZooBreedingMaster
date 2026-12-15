@@ -274,7 +274,7 @@ test('a run that moved nothing is one line: date, kind, why', () => {
     assert.deepEqual(line, { v: 1, species: 'Lion', kind: 'auto', at: 840, start: 5, end: 9, ended: 'nothing', why: 'Zuri: it left there lately' });
     // a game species id and wall-clock times as they come
     const real = Object.assign({}, line, { species: 'Warthog_Common', start: 1765763000000, end: 1765763040000, at: 843.4567 });
-    assert.ok(runSize(real) < 160, `one line: ${runSize(real)} characters`);
+    assert.ok(runSize(real) < 190, `one line: ${runSize(real)} characters`);
     const quiet = endRun(makeRun({ species: 'Lion', kind: 'now', startedAt: 0, model: before, info: INFO, plan: {} }), 'done', 40000);
     assert.equal(quiet.why, 'the herd is as the plan wants it');
     // three days on, a quiet run still took under a minute; one that ended

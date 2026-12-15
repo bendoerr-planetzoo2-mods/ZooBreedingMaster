@@ -14,6 +14,7 @@ import { TRADE, simulatePlan } from './kinboardcore.js';
 import { relatedBy } from './kinprogramme.js';
 import { chanceText } from './kinstrands.js';
 import { breedingPairsIn, explainMoves, pairFigures } from './explain.js';
+import { sizeOf } from './zoostore.js';
 
 export const RUN_VERSION = 1;
 export const RUN_KINDS = Object.freeze(['auto', 'now', 'manual', 'thin']);
@@ -209,7 +210,7 @@ export function nothingWhy(rec) {
 
 // A run that moved nothing, as one line: its date, kind and why (spec 12.2),
 // and its wall-clock start and end (the order of runs on one park date, and
-// its length). About 140 characters with a game species id; spec 12.3
+// its length). About 160 to 180 of the slot's characters; spec 12.3
 // guessed under 100.
 export function runLine(rec) {
     return { v: rec.v, species: rec.species, kind: rec.kind, at: rec.at, start: rec.start, end: rec.end, ended: 'nothing', why: nothingWhy(rec) };
@@ -284,10 +285,10 @@ export function unpackRun(rec) {
 
 // ------------------------------------------------------------- compaction
 
-// A record's stored size, in characters (its stored form's JSON), plain or
-// stored.
+// A record's stored size, plain or stored: its stored form's characters in
+// the slot, counted as the zoo's room is (zoostore.js).
 export function runSize(rec) {
-    return JSON.stringify(packRun(rec)).length;
+    return sizeOf(packRun(rec));
 }
 
 // A run kept without its tables: date, kind, ending and figures, and how

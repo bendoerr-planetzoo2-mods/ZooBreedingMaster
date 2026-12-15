@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { ASK_REPORT, BUDGET, createZooStore, storedSize, toText } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/zoostore.js';
+import { ASK_REPORT, BUDGET, createZooStore, sizeOf, storedSize } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/zoostore.js';
 import { install } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/park.js';
 import { compactRuns, packRun } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/run.js';
 
@@ -125,7 +125,18 @@ test('a refused save rejects with the reason; the saved data stays, and the next
     assert.equal(disk.slot.zoos[A], '{"x":2}');
 });
 
-test('a text that doesn\'t read: reported, the zoo starts empty and saves again', async () => {
+test('data that can\'t be JSON: save rejects, never throws; nothing is sent, and the next save is good', async () => {
+    const disk = { slot: { zoos: { [A]: '{"x":1}' } } };
+    const p = open(disk, A);
+    p.zoo.data().me = p.zoo.data();
+    await assert.rejects(p.zoo.save());
+    assert.equal(p.store.sets, 0);
+    delete p.zoo.data().me;
+    await p.zoo.save();
+    assert.equal(disk.slot.zoos[A], '{"x":1}');
+});
+
+test('a text that doesn\'t read: reported, the zoo starts empty and saves again, and one copy of the text is kept', async () => {
     for (const bad of ['{"x":', '[1]', '7']) {
         const disk = { slot: { zoos: { [A]: bad } } };
         const p = open(disk, A);
@@ -134,7 +145,26 @@ test('a text that doesn\'t read: reported, the zoo starts empty and saves again'
         p.zoo.data().x = 1;
         await p.zoo.save();
         assert.equal(disk.slot.zoos[A], '{"x":1}');
+        assert.deepEqual(disk.slot.damaged, { key: A, text: bad });
+        const b = open(disk, B);
+        b.zoo.data().y = 1;
+        await b.zoo.save();
+        assert.deepEqual(disk.slot.damaged, { key: A, text: bad }, 'another zoo\'s save carries it along');
     }
+});
+
+test('the copy of a text that doesn\'t read takes room, before its first save and after; the newest replaces it', async () => {
+    const bad = `{"x":"${'y'.repeat(30000)}`;
+    const left = key => Math.floor((BUDGET - storedSize(A, bad) - (key === B ? storedSize(A, '{}') : 0)) / 3);
+    const disk = { slot: { zoos: { [A]: bad } } };
+    const a = open(disk, A);
+    assert.equal(a.zoo.room(), left(A), 'counted from the start');
+    await a.zoo.save();
+    assert.equal(a.zoo.room(), left(A), 'and once');
+    assert.equal(open(disk, B).zoo.room(), left(B), 'another zoo counts it too');
+    disk.slot.zoos[B] = '{newer';
+    await open(disk, B).zoo.save();
+    assert.deepEqual(disk.slot.damaged, { key: B, text: '{newer' });
 });
 
 const WHY = 'Pairs with Hondo: offspring genes 76%, 100% young 1 in 12';
@@ -159,13 +189,31 @@ test('eight zoos with more history than fits: each compacted to its room, none r
             // over: 40 runs of one line each don't fit the eighth's first room; none is dropped (plan 8.4)
             const c = compactRuns(Array.from({ length: 40 }, (_, i) => packRun(run(i))), room);
             p.zoo.data().runs = c.runs;
-            assert.ok(c.over || toText(p.zoo.data()).length < room * 1.1, 'about its room (a × takes six characters in the text)');
+            assert.ok(c.over || sizeOf(p.zoo.data()) < room + 20, 'its room, but for {"runs":…}');
             await p.zoo.save();
             assert.equal(open(disk, key).zoo.data().runs.length, 40, 'no run dropped');
             assert.ok(total() < BUDGET, `${total()} characters`);
         }
     }
     assert.ok(Math.min(...rooms) > 20000 && Math.max(...rooms) < 35000, `settled: ${rooms.join(', ')}`);
+});
+
+test('names outside ASCII are measured as they are stored: three zoos with Russian names are saved, each within its room', async () => {
+    const disk = { slot: {} };
+    const russian = i => {
+        const r = run(i);
+        for (const m of r.moves) m.name = 'Екатерина Великая';
+        return packRun(r);
+    };
+    for (const key of ['f_hub_1', 'f_hub_2', 'f_hub_3']) {
+        const p = open(disk, key);
+        const room = p.zoo.room();
+        const c = compactRuns(Array.from({ length: 250 }, (_, i) => russian(i)), room);
+        p.zoo.data().runs = c.runs;
+        await p.zoo.save();
+        assert.equal(c.over, false);
+        assert.ok(storedSize(key, disk.slot.zoos[key]) < room + 50, `${storedSize(key, disk.slot.zoos[key])} of ${room}`);
+    }
 });
 
 test('the registration asks BEAST for the same budget', () => {
@@ -185,7 +233,7 @@ test('park.js: asks Lua by event, takes its answer, and logs the zoo\'s data onc
     store.load();
     handlers.ZBM_Zoo({ key: A });
     assert.deepEqual(zoo.data(), { x: 1 });
-    assert.deepEqual(reports, [['ZooBreedingMaster', 'info', `zoo data: ${A}, 7 characters, room for ${Math.floor(BUDGET / 3)}`]]);
+    assert.deepEqual(reports, [['ZooBreedingMaster', 'info', `zoo data: ${A}, 9 characters, room for ${Math.floor(BUDGET / 3)}`]]);
 });
 
 const BEAST = process.env.BEAST;

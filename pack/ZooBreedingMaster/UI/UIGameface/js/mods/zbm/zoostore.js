@@ -5,13 +5,14 @@
 //   never read, so nothing here can change them.
 // - data(): this zoo's object, {} when it has none; null until the zoo's key (zbm.zoo.lua) and BEAST's store are both
 //   there. It is the live object: change it, then save().
-// - save(): a promise; rejects with BEAST's reason when it refuses (over budget, not loaded). The last saved data stays
-//   as it was, and the object keeps the changes for the next save. A save writes the whole slot, so save at a run's
-//   start and end and on a changed setting, not on every move.
-// - room(): how many characters this zoo's JSON may take: a third of what the other zoos leave. One zoo alone has about
-//   87,000; eight with full histories settle at about 24,000 each, as each compacts to its room when it next saves. Two
-//   thirds stay free, so the quotes' escapes and a new zoo always fit.
-// - A text that doesn't read is reported, and the zoo starts empty.
+// - save(): a promise; rejects with BEAST's reason when it refuses (over budget, not loaded), or with the page's when the
+//   data can't be JSON. The last saved data stays as it was, and the object keeps the changes for the next save. A save
+//   writes the whole slot, so save at a run's start and end and on a changed setting, not on every move.
+// - room(): how many of the slot's characters this zoo's data may take: a third of what the other zoos leave. One zoo
+//   alone has about 87,000; eight with full histories settle at about 24,000 each, as each compacts to its room when it
+//   next saves. Measure with sizeOf(), as room() does.
+// - A text that doesn't read is reported, and the zoo starts empty. Its next save keeps the text as the slot's
+//   damaged = { key, text }: one copy, the newest.
 
 export const BUDGET = 262144;   // the slot's characters: the registration's store.budget, BEAST's most for one mod
 const SHARE = 3;                // a zoo may take one part in three of what the others leave
@@ -23,13 +24,20 @@ const plain = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 // JSON in printable ASCII: BEAST stores each other byte as four characters
 export const toText = v => JSON.stringify(v).replace(/[\u007f-\uffff]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 
-// a zoo's characters in the slot: its key and text, a quote or a backslash taking two
-export const storedSize = (key, text) => key.length + 8 + text.length + (text.match(/["\\]/g) || []).length;
+// a text's characters in the slot: a quote or a backslash takes two
+const textSize = text => text.length + (text.match(/["\\]/g) || []).length;
+
+// the characters a value takes in the slot, as part of a zoo's text
+export const sizeOf = v => textSize(toText(v));
+
+// a zoo's characters in the slot: its key and text
+export const storedSize = (key, text) => key.length + 8 + textSize(text);
 
 // env: { store (the mod's page store), ask(), setTimeout, clearTimeout, report(status, text) }
 export function createZooStore(env) {
     let key = null;
     let data = null;
+    let damaged = null;     // { key, text }: this zoo's text that didn't read, kept by its next save
     let loaded = false;     // BEAST's store has loaded
     let asks = 0;
     let timer = null;
@@ -63,7 +71,8 @@ export function createZooStore(env) {
                 if (!plain(v)) throw new Error('not an object');
                 data = v;
             } catch (e) {
-                env.report('error', `zoo data: ${key} doesn't read (${e.message}); this zoo starts empty`);
+                damaged = { key, text: s.zoos[key] };
+                env.report('error', `zoo data: ${key} doesn't read (${e.message}); this zoo starts empty, and its next save keeps a copy`);
             }
         }
         for (const fn of waiting.splice(0)) call(fn);
@@ -106,7 +115,12 @@ export function createZooStore(env) {
         save() {
             const s = data && slot();
             if (!s) return Promise.reject(new Error('the zoo\'s data isn\'t loaded yet'));
-            s.zoos[key] = toText(data);
+            try {
+                s.zoos[key] = toText(data);
+            } catch (e) {
+                return Promise.reject(e);
+            }
+            if (damaged) s.damaged = damaged;
             return env.store.set(s);
         },
         room() {
@@ -115,6 +129,8 @@ export function createZooStore(env) {
             for (const [k, text] of Object.entries(s ? s.zoos : {})) {
                 if (k !== key) others += storedSize(k, String(text));
             }
+            const copy = damaged || (s && s.damaged);
+            if (copy) others += storedSize(String(copy.key), String(copy.text));
             return Math.max(0, Math.floor((BUDGET - others) / SHARE));
         },
     };
