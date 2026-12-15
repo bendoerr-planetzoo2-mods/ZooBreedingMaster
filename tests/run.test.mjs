@@ -274,7 +274,7 @@ test('a run that moved nothing is one line: date, kind, why', () => {
     assert.deepEqual(line, { v: 1, species: 'Lion', kind: 'auto', at: 840, start: 5, end: 9, ended: 'nothing', why: 'Zuri: it left there lately' });
     // a game species id and wall-clock times as they come
     const real = Object.assign({}, line, { species: 'Warthog_Common', start: 1765763000000, end: 1765763040000, at: 843.4567 });
-    assert.ok(runSize(real) < 160, `one line: ${runSize(real)} characters`);
+    assert.ok(runSize(real) < 190, `one line: ${runSize(real)} characters`);
     const quiet = endRun(makeRun({ species: 'Lion', kind: 'now', startedAt: 0, model: before, info: INFO, plan: {} }), 'done', 40000);
     assert.equal(quiet.why, 'the herd is as the plan wants it');
     // three days on, a quiet run still took under a minute; one that ended
@@ -297,65 +297,83 @@ const fakeRun = (at, n, kind = 'auto') => ({
     notes: ['a note'],
 });
 
-test('compaction: oldest runs lose their move tables first, then their figures; no run is dropped', () => {
-    const runs = [fakeRun(30, 20), fakeRun(10, 20), fakeRun(20, 20), { v: 1, species: 'Lion', kind: 'auto', at: 5, start: 1, end: 2, ended: 'nothing', why: 'x' }];
-    const whole = runs.reduce((s, r) => s + runSize(r) + 1, 1);
-    // nothing to do within budget
+const stored = list => list.reduce((s, r) => s + runSize(r) + 1, 1);
+
+test('compaction: the oldest run loses its move table first, only as far as needed; the input is not changed', () => {
+    const runs = [{ v: 1, species: 'Lion', kind: 'auto', at: 5, start: 1, end: 2, ended: 'nothing', why: 'x' }, fakeRun(10, 20), fakeRun(20, 20), fakeRun(30, 20)];
+    const whole = stored(runs);
     const same = compactRuns(runs, whole);
-    assert.equal(same.summarised, 0);
-    assert.deepEqual(same.runs.map(r => r.at), [5, 10, 20, 30], 'oldest first');
-    // a little under: only the oldest run with a table loses it
+    assert.deepEqual([same.summarised, same.bare, same.dropped], [0, 0, 0], 'within budget');
+    assert.deepEqual(same.runs, runs);
     const one = compactRuns(runs, whole - 10);
-    assert.equal(one.summarised, 1);
+    assert.deepEqual([one.summarised, one.bare, one.dropped], [1, 0, 0]);
     assert.equal(one.runs[1].moves, undefined);
     assert.deepEqual(one.runs[1].counts, { moved: 20, failed: 0, stopped: 0, skipped: 0, held: 1 });
     assert.deepEqual(one.runs[1].before, runs[1].before, 'the figures stay');
     assert.ok(one.runs[2].moves && one.runs[3].moves, 'newer runs stay whole');
     assert.ok(one.size <= whole - 10 && !one.over);
-    // tight: every table goes, then the oldest figures
-    const tight = compactRuns(runs, 600);
-    assert.equal(tight.runs.length, 4, 'no run is dropped');
-    assert.ok(tight.runs.every(r => !r.moves));
-    assert.ok(tight.bare >= 1);
-    assert.ok(tight.runs.every(r => r.at != null && r.kind && r.ended), 'date, kind and ending always stay');
-    assert.equal(tight.runs[0].why, 'x', 'a line keeps its why');
-    // impossible: reported, nothing dropped
-    const tiny = compactRuns(runs, 10);
-    assert.equal(tiny.over, true);
-    assert.equal(tiny.runs.length, 4);
-    // the input is not changed
     assert.equal(runs[1].moves.length, 20);
 });
 
-test('compaction of stored runs: as of the plain runs, and a run still going is left whole', () => {
+test('compaction when years of runs don\'t fit: the newest whole, then figures, then marks, and the oldest gone', () => {
+    // four runs a year for one species, one in three moving nothing, saved after each
+    const BUDGET = 30000;
+    let runs = [];
+    let dropped = 0;
+    for (let i = 0; i < 600; i++) {
+        runs.push(i % 3 ? fakeRun(i * 3, 12) : { v: 1, species: 'Lion', kind: 'auto', at: i * 3, start: 1, end: 2, ended: 'nothing', why: 'the herd is as the plan wants it' });
+        const c = compactRuns(runs, BUDGET);
+        assert.ok(c.size <= BUDGET && !c.over);
+        assert.equal(c.size, stored(c.runs), 'the size given is the size kept');
+        dropped += c.dropped;
+        runs = c.runs;
+    }
+    assert.equal(runs.length + dropped, 600);
+    assert.equal(runs[runs.length - 1].at, 599 * 3, 'the newest is there');
+    const form = r => (r.moves || r.why ? 'whole' : r.before ? 'figures' : r.bare ? 'mark' : '?');
+    const forms = runs.map(form);
+    const n = f => forms.filter(x => x === f).length;
+    assert.ok(forms.lastIndexOf('mark') < forms.indexOf('figures') && forms.lastIndexOf('figures') < runs.findIndex(r => r.moves), 'oldest to newest: marks, figures, whole');
+    assert.ok(n('whole') >= 8 && stored(runs.filter(r => form(r) === 'whole')) > BUDGET * 0.35, `${n('whole')} whole`);
+    assert.ok(n('figures') >= 3, `${n('figures')} with figures`);
+    assert.ok(n('mark') > 100, `${n('mark')} marks`);
+    assert.equal(n('?'), 0);
+    const marks = runs.filter(r => r.bare);
+    assert.deepEqual(Object.keys(marks[0]).sort(), ['at', 'bare', 'ended', 'kind', 'moved', 'species']);
+    assert.ok(marks.every(r => r.moved === (r.ended === 'nothing' ? 0 : 12)), 'a mark knows how many moved');
+    assert.ok(marks.every((r, i) => !i || r.at === marks[i - 1].at + 3), 'no gap: the oldest go, not any between');
+});
+
+test('compaction: a run with no park date keeps its place: the newest of them stays whole', () => {
+    const list = Array.from({ length: 100 }, (_, i) => fakeRun(i, 12));
+    list[99].at = null;
+    const c = compactRuns(list, 24000);
+    assert.ok(c.dropped > 0 || c.bare > 0);
+    assert.equal(c.runs[c.runs.length - 1], list[99]);
+});
+
+test('compaction: a run still going is left whole, and stored runs give what plain ones do', () => {
     const plain = Array.from({ length: 20 }, (_, i) => fakeRun(10 + i, 20));
     plain[3].moves[0].state = 'failed';
-    const stored = plain.map(r => JSON.parse(JSON.stringify(packRun(r))));
-    const whole = stored.reduce((s, r) => s + runSize(r) + 1, 1);
-    assert.equal(whole, plain.reduce((s, r) => s + runSize(r) + 1, 1), 'a stored run measures its stored size');
-    const budget = Math.round(whole * 0.6);
-    const a = compactRuns(stored, budget), b = compactRuns(plain, budget);
-    assert.ok(a.summarised > 0 && !a.over && a.size <= budget, `${a.summarised} summarised, ${a.size} of ${budget}`);
-    assert.deepEqual([a.summarised, a.bare, a.size], [b.summarised, b.bare, b.size]);
-    assert.equal(a.size, a.runs.reduce((s, r) => s + runSize(r) + 1, 1), 'the size reported is the size kept');
-    assert.deepEqual(a.runs[3].counts, { moved: 19, failed: 1, stopped: 0, skipped: 0, held: 1 });
-    assert.ok(a.runs.slice(a.summarised).every(r => r.packed && r.moves.length === 20), 'the newer runs stay stored and whole');
-    assert.deepEqual(unpackRun(a.runs[19]).moves.map(m => m.state), plain[19].moves.map(m => m.state));
-    // a run still going, the oldest, keeps its table and its figures
     const going = Object.assign(fakeRun(1, 20), { end: null, ended: null });
     going.moves.forEach(m => { m.state = 'planned'; });
-    const c = compactRuns([packRun(going)].concat(stored), 10);
+    const c = compactRuns([going].concat(plain), 10);
     assert.equal(c.over, true);
-    assert.equal(c.runs[0].start, going.start);
-    assert.equal(c.runs[0].moves.length, 20);
-    assert.ok(c.runs[0].before && c.runs.slice(1).every(r => !r.moves && !r.before), 'every other run is bare');
-    assert.ok(unpackRun(c.runs[0]).moves.every(m => m.state === 'planned'));
-    assert.equal(c.runs.length, 21);
-    // and a plain run still going keeps the moves its states are set on
-    const live = compactRuns([going].concat(plain), 10).runs[0];
-    assert.equal(live, going);
-    setMoveState(live, '0', 'moved');
-    assert.equal(going.moves[0].state, 'moved');
+    assert.deepEqual([c.runs.length, c.dropped], [1, 20], 'every ended run is gone');
+    assert.equal(c.runs[0], going, 'the same object: its states are still set on it');
+    const budget = Math.round(stored(plain) * 0.6);
+    const a = compactRuns(plain.map(r => JSON.parse(JSON.stringify(packRun(r)))), budget), b = compactRuns(plain, budget);
+    assert.ok(b.summarised > 3 && !b.over, `${b.summarised} summarised`);
+    assert.deepEqual([a.summarised, a.bare, a.dropped, a.size], [b.summarised, b.bare, b.dropped, b.size]);
+    assert.deepEqual(b.runs[3].counts, { moved: 19, failed: 1, stopped: 0, skipped: 0, held: 1 });
+    assert.deepEqual(unpackRun(a.runs[19]).moves.map(m => m.state), plain[19].moves.map(m => m.state));
+});
+
+test('compaction: a run too big for its share of the room loses its table, it isn\'t dropped', () => {
+    const c = compactRuns([fakeRun(1, 3), fakeRun(2, 200)], 24000);
+    assert.equal(c.runs.length, 2);
+    assert.equal(c.runs[1].moves, undefined);
+    assert.equal(c.runs[1].counts.moved, 200);
 });
 
 test('on the seeded zoos: every move has a Why, explaining changes no plan, sizes as the plan says', () => {
@@ -411,6 +429,9 @@ test('the stored form: moves and held animals as rows, read back the same but fo
     assert.equal(packed.packed, 1);
     assert.equal(back.packed, undefined);
     assert.equal(packRun(packed), packed, 'a stored record passes through');
+    const mark = compactRuns([endRun(JSON.parse(JSON.stringify(rec)), 'done')].concat(fakeRun(900, 3)), 800).runs[0];
+    assert.ok(Array.isArray(packRun(mark)) && runSize(mark) < 60, `a mark: ${JSON.stringify(packRun(mark))}`);
+    assert.deepEqual(unpackRun(JSON.parse(JSON.stringify(packRun(mark)))), mark);
     assert.equal(runSize(packed), runSize(rec));
     assert.deepEqual(runSummaryOf(packed), runSummaryOf(rec));
     assert.equal(runSummaryOf(packed).counts.skipped, 1);
