@@ -127,6 +127,13 @@ test('Why: the best of several mates is named, the figures are that pair\'s; kin
     assert.deepEqual(out[0].mates, ['Zuri', 'Ama']);
     const pair = pairFigures(m.animals.get('c'), m.animals.get('b'));
     assert.deepEqual([out[0].offspring, out[0].top, out[0].chance], [pair.offspring, pair.top, 0]);
+    // the best young possible goes before the average: Amani's young average less, and can be better
+    const strong = { F: 'CCCCCCDDDDDD', I: 'CCCCCCDDDDDD', S: 'AAAAAACCCCCC', L: 'AAAAAADDDDDD' };
+    const even = { F: 'CCCCCCDDDDDD', I: 'CCCCCCDDDDDD', S: 'AAACCCAAACCC', L: 'AAACCCAAADDD' };
+    const two = buildKinModel(snap([an('k', 'Kito', M, '2', PLAIN), an('x', 'Even', F, '1', even, { age: 5 }), an('y', 'Amani', F, '1', strong, { age: 5 })]));
+    const [k, x, y] = ['k', 'x', 'y'].map(id => two.animals.get(id));
+    assert.ok(pairFigures(k, y).top > pairFigures(k, x).top && pairFigures(k, y).offspring <= pairFigures(k, x).offspring, JSON.stringify([pairFigures(k, x), pairFigures(k, y)]));
+    assert.equal(explainMoves({ after: two, info: INFO, moves: [{ id: 'k', to: '1', reason: GENERIC_REASONS[0] }] })[0].why, 'With Amani +1');
     // only leaders breed: a female who isn't the leader has no mates
     const lead = Object.assign({}, INFO, { leaderMale: true, leaderFemale: true });
     assert.deepEqual(matesIn(m, m.animals.get('b'), '1', lead).map(x => x.name), ['Hondo'], 'Zuri leads the females (as old as Ama, the lower id)');

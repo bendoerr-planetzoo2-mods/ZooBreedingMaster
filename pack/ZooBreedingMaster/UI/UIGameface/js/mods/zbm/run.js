@@ -63,10 +63,10 @@ export function herdFigures(model, species, info = {}, { kinRule = 'pedigree' } 
 }
 
 // The best young as a card says it: { text: "94%", chance: "1 in 16" when
-// it is 100%, else '' }; '–' where unknown.
+// it is 100% (only then is there a chance), else '' }; '–' where unknown.
 export function topTexts(top, chance) {
     const p = pct(top);
-    return { text: p == null ? '–' : `${p}%`, chance: p === 100 && chance > 0 ? chanceText(chance) : '' };
+    return { text: p == null ? '–' : `${p}%`, chance: chance > 0 ? chanceText(chance) : '' };
 }
 
 // The figures as the card shows them: "76%", "94%" and its "1 in N", the
@@ -299,11 +299,12 @@ export function runSummary(rec) {
     if (!rec || !rec.moves) return rec;
     const r = unpackRun(rec);
     const count = s => r.moves.filter(m => m.state === s).length;
-    return {
+    const idle = typeof r.idle === 'number' ? { idle: r.idle } : {};
+    return Object.assign({
         v: r.v, species: r.species, kind: r.kind, at: r.at, start: r.start, end: r.end, ended: r.ended,
         before: r.before, after: r.after,
         counts: { moved: count('moved'), failed: count('failed'), stopped: count('stopped'), skipped: count('skipped'), held: (r.held || []).length },
-    };
+    }, idle);
 }
 
 // A run as its mark on the timeline: its species, kind, date, ending and how

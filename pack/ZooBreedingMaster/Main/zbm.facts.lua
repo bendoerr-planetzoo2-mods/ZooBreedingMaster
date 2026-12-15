@@ -8,6 +8,7 @@
 --
 --  The zoo's page asks "id<TAB>kind[<TAB>...]" (event ZBM_Ask):
 --    zoo                          the date, the trade centre's room
+--    stored   <species, comma separated>: the player's stored adults of each
 --    species  <species> <animal's entity id> <habitats, comma separated>
 --             the habitats: the species' own and those set aside for it;
 --             those the game allows it into are added
@@ -770,21 +771,33 @@ local function stepAreas(tJob, tAPIs)
 	return tJob.iHab > #tJob.tHabs
 end
 
--- how many adults of the species the player has in storage: the game says
--- only in an online Franchise zoo
-local function stepStored(tJob, tAPIs)
-	if gameMode(tAPIs) ~= "franchise" then
-		return true
-	end
+-- how many adults of a species the player has in storage, or nil: the game
+-- says only in an online Franchise zoo
+local function storedAdults(tAPIs, sSpecies)
 	local hub = api.planetHub
-	if type(hub) ~= "table" or type(hub.GetAdultsOfSpeciesInStorageSplitByGender) ~= "function" then
-		return true
+	if gameMode(tAPIs) ~= "franchise" or type(hub) ~= "table" or type(hub.GetAdultsOfSpeciesInStorageSplitByGender) ~= "function" then
+		return nil
 	end
-	local t = hub.GetAdultsOfSpeciesInStorageSplitByGender(tJob.sSpecies)
-	if type(t) == "table" then
-		tJob.tOut.stored = (type(t[1]) == "table" and #t[1] or 0) + (type(t[2]) == "table" and #t[2] or 0)
+	local bOk, t = pcall(hub.GetAdultsOfSpeciesInStorageSplitByGender, sSpecies)
+	if not bOk or type(t) ~= "table" then
+		return nil
 	end
+	return (type(t[1]) == "table" and #t[1] or 0) + (type(t[2]) == "table" and #t[2] or 0)
+end
+
+local function stepStored(tJob, tAPIs)
+	tJob.tOut.stored = storedAdults(tAPIs, tJob.sSpecies)
 	return true
+end
+
+-- the next species of a list
+local function stepStoredList(tJob, tAPIs)
+	local sSpecies = table.remove(tJob.tList, 1)
+	if sSpecies ~= nil then
+		tJob.tOut.stored = tJob.tOut.stored or {}
+		tJob.tOut.stored[sSpecies] = storedAdults(tAPIs, sSpecies)
+	end
+	return tJob.tList[1] == nil
 end
 
 local function stepText(tJob)
@@ -804,6 +817,7 @@ local function stepSend(tJob)
 end
 
 local KINDS = {
+	stored = { { "stored", stepStoredList }, { "text", stepText }, { "send", stepSend } },
 	zoo = { { "zoo", stepZoo }, { "text", stepText }, { "send", stepSend } },
 	species = { { "tables", stepDb }, { "places", stepPlaces }, { "rules", stepRules }, { "conception", stepConception },
 		{ "room", stepAreas }, { "stored", stepStored }, { "text", stepText }, { "send", stepSend } },
@@ -862,7 +876,12 @@ Facts.Ask = function(oView, sAsk)
 		return false
 	end
 	local tJob = { oView = oView, sId = sId, sKind = sKind, iStep = 1, iHab = 1, tOut = {}, tHabs = {}, tHabSet = {} }
-	if sKind == "species" then
+	if sKind == "stored" then
+		tJob.tList = {}
+		for s in string.gmatch(tPart[3] or "", "[^,]+") do
+			tJob.tList[#tJob.tList + 1] = s
+		end
+	elseif sKind == "species" then
 		if tPart[3] == nil or tPart[3] == "" then
 			return false
 		end

@@ -183,7 +183,7 @@ function setup(seed, over = {}) {
     const asks = { ask: (kind, sp) => {
         asked.push(sp || kind);
         if (over.silent) return Promise.resolve(null);
-        return Promise.resolve(kind === 'zoo' ? { mode: 'franchise', year: 71, month: 2, monthProp: 0.5, tcMax: 150, tcCount: 10 } : clone({ destinations: z.dest, info: z.info[sp], stored: 2 }));
+        return Promise.resolve(kind === 'zoo' ? { mode: 'franchise', year: 71, month: 2, monthProp: 0.5, tcMax: 150, tcCount: over.full ? 150 : 10 } : clone({ destinations: z.dest, info: z.info[sp], stored: 2 }));
     } };
     const planner = createPlanner({ asks, herd, settings: () => settings, now: () => (now += 10) });
     return { z, herd, settings, planner, asked, later: ms => { now += ms; } };
@@ -218,6 +218,36 @@ test('a species\' settings reach its plan', async () => {
     assert.ok(fewest.moves.every(m => m.stage !== 'thin'));
     for (const a of z.snap.animals.filter(x => x.species === sp)) settings.togglePin(buildKinModel(clone(z.snap)), a.id);
     assert.equal((await planner.plan(sp, 'manual')).run.moves.length, 0, 'every animal hands off');
+});
+
+test('the close-kin line reaches the plan: first cousins are close kin at 1/16, not at 1/4', async () => {
+    const { z, herd, settings, planner } = setup('zbm-3');
+    const snap = clone(z.snap);
+    const sp = z.species[0];
+    // two of its breeders in one habitat, made first cousins
+    const pairs = snap.animals.filter(a => a.species === sp && a.hab && !a.juv);
+    const m = pairs.find(a => a.sex === 0 && pairs.some(b => b.sex === 1 && b.hab === a.hab));
+    const f = pairs.find(b => b.sex === 1 && b.hab === m.hab);
+    for (const a of snap.animals) if (a.species === sp) a.par = [];
+    m.par = ['p1', 'p2'];
+    f.par = ['p3', 'p4'];
+    snap.anc = { p1: ['g1', 'g2'], p3: ['g1', 'g2'] };
+    herd.take(snap);
+    const kin = async line => { settings.set(sp, 'kin', line); return (await planner.plan(sp, 'manual')).run.before.kinPairs; };
+    assert.deepEqual([await kin(0.0625), await kin(0.25)], [1, 0]);
+});
+
+test('a full trade centre reaches the plan: nothing is sent there', async () => {
+    let sent = 0, kept = 0;
+    for (const seed of ['zbm-3', 'zbm-4', 'zbm-5']) {
+        const room = setup(seed), full = setup(seed, { full: true });
+        const tc = r => r.run.moves.filter(m => m.to === room.z.dest.tradeCentre.name).length;
+        for (const sp of room.z.species) {
+            sent += tc(await room.planner.plan(sp, 'manual'));
+            kept += tc(await full.planner.plan(sp, 'manual'));
+        }
+    }
+    assert.ok(sent > 0 && kept === 0, `${sent} sent; with no room ${kept}`);
 });
 
 test('one plan at a time; Stop ends it; the facts are asked again after a minute; Lua silent', async () => {

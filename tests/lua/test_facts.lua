@@ -198,6 +198,10 @@ check(n == 12 and info.habitats["103"].available.land == 1030 and info.habitats[
 check(t.stored == 3 and t.errors == nil, "its stored adults, in an online Franchise zoo")
 check(nFrames >= 8 * 3, "in steps, one frame in three (" .. nFrames .. " frames)")
 
+local s = ask("t1\tstored\tLion,Crab")
+check(s.stored.Lion == 3 and s.stored.Crab == 3, "the stored adults of a list of species")
+check(ask("t2\tstored\t") ~= nil, "an empty list is answered")
+
 nCalls = 0
 fnAsk("s2\tspecies\tLion\t7\t")
 local nMost, nBusy, nPrev = 0, 0, 0
