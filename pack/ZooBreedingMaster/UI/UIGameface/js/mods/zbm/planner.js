@@ -1,0 +1,103 @@
+// Zoo Breeding Master: one species' run planned for the zoo as it is now (spec 4.1, 4.7; release 1 plan Z4): Thin out
+// first when the species' setting says so, then the programme, with PZ2QoL's own steps (kinautocore.js prepareAutoRun,
+// finishAutoRun) around its search (kinprogramme.js), in slices so the page keeps drawing. The result is a run's record
+// (run.js makeRun), planned and not moved. One plan at a time. No game imports at the top, so Node tests it.
+import { calendarMonths, finishAutoRun, prepareAutoRun, programmeOptionsFor } from './kinautocore.js';
+import { ledgerView } from './kinautoledger.js';
+import { planProgrammeAsync } from './kinprogramme.js';
+import { runTuning, tuningCull } from './kinprogtune.js';
+import { CPU_STEPS, deepSettings, getOptimiser } from './kinprogdeep.js';
+import { getPref, SEARCH_PREF } from './globals.js';
+import { makeRun } from './run.js';
+
+export const FACTS_MS = 60000;      // a species' facts are asked again after this (PZ2QoL: its rules 60 s, its places 30 s)
+
+// env: { asks (asks.js), herd (herd.js), settings() (settings.js), now() }
+export function createPlanner(env) {
+    const facts = new Map();        // species -> { at, habitats, value }
+    let zoo = null;                 // the last answer about the zoo: { mode, year, month, monthProp, tcMax, tcCount }
+    let job = null;                 // the plan being made: { species, kind, progress, deep, stop, cancelled }
+
+    const months = () => calendarMonths(zoo);
+
+    async function askZoo() {
+        const v = await env.asks.ask('zoo');
+        if (v) zoo = v;
+        return zoo;
+    }
+
+    // what the planner needs about a species besides the herd: { destinations, info, stored } or null
+    async function askSpecies(species, { force = false } = {}) {
+        const row = env.herd.of(species);
+        if (!row) return null;
+        const set = new Set(row.habitats);
+        for (const [hab, list] of env.settings().habitats(env.herd.model())) if (list.has(species)) set.add(hab);
+        const habitats = Array.from(set).sort().join(',');
+        const c = facts.get(species);
+        if (!force && c && c.habitats === habitats && env.now() - c.at < FACTS_MS) return c.value;
+        const value = await env.asks.ask('species', species, row.sample, habitats);
+        if (value) facts.set(species, { at: env.now(), habitats, value });
+        return value;
+    }
+
+    // -> { run } (its record, planned), or { why } when there is none: 'busy', 'no animals', 'no answer', 'stopped'
+    async function plan(species, kind) {
+        if (job) return { why: 'busy' };
+        const j = { species, kind, progress: 0, deep: false, stop: false, cancelled: false };
+        job = j;
+        try {
+            const at = env.now();
+            const [known] = await Promise.all([askSpecies(species, { force: true }), askZoo()]);
+            if (j.cancelled) return { why: 'stopped' };
+            if (!known || !known.destinations) return { why: 'no answer' };
+            const s = env.settings();
+            const set = s.of(species);
+            const model = env.herd.model(set.kin);
+            if (!model || !env.herd.of(species)) return { why: 'no animals' };
+            const { destinations } = known;
+            const info = known.info || null;
+            const tune = runTuning(set.tune, { search: getPref(SEARCH_PREF) });
+            const free = zoo && typeof zoo.tcMax === 'number' && typeof zoo.tcCount === 'number' ? Math.max(0, zoo.tcMax - zoo.tcCount) : null;
+            const years = months() == null ? 0 : months() / 12;
+            const input = { model, species, info, destinations, assignments: s.habitats(model), settings: set, ratio: set.ratio,
+                view: ledgerView(s.ledger, model, years, at), tradeFree: free, tune, months: months() };
+            const prep = prepareAutoRun(input);
+            const options = programmeOptionsFor(prep.settings, set.ratio, prep.pins, tune, prep.waive, prep.waiveGain);
+            // Deep is for the runs the player starts by hand (spec 7.5)
+            const optimiser = getOptimiser();
+            if (kind === 'manual' && optimiser.engine === 'deep') {
+                const d = deepSettings(optimiser);
+                j.deep = true;
+                Object.assign(options, { engine: 'deep', starts: d.starts, effort: d.effort, repair: d.repair, patience: d.patience,
+                    wallLimitMs: d.limitMin > 0 ? d.limitMin * 60000 : Infinity, stop: () => j.stop });
+            }
+            const cpu = CPU_STEPS.normal;
+            const r = await planProgrammeAsync(prep.model, species, info || {}, destinations, { assignments: prep.assignments, options,
+                sliceMs: cpu.sliceMs, restMs: cpu.restMs, onProgress: p => { j.progress = p; }, isCancelled: () => j.cancelled || (j.stop && !j.deep) });
+            if (j.cancelled || !r) return { why: 'stopped' };
+            const done = finishAutoRun(input, prep, r);
+            return { run: makeRun({ species, kind, months: months(), startedAt: at, model, info: info || {}, destinations, kinRule: tuningCull(tune).kinRule, plan: done }) };
+        } finally {
+            if (job === j) job = null;
+        }
+    }
+
+    return {
+        plan,
+        askZoo,
+        askSpecies,
+        months,
+        zoo: () => zoo,
+        // a species' last facts, or null; never asks
+        facts: species => (facts.has(species) ? facts.get(species).value : null),
+        job: () => job,
+        // the plan being made ends: Deep's with the best so far, else with nothing
+        stop() {
+            if (job) job.stop = true;
+        },
+        // the zoo closes: what is being made is dropped
+        cancel() {
+            if (job) job.cancelled = true;
+        },
+    };
+}
