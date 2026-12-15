@@ -9,7 +9,8 @@ import { runTuning, tuningCull } from './kinprogtune.js';
 import { CPU_STEPS, deepSettings, getOptimiser } from './kinprogdeep.js';
 import { getPref, SEARCH_PREF } from './globals.js';
 import { assignedHabitatsOf } from './kinboardcore.js';
-import { makeRun } from './run.js';
+import { estimatesOf, usesOf } from './plancheck.js';
+import { makeRun, placeName } from './run.js';
 
 export const FACTS_MS = 60000;      // a species' facts are asked again after this (PZ2QoL: its rules 60 s, its places 30 s)
 
@@ -55,7 +56,9 @@ export function createPlanner(env) {
         return value;
     }
 
-    // -> { run } (its record, planned), or { why } when there is none: 'busy', 'no animals', 'no answer', 'stopped'
+    // -> { run (its record, planned), todo (its moves for the game: [{ id, guid, to (a habitat's id or 'trade'), wait (the
+    // planner's, kinautocore.js waitsReady) }], in the record's order), uses (plancheck.js), estimates ([text]), place(habitat
+    // id) -> its name }, or { why } when there is none: 'busy', 'no animals', 'no answer', 'stopped'
     async function plan(species, kind) {
         if (job) return { why: 'busy' };
         const j = { species, kind, progress: 0, deep: false, stop: false, cancelled: false };
@@ -92,7 +95,16 @@ export function createPlanner(env) {
                 sliceMs: cpu.sliceMs, restMs: cpu.restMs, onProgress: p => { j.progress = p; }, isCancelled: () => j.cancelled || (j.stop && !j.deep) });
             if (j.cancelled || !r) return { why: 'stopped' };
             const done = finishAutoRun(input, prep, r);
-            return { run: makeRun({ species, kind, months: months(), startedAt: at, model, info: info || {}, destinations, kinRule: tuningCull(tune).kinRule, plan: done }) };
+            const waits = new Set(done.waits || []);
+            const todo = (done.moves || []).concat(done.waits || []).map(m => {
+                const a = model.animals.get(String(m.id));
+                return Object.assign({ id: String(m.id), guid: (a && a.guid) || '', to: String(m.to) }, waits.has(m) ? { wait: m } : {});
+            });
+            const place = hab => placeName(model, hab, destinations);
+            return {
+                run: makeRun({ species, kind, months: months(), startedAt: at, model, info: info || {}, destinations, kinRule: tuningCull(tune).kinRule, plan: done }),
+                todo, uses: usesOf(model, species, todo, s.planPrint(species, model)), estimates: estimatesOf(info, (r.habitats || []).map(String), place), place,
+            };
         } finally {
             if (job === j) job = null;
         }

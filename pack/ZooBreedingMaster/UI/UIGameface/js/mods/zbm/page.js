@@ -9,6 +9,7 @@ import { cardRows, drawCard, drawHistory, drawLast, planCard } from './card.js';
 import { drawAllPanel, drawMorePanel, drawSpeciesPanel } from './panel.js';
 import { drawSpeciesList } from './specieslist.js';
 import { drawTimeline, timelineOf } from './timeline.js';
+import { staleWhy } from './plancheck.js';
 import { capital, historyOf, movedOf, runKey, seasonOf } from './words.js';
 
 export const DATE_MS = 10000;       // the park's date is asked again this often while the page shows
@@ -27,7 +28,7 @@ export function createPage(env) {
     const S = { chosen: null, picked: null, more: false, advanced: false, back: 0, query: '', folded: false };
     const tops = {};                                // each scrolling box's place, by name
     const keep = name => ({ get: () => tops[name] || 0, set: t => { tops[name] = t; } });
-    const plans = new Map();                        // species -> its planned run, until it is moved or discarded
+    const plans = new Map();                        // species -> its plan (planner.js plan), until it is moved or discarded
     const whys = new Map();                         // species -> why its last plan gave none
     const stored = new Map();                       // species -> adults in storage
     let shown = false, off = null, timers = new Set(), saving = null, unsaved = false;
@@ -73,7 +74,7 @@ export function createPage(env) {
     const lastRun = sp => { const l = historyOf(runs(), sp); return l.length ? l[0] : null; };
     // breeders with no unrelated partner, from the species' last plan (spec 3.6); null: no plan yet
     function partnersOf(sp) {
-        const from = [plans.get(sp)].concat(historyOf(runs(), sp)).find(r => r && typeof r.idle === 'number');
+        const from = [plans.has(sp) ? plans.get(sp).run : null].concat(historyOf(runs(), sp)).find(r => r && typeof r.idle === 'number');
         return from ? from.idle : null;
     }
 
@@ -196,6 +197,17 @@ export function createPage(env) {
     const cardOptions = over => Object.assign({ seasons: seasons(), now: env.now(), keep: keep('card'), widthRem: middleRem - 1.2, buttons: [] }, over);
     const stopButton = run => (run && !run.ended ? [ui.button('Stop', { kind: 'negative', disabled: !actions.stop, onClick: actions.stop })] : []);
 
+    // what has changed in the zoo since a plan was made, in words, or null (spec 4.8)
+    function changedSince(plan) {
+        const sp = plan.run.species, model = env.herd.model();
+        return staleWhy(plan.uses, model, env.settings().planPrint(sp, model), { species: name, place: plan.place });
+    }
+    function planAgain(sp) {
+        const { kind } = plans.get(sp).run;
+        plans.delete(sp);
+        plan(sp, kind);
+    }
+
     let chip = null;        // the "Planning…" chip, its words changed as the search goes
     function drawMiddle() {
         ui.clear(middle);
@@ -222,9 +234,11 @@ export function createPage(env) {
             chip = c.chip;
             middle.appendChild(c.card);
         } else if (plan) {
-            const buttons = [ui.button('Discard', { onClick: () => { plans.delete(sp); draw(); } }),
-                ui.button('Move now', { kind: '', disabled: !actions.move || !plan.moves.length, onClick: actions.move ? () => actions.move(plan) : null })];
-            middle.appendChild(drawCard(ui, plan, cardOptions({ fill: true, buttons })));
+            const stale = changedSince(plan);
+            const buttons = [ui.button('Discard', { onClick: () => { plans.delete(sp); draw(); } })];
+            if (stale) buttons.push(ui.button('Plan again', { kind: '', disabled: !!job, onClick: () => planAgain(sp) }));
+            else if (!plan.after) buttons.push(ui.button('Move now', { kind: '', disabled: !actions.move || !plan.todo.length, onClick: actions.move ? () => actions.move(plan) : null }));
+            middle.appendChild(drawCard(ui, plan.run, cardOptions({ fill: true, buttons, plan: { stale, after: plan.after, estimates: plan.estimates } })));
             if (list.length) middle.appendChild(drawLast(ui, list[0], { seasons: seasons(), now: env.now() }));
             return;
         } else if (whys.has(sp)) {
@@ -339,7 +353,7 @@ export function createPage(env) {
             r = { why: 'The plan failed' };
         }
         if (r.run) {
-            plans.set(sp, r.run);
+            plans.set(sp, r);
             env.report('info', `${sp}: planned ${r.run.moves.length} moves in ${((env.now() - r.run.start) / 1000).toFixed(1)} s`);
         } else if (r.why !== 'stopped') {
             whys.set(sp, WHY_WORDS[r.why] || capital(r.why));

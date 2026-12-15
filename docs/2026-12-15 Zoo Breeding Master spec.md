@@ -1,6 +1,6 @@
 # Zoo Breeding Master: spec (2026-12-15)
 
-Status: draft 4: the main page's agreed look (3.4, 5.2 to 5.4, 6.3, 6.5). Every question is answered (section 15). Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and the mock-ups (section 16).
+Status: draft 5: a plan that goes out of date (4.8), no quarantine step (7.6), the moves in ZBM itself (11.1). Draft 4 was the main page's agreed look (3.4, 5.2 to 5.4, 6.3, 6.5). Every question is answered (section 15). Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and the mock-ups (section 16).
 
 ## 1. Bottom line
 
@@ -45,7 +45,7 @@ Status: draft 4: the main page's agreed look (3.4, 5.2 to 5.4, 6.3, 6.5). Every 
 
 | Group | Species | Status line |
 |---|---|---|
-| Auto running | The species whose run is moving animals now (at most one, 4.5) | "moving 22 of 43" |
+| Moving animals | The species whose run is moving animals now, Auto or Manual (4.5) | "moving 22 of 43" |
 | On Auto | Species with Auto on | "next Summer", or what it waits for, "mourning" (6.3) |
 | Manual | Species in the zoo with Auto off | "last Autumn", or "no runs yet" |
 
@@ -92,6 +92,14 @@ Status: draft 4: the main page's agreed look (3.4, 5.2 to 5.4, 6.3, 6.5). Every 
 
 4.7. **Manual run:** Run programme shows "Planning…" while the search runs (up to about 6 s, the Standard search), then the plan as a run card marked "Planned, nothing moved yet", how many moves, with Move now and Discard. Discard keeps nothing. Move now runs the moves as any run.
 
+4.8. **A plan goes out of date** when something it uses changes: an animal it moves has moved, gone, or become pregnant; a habitat it moves animals into has gained or lost adults, or another species has come into it; or the species' settings have changed. Its card then says what changed, and Plan again takes the place of Move now. Other changes in the zoo leave it as it is. Each species keeps its own plan, so several can wait.
+
+4.9. **Move now while another run is moving animals:** the plan waits its turn, and its card says for which species. When its turn comes it is checked once more (4.8).
+
+4.10. **Estimates:** a plan made without one of the game's facts (the species' rules, its conception table, a habitat's room) says on its card which, as PZ2QoL's panel did.
+
+4.11. **A move the game refuses** is marked on its row with the game's reason, and the run goes on. A run whose every move was refused ends as refused.
+
 ## 5. The run card
 
 5.1. One component in both views. In All species it also shows the species' picture and name.
@@ -126,6 +134,7 @@ Held animals follow the moves, "stays" in To.
 - Thin out moves: Thin out's reason (`kincull.js`), as PZ2QoL words it ("Thin out: over the habitat's room").
 - Programme moves: PZ2QoL's reason where it names one (pack leaders, "no place in a breeding group", "over the group make-up", young back to a mother's habitat).
 - Where PZ2QoL's reason is only "breeding programme" or "from the trade centre into a breeding group", ZBM names the best mate in the animal's new group and how many more there are, "With Hondo +2", found with the planner's functions on the planned layout. The best is the pair with the highest chance of a 100% young, then the best young possible, then the average young. All the mates are in the tooltip. This adds an explanation; it doesn't change the plan. Where the animal makes no pair, the planner's words stay ("Breeding programme").
+- A move with no pair yet because the animal is too young to breed says so: "Too young until 4 years". The plan counts it as a breeder half a year early (7.7).
 - Held animals: the planner's `why` ("it left there lately", "the trade centre is full", "the last breeder of its sex stays").
 
 ## 6. The timeline (All species)
@@ -210,7 +219,7 @@ Everything else is per species, per zoo.
 | Room when the game gives none | 4 | No clear reason; rarely reached |
 | Try every layout up to | 20,000 | Same plans at every choice in 120 test zoos |
 | CPU use | Normal | Speed only |
-| Quarantine sick animals first | On | The Market refuses sick and injured animals |
+| Quarantine sick animals first | (gone) | Sick animals are rare in a well-run zoo. One is sent like any other, as the game's own Send to Trade Centre does; the Market won't list it until it is treated |
 | Market picks | (gone) | Marks Market listings, changes no plan; it may come back in Gene Lens Master |
 | `allowPlansOnline` | (gone) | Nothing reads it |
 
@@ -222,7 +231,7 @@ Everything else is per species, per zoo.
 
 8.2. **Bring to the trade centre:** for one species ("Bring N stored adults to the trade centre") or all ("Bring all stored animals to the trade centre"). As PZ2QoL's: ZBM opens Animal Storage in the hub, ticks the animals, presses the game's own Send to Zoo, and back in the zoo sends each arrival to the trade centre, one at a time. The park has no call to take an animal out of storage.
 
-8.3. **Listed animals:** just before each move, ZBM asks the game whether the animal is listed on the Market; if it is, the move is skipped and its row says "listed on the Market". Trade Center Master needs no change, and the two mods never talk to each other. PZ2QoL never checked this. Whether the game answers for an animal in the trade centre (PZ2QoL read the listing only for stored animals, `bForSale`) is checked in the first session.
+8.3. **Listed animals:** just before each move, ZBM asks the game whether the animal is listed on the Market; if it is, the move is skipped and its row says "Listed on the Market". The call is the one the zoo's own animal list uses (`GetRelocatePreventers`, its `bListed`). Trade Center Master needs no change, and the two mods never talk to each other. PZ2QoL never checked this. Whether a listed animal can be in the zoo at all, and what the call says of it, is checked in the first session that moves animals.
 
 8.4. **Plan with stored animals** (global, off by default): on, a run may also pick stored adults. The zoo reads them with genes and parents (`GetAdultsOfSpeciesInStorageSplitByGender`, `GetMarketAnimalCompareMatesData`, `GetParents`), in an online Franchise only, at most 150 a species. A plan that picks one fetches it as in 8.2, which switches the player to Animal Trading & Storage and back during the run. Off, stored animals are counted in the panel but never planned with.
 
@@ -247,7 +256,7 @@ Everything else is per species, per zoo.
 | `kincore.js` | The kinship core: predicted offspring, relatedness, fertility, own grades |
 | `kinboardcore.js` | The logic Auto uses: the trade centre, habitats set aside, hands off, plan simulation |
 | `kinprogtune.js` | The option values (section 7) |
-| `kin.lua` | The park side: the move engine (`Kin.Move`, quarantine first), species info (group and mating rules), the Auto gate, the park-world guard |
+| `kin.lua` | The park side: the move engine (`Kin.Move`, without its quarantine step, 7.6), species info (group and mating rules), the Auto gate, the park-world guard |
 | `kinmoves.js` | Running a plan's moves, Stop, destinations |
 | `storagefetch.lua`, `storagesend.lua`, `tradejump.lua` | Bring to the trade centre (8.2) |
 
@@ -266,7 +275,7 @@ Everything else is per species, per zoo.
 | E5 park animal fetching | The herd: animals, genes, parents, places | Designed, not built |
 | E6 per-zoo store areas | Not needed: ZBM splits its own slot by zoo (12.1) | Not built |
 | E8 component hooks | The left-toolbar button; Animal Storage for Bring to the trade centre | Built for hub rows; the zoo toolbar is new |
-| E9 park moves | Every move, quarantine first, one at a time, each confirmed | Designed, not built |
+| E9 park moves | Not needed: ZBM moves the animals itself, one at a time, each confirmed by the game, on BEAST's park tick. It is the only mod that does; the code can go to BEAST if another needs it | Not built |
 | E10 the UI mode, or ZBM's own hook | Auto's gate (no runs while the player is moving animals, a menu is open or the park isn't live) | Designed, not built |
 | The park tick | Auto's schedule and the move engine | Built (phase 2) |
 
@@ -310,6 +319,9 @@ Everything else is per species, per zoo.
 | d | Pause between moves | BEAST's global pause (11.2) |
 | e | Market picks | Dropped; it may come back in Gene Lens Master (7.6) |
 | f | Listed animals | ZBM asks the game just before each move; Trade Center Master unchanged (8.3) |
+| g | A plan whose zoo has changed | It goes out of date, says why, and offers Plan again (4.8); one plan a species, several at once |
+| h | Sick animals | No rule: sent like any other (7.6) |
+| i | Where the moves' code lives | In ZBM (11.1) |
 
 15.2. Nothing is open.
 

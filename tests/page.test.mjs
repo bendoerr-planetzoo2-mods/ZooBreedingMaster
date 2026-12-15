@@ -110,7 +110,7 @@ test('earlier runs as rows: one with a card opens, a quiet one and a bare one do
 
 test('the species in their groups, A to Z, the search over their names', () => {
     const rows = [['B', 'manual'], ['C', 'auto'], ['A', 'auto'], ['D', 'running']].map(([name, group]) => ({ species: name, name, group }));
-    assert.deepEqual(groupsOf(rows).map(g => [g.title, g.rows.map(r => r.name).join('')]), [['Auto running', 'D'], ['On Auto', 'AC'], ['Manual', 'B']]);
+    assert.deepEqual(groupsOf(rows).map(g => [g.title, g.rows.map(r => r.name).join('')]), [['Moving animals', 'D'], ['On Auto', 'AC'], ['Manual', 'B']]);
     assert.deepEqual(groupsOf(rows, ' b ').map(g => g.title), ['Manual']);
     assert.deepEqual(groupsOf(rows, 'zz'), []);
 });

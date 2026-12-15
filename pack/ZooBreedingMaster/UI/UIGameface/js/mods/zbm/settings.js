@@ -99,6 +99,12 @@ export function createSettings(data, token) {
                 setSpeciesSettings(data.auto, sp, normalizeSpecies(Object.assign({}, speciesSettings(data.auto, sp), { [key]: value })), nowMonths);
             }
         },
+        // what of them a plan depends on, as one text (plancheck.js): not Auto, nor how often it runs
+        planPrint(sp, model) {
+            const s = api.of(sp);
+            const aside = Array.from(api.habitats(model)).filter(([, set]) => set.has(sp)).map(([hab]) => String(hab)).sort();
+            return JSON.stringify([s.step, s.trade, s.thin, s.fill, s.ratio, s.kin, s.tune, aside, api.pins(sp, model).map(a => a.id).sort()]);
+        },
         // the species on Auto
         auto: () => speciesOn(data.auto),
 
