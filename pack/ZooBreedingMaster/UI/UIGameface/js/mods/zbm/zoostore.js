@@ -3,18 +3,18 @@
 // page (Node tests).
 //
 // - data(): this zoo's object, {} when it has none; null until the zoo's key (zbm.zoo.lua) and BEAST's store are both
-//   there. It is the live object: change it, then save(). Its `runs` are the zoo's run history (run.js), read and given
-//   in their plain form; the rest (settings, Auto's records) is kept as it is.
+//   there. It is the live object: change it, then save(). Its `runs` are the zoo's run history (run.js), oldest first, in
+//   their plain form: add each new run at the end. The rest (settings, Auto's records) is kept as it is.
 // - save(): a promise; rejects with BEAST's reason when it refuses (over budget, not loaded), or with the page's when the
 //   data can't be JSON. The last saved data stays as it was, and the object keeps the changes for the next save. A save
 //   writes the whole slot, so save at a run's start and end and on a changed setting, not on every move.
 // - room(): how many of the slot's characters this zoo's history may take: a third of what everything else leaves, and
 //   never under MIN_ROOM. A save makes the history fit: the oldest runs lose detail, then go (run.js compactRuns).
-// - When the slot is full all the same, the zoo saved longest ago gives up its oldest runs, then the next. Only then is
-//   another zoo's text read; otherwise a save carries the others along as they are. Settings and Auto's records are
-//   never dropped.
+// - When the slot is full all the same, the zoo saved longest ago gives up its oldest runs, then the next; after the last,
+//   the damaged copy goes, then this zoo's own oldest runs. Only then is another zoo's text read; otherwise a save
+//   carries the others along as they are. Settings and Auto's records are never dropped.
 // - A text that doesn't read is reported, and the zoo starts empty. Its next save keeps the text as the slot's
-//   damaged = { key, text }: one copy, the newest. It goes when the slot is full and no history is left to drop.
+//   damaged = { key, text }: one copy, the newest.
 import { compactRuns, packRun, unpackRun } from './run.js';
 import { sizeOf, textSize, toText } from './slottext.js';
 
@@ -121,10 +121,16 @@ export function createZooStore(env) {
         return Math.max(MIN_ROOM, Math.floor((FULL - others(s) - rest) / SHARE));
     }
 
+    // this zoo's history cut to fit: the same list, so one the caller holds stays the zoo's
+    function fit(budget) {
+        data.runs.splice(0, data.runs.length, ...compactRuns(data.runs, Math.max(0, budget)).runs);
+    }
+
     // this zoo's data into the slot, and the slot within its budget
     function put(s) {
-        if (Array.isArray(data.runs)) data.runs = compactRuns(data.runs, roomIn(s)).runs;
-        const text = zooText(data);
+        const runs = Array.isArray(data.runs);
+        if (runs) fit(roomIn(s));
+        let text = zooText(data);
         if (damaged) s.damaged = damaged;
         let over = storedSize(key, text) + others(s) - FULL;
         if (over > 0) {
@@ -133,8 +139,13 @@ export function createZooStore(env) {
             for (const [, entry] of zoos) if (over > 0) over -= trim(entry, over);
             if (over > 0 && s.damaged) {
                 env.report('warn', `zoo data: no room for the copy of ${s.damaged.key}'s text that didn't read; dropped`);
+                over -= storedSize(s.damaged.key, s.damaged.text);
                 damaged = null;
                 delete s.damaged;
+            }
+            if (over > 0 && runs) {
+                fit(sizeOf(data.runs.map(packRun)) - over);
+                text = zooText(data);
             }
         }
         s.zoos[key] = { saved: env.now(), text };

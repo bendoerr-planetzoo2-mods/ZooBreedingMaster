@@ -300,11 +300,11 @@ const fakeRun = (at, n, kind = 'auto') => ({
 const stored = list => list.reduce((s, r) => s + runSize(r) + 1, 1);
 
 test('compaction: the oldest run loses its move table first, only as far as needed; the input is not changed', () => {
-    const runs = [fakeRun(30, 20), fakeRun(10, 20), fakeRun(20, 20), { v: 1, species: 'Lion', kind: 'auto', at: 5, start: 1, end: 2, ended: 'nothing', why: 'x' }];
+    const runs = [{ v: 1, species: 'Lion', kind: 'auto', at: 5, start: 1, end: 2, ended: 'nothing', why: 'x' }, fakeRun(10, 20), fakeRun(20, 20), fakeRun(30, 20)];
     const whole = stored(runs);
     const same = compactRuns(runs, whole);
     assert.deepEqual([same.summarised, same.bare, same.dropped], [0, 0, 0], 'within budget');
-    assert.deepEqual(same.runs.map(r => r.at), [5, 10, 20, 30], 'oldest first');
+    assert.deepEqual(same.runs, runs);
     const one = compactRuns(runs, whole - 10);
     assert.deepEqual([one.summarised, one.bare, one.dropped], [1, 0, 0]);
     assert.equal(one.runs[1].moves, undefined);
@@ -342,6 +342,14 @@ test('compaction when years of runs don\'t fit: the newest whole, then figures, 
     assert.deepEqual(Object.keys(marks[0]).sort(), ['at', 'bare', 'ended', 'kind', 'moved', 'species']);
     assert.ok(marks.every(r => r.moved === (r.ended === 'nothing' ? 0 : 12)), 'a mark knows how many moved');
     assert.ok(marks.every((r, i) => !i || r.at === marks[i - 1].at + 3), 'no gap: the oldest go, not any between');
+});
+
+test('compaction: a run with no park date keeps its place: the newest of them stays whole', () => {
+    const list = Array.from({ length: 100 }, (_, i) => fakeRun(i, 12));
+    list[99].at = null;
+    const c = compactRuns(list, 24000);
+    assert.ok(c.dropped > 0 || c.bare > 0);
+    assert.equal(c.runs[c.runs.length - 1], list[99]);
 });
 
 test('compaction: a run still going is left whole, and stored runs give what plain ones do', () => {

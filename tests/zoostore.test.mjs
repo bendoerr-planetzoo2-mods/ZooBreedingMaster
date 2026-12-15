@@ -197,7 +197,7 @@ const historySize = disk => key => (JSON.parse(disk.slot.zoos[key].text).runs ||
 
 test('the history comes back in its plain form, a mark too, and saving it again changes nothing', async () => {
     const disk = { slot: {} };
-    const first = await visit(disk, A, runs(3).concat({ bare: 1, species: 'Lion', kind: 'now', at: 2, ended: 'done', moved: 7 }));
+    const first = await visit(disk, A, [{ bare: 1, species: 'Lion', kind: 'now', at: 2, ended: 'done', moved: 7 }].concat(runs(3)));
     assert.equal(JSON.parse(disk.slot.zoos[A].text).runs[1].packed, 1, 'stored packed');
     const text = disk.slot.zoos[A].text;
     const p = open(disk, A);
@@ -207,6 +207,18 @@ test('the history comes back in its plain form, a mark too, and saving it again 
     assert.equal(p.zoo.size(), text.length + text.match(/["\\]/g).length);
     await p.zoo.save();
     assert.equal(disk.slot.zoos[A].text, text);
+});
+
+test('a list of runs the caller holds stays the zoo\'s through its saves', async () => {
+    const disk = { slot: {} };
+    const p = open(disk, A);
+    p.zoo.data().runs = runs(300);
+    const held = p.zoo.data().runs;
+    await p.zoo.save();
+    held.push(run(999));
+    await p.zoo.save();
+    const back = open(disk, A).zoo.data().runs;
+    assert.equal(back[back.length - 1].at, run(999).at);
 });
 
 test('one zoo with years of runs: its room, every setting kept, the newest run whole, the oldest gone', async () => {
@@ -269,13 +281,26 @@ test('eight zoos played in turn: none refused, and no zoo starves', async () => 
     assert.ok(Math.min(...sizes) > 10000, sizes.join(', '));
 });
 
+test('the others have no history left: this zoo\'s own oldest runs go, so its settings still save', async () => {
+    const disk = { slot: { zoos: {} } };
+    const settings = 'x'.repeat(30000);
+    for (let i = 0; i < 7; i++) disk.slot.zoos[`f_${i}`] = kept(JSON.stringify({ species: settings, runs: [] }), i);
+    const a = open(disk, A);
+    Object.assign(a.zoo.data(), { species: settings, runs: runs(200) });
+    await a.zoo.save();
+    const back = open(disk, A).zoo.data();
+    assert.equal(back.species, settings);
+    assert.ok(back.runs.length > 50 && back.runs[back.runs.length - 1].moves, `${back.runs.length} runs`);
+});
+
 test('no history left to drop: the copy of the damaged text goes, with a line in the log; a slot full of settings is refused', async () => {
     const disk = { slot: { zoos: {}, damaged: { key: B, text: 'z'.repeat(100000) } } };
     for (let i = 0; i < 5; i++) disk.slot.zoos[`f_${i}`] = kept(JSON.stringify({ species: 'x'.repeat(30000), runs: [] }), i);
     const a = open(disk, A);
-    a.zoo.data().species = 'x'.repeat(30000);
+    Object.assign(a.zoo.data(), { species: 'x'.repeat(30000), runs: runs(8) });
     await a.zoo.save();
     assert.equal(disk.slot.damaged, undefined);
+    assert.ok(a.zoo.data().runs.length === 8 && a.zoo.data().runs[0].moves, 'the copy\'s room was enough: no run is cut');
     assert.match(a.reports.join(), new RegExp(`warn zoo data: no room for the copy of ${B}'s text`));
     a.zoo.data().species = 'x'.repeat(130000);
     await assert.rejects(a.zoo.save(), /over budget/);

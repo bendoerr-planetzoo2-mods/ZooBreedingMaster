@@ -307,12 +307,6 @@ export function runSummary(rec) {
     };
 }
 
-const order = r => [r.at == null ? -Infinity : r.at, r.start || 0];
-const older = (x, y) => {
-    const a = order(x), b = order(y);
-    return a[0] !== b[0] ? a[0] - b[0] : a[1] - b[1];
-};
-
 // A run as its mark on the timeline: its species, kind, date, ending and how
 // many animals moved.
 function bareRun(rec) {
@@ -327,15 +321,16 @@ const WHOLE_SHARE = 0.6;
 const FIGURES_SHARE = 0.72;
 
 // The run history within budget characters (spec 12.2), given and returned
-// in its plain form; the size is the stored one. Over budget, the oldest
+// in its plain form, oldest first (the order the runs were added in: a run
+// may have no park date); the size is the stored one. Over budget, the oldest
 // runs lose their move tables (runSummary), then everything but their mark
 // (bareRun), and then go, oldest first, each only as far as needed. The
 // newest keep their detail: a run isn't cut while it and the newer ones fit
 // in the share above. A run still going (no ending) is left whole. ->
-// { runs (oldest first), size, summarised, bare, dropped, over (a run still
+// { runs, size, summarised, bare, dropped, over (a run still
 // going is more than the budget) }
 export function compactRuns(runs, budget) {
-    let list = (runs || []).slice().sort(older);
+    let list = (runs || []).slice();
     let sizes = list.map(r => runSize(r) + 1);
     let size = sizes.reduce((a, b) => a + b, 1);
     function cut(share, smaller) {
