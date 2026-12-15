@@ -59,6 +59,7 @@ test('the timeline: the past year and the year ahead by season, each mark in its
 test('a run\'s state in words, whatever is left of it', () => {
     const say = (r, now = 1000 + 4 * 60000) => stateOf(r, now).text;
     assert.equal(say(runAt('Lion', 1)), '1 moved · took 1 min');
+    assert.equal(say(runAt('Lion', 1, { moves: [move('a', 'moved'), move('b', 'failed'), move('c', 'skipped')] })), '1 of 3 moved · took 1 min');
     assert.equal(say(runAt('Lion', 1, { ended: null, end: null, moves: [move('a', 'planned'), move('b', 'planned')] })), 'Planned, nothing moved yet · 2 moves');
     assert.equal(say(runAt('Lion', 1, { ended: null, end: null, moves: [] })), 'Planned, nothing to move');
     assert.equal(say(runAt('Lion', 1, { ended: null, end: null, moves: [move('a', 'moved'), move('b', 'planned')] })), '1 of 2 · 4 min so far');

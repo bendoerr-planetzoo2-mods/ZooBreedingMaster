@@ -32,7 +32,7 @@ export function stateOf(run, now, { plan = null, waits = null } = {}) {
     }
     if (run.ended === 'nothing') return { tone: '', text: 'nothing to move' };
     if (run.ended === 'stopped' || run.ended === 'refused') return { tone: '', text: of == null ? `${run.ended}, ${moved} moved` : `${run.ended}, ${moved} of ${of} moved` };
-    return { tone: '', text: `${moved} moved${length ? ` · ${length}` : ''}` };
+    return { tone: '', text: `${moved}${of != null && of !== moved ? ` of ${of}` : ''} moved${length ? ` · ${length}` : ''}` };
 }
 
 // a species' runs, newest first
