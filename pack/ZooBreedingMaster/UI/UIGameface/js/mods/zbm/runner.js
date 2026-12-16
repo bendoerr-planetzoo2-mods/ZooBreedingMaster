@@ -95,15 +95,16 @@ export function createRunner(env) {
         if (hand !== entry) return;         // the zoo closed meanwhile
         hand = null;
         // asked again after no answer: the first ask did it
-        if (entry.tries && !r.moved && (r.why === 'It is already there' || (todo.to === TRADE && r.why === 'No longer in the zoo'))) r = { moved: true };
+        if (entry.tries && !r.moved && (['It is already there', 'Already being moved'].includes(r.why) || (todo.to === TRADE && r.why === 'No longer in the zoo'))) r = { moved: true };
         const { run } = entry;
         const name = (run.moves.find(m => m.id === todo.id) || {}).name || todo.id;
         entry.paused = !!(r.again && r.paused);
         if (r.again && !entry.stop) {
-            // paused counts as one try at most: the ask may have done it all the same
-            entry.tries = r.paused ? Math.max(1, entry.tries) : entry.tries + 1;
+            // while the zoo is paused nothing was begun: no try. Else the game may have made it all the same, so a move that
+            // waited is asked again too, not looked at anew: its animal may have left already
+            if (!r.paused) entry.tries += 1;
             if (entry.tries < TRIES) {
-                (todo.wait ? entry.waits : entry.main).unshift(todo);
+                (todo.wait && r.paused ? entry.waits : entry.main).unshift(todo);
                 env.changed();
                 later(AGAIN_MS);
                 return;

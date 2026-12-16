@@ -13,7 +13,8 @@
 --  While the zoo is paused (its own clock stands still) the answer is
 --  "paused" and nothing is begun: the game takes a send to the trade
 --  centre then and makes it once time runs again (S38b), so it can't be
---  confirmed. The page asks again until the zoo runs.
+--  confirmed. The page asks again until the zoo runs. Paused after the
+--  game took the move, before it is confirmed: made, for the same reason.
 --
 --  Work: on BEAST's park tick, under its park guard. The first tick after
 --  the ask checks the animal and asks the game; the next ones look at that
@@ -227,7 +228,7 @@ Moves.Tick = function()
 	if nClock == nil or nClock ~= tJob.nClock then
 		tJob.nClock, tJob.nStill, tJob.bRuns = nClock, now(), true
 	elseif now() - tJob.nStill >= STILL_S then
-		answer(tJob, false, "paused")
+		answer(tJob, tJob.nSent ~= nil, tJob.nSent == nil and "paused" or nil)
 		return
 	end
 	if not tJob.bRuns then

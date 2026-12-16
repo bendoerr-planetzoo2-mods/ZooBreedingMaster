@@ -79,6 +79,7 @@ Read this first. Updated: 2026-12-16.
 | A press on a button goes on to what the button is in: Stop folded its card, whose head folds it. `tests/helpers/dom.mjs` does the same | proven (S38) |
 | The game says it is "still measuring" every free habitat for a species that doesn't live there (`GetHabitatSpeciesOverallNavAreaData`) | proven (S38) |
 | BEAST's park tick comes while the zoo is paused, by its button or by the Esc menu, and the page's timers go on. A send to the trade centre is taken then and made once time runs again | proven (S38b) |
+| A zoo left mid-run, by a quit or by Exit to Main Menu, is saved as it was when the run began: what the page writes as it closes doesn't reach the save. The next start settles the run (`runner.js` `settleRuns`) | proven (S38b) |
 | Opening Trading & Storage keeps the zoo: its page and timers go on, its ticks stop, and animals sent to the trade centre since the zoo loaded stay in it, listed ones too | proven (S38) |
 | New data can redraw a button between its press and its release, and the click is lost. What the page draws by itself goes through `whenFree` (`page.js`) | proven (S37) |
 | While a text box has the caret, Esc doesn't reach BEAST; the box's own `keydown` takes the caret out | proven (S37); the second part offline (`InputFieldBase.js`) |

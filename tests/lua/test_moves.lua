@@ -201,14 +201,21 @@ reset()
 bPaused = true
 bOk, sWhy, sLog = move("trade")
 check(bOk == false and sWhy == "paused" and sLog == "", "the zoo is paused: told so, and the game isn't asked")
--- paused just after the ask: the game has taken it and makes it once the zoo runs again (S38b)
+-- paused after the game took it, before it is confirmed: it makes it once the zoo runs again (S38b)
 reset()
 bPaused, G.works = false, false
 bOk, sWhy, sLog = move("trade", nil, function(i) if i == 3 then bPaused = true end end)
-check(bOk == false and sWhy == "paused" and sLog == "trade 7", "paused before it is confirmed: told so, not that it failed")
-bPaused, A.where = false, TRADE
-bOk, sWhy = move("trade")
-check(bOk == false and sWhy == "It is already there", "asked again once the zoo runs: it was made (runner.js reads it so)")
+check(bOk == true and sWhy == "" and sLog == "trade 7", "paused before it is confirmed: made")
+reset()
+bPaused, G.works = false, false
+bOk, sWhy, sLog = move("102", nil, function(i) if i == 3 then bPaused = true end end)
+check(bOk == true and sLog == "move 7 102 5", "the same for a habitat")
+-- refused, then paused: refused
+reset()
+bPaused, G.accept = false, false
+bOk, sWhy = move("102", nil, function(i) if i == 3 then bPaused = true end end)
+check(bOk == false and sWhy == "The game refused the move", "refused, then paused: refused")
+bPaused = false
 -- a frame or two with no time in them is no pause
 reset()
 bOk = move("102", nil, function(i) bPaused = i % 4 == 0 end)

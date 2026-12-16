@@ -118,7 +118,7 @@ Status: draft 6: how Auto runs (4.12), its fixed rules (7.7), what the timeline'
 | The zoo is paused | The run waits, and its card says so (4.13) |
 | The page is closed | Auto goes on |
 
-4.13. **A paused zoo:** no run moves an animal while the zoo is paused, Auto's or Manual. It waits however long that is, its card says "the zoo is paused", and it goes on by itself. The game would take a send to the trade center then, but makes it only once time runs again.
+4.13. **A paused zoo:** no run moves an animal while the zoo is paused, Auto's or Manual. It waits however long that is, its card says "the zoo is paused", and it goes on by itself. The game would take a send to the trade center then, but makes it only once time runs again. A move the game took just before the pause counts as made.
 
 ## 5. The run card
 

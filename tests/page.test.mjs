@@ -152,9 +152,10 @@ test('every text is drawn in the game\'s spelling, tooltips too, and cut after i
     assert.equal(u.el('', full).text(), 'No place in a breeding program: the trade center is full, as is the Centre for Programmes');
     assert.equal(u.text('', 'Trade centre', 40).text(), 'Trade center');
     assert.match(u.text('', full, 20).text(), /^No place in a breeding program: .*…$/);
-    u.addTip(node('div'), 'In the Trade Centre').fire('mouseenter');
-    assert.equal(doc.body.one('ZBM_tip').text(), 'In the Trade Center');
-    assert.equal(gameSpelling('trade centre, Breeding Programme'), 'trade center, Breeding Program');
+    u.addTip(node('div'), 'In the trade centre').fire('mouseenter');
+    assert.equal(doc.body.one('ZBM_tip').text(), 'In the trade center');
+    assert.equal(gameSpelling('Trade centre, Breeding programme'), 'Trade center, Breeding program');
+    assert.equal(gameSpelling('Trade Centre Overflow, Programme 2'), 'Trade Centre Overflow, Programme 2', 'names the player typed');
 });
 
 test('the search: Enter and Esc take the caret out and keep the text, as the game\'s search fields', () => {

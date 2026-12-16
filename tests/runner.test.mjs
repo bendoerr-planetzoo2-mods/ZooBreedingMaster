@@ -284,7 +284,7 @@ test('Move now pressed twice runs the plan once; a run that only waits doesn\'t 
 
 test('asked again after no answer, the first ask had done it: made', async () => {
     const silent = { moved: false, why: 'No answer from the game', again: true };
-    for (const [to, why, state] of [['2', 'It is already there', 'moved'], ['trade', 'No longer in the zoo', 'moved'], ['2', 'No longer in the zoo', 'failed: No longer in the zoo']]) {
+    for (const [to, why, state] of [['2', 'It is already there', 'moved'], ['2', 'Already being moved', 'moved'], ['trade', 'No longer in the zoo', 'moved'], ['2', 'No longer in the zoo', 'failed: No longer in the zoo']]) {
         const z = zoo([animal('a', '1')]);
         const answers = [silent, { moved: false, why }];
         z.auto(() => answers.shift());
@@ -294,18 +294,31 @@ test('asked again after no answer, the first ask had done it: made', async () =>
         await z.tick(AGAIN_MS);
         assert.deepEqual(states(plan.run), [state]);
     }
-    const first = zoo([animal('a', '1')]);
-    first.auto(() => ({ moved: false, why: 'It is already there' }));
-    const plan = planOf([['a', '2']]);
-    first.runner.start(plan);
-    await settle();
-    assert.deepEqual(states(plan.run), ['failed: It is already there'], 'not on a first ask');
+    for (const why of ['It is already there', 'Already being moved']) {
+        const first = zoo([animal('a', '1')]);
+        first.auto(() => ({ moved: false, why }));
+        const plan = planOf([['a', '2']]);
+        first.runner.start(plan);
+        await settle();
+        assert.deepEqual(states(plan.run), [`failed: ${why}`], 'not on a first ask');
+    }
+    // a move that waited, taken by the game though it gave no answer: its animal gone from where it was isn't "moved meanwhile"
+    const w = zoo([animal('a', '1')]);
+    const answers = [silent, { moved: true, why: '' }];
+    w.auto(() => answers.shift());
+    const plan = planOf([['a', '2', { after: [], names: [], at: '1' }]]);
+    w.runner.start(plan);
+    await w.herd();
+    assert.deepEqual([w.asked, plan.run.moves[0].state], [['a>2'], 'planned']);
+    await w.herd(h => { h.a.moving = true; h.a.hab = '2'; });
+    await w.tick(AGAIN_MS);
+    assert.deepEqual([w.asked, states(plan.run), plan.run.ended, w.moved], [['a>2', 'a>2'], ['moved'], 'done', ['a 2 2']]);
 });
 
-test('the zoo is paused: the run waits however long that is, says so, and a move the game took meanwhile counts', async () => {
+test('the zoo is paused: the run waits however long that is, and says so', async () => {
     const z = zoo([animal('a', '1'), animal('b', '1')]);
     let paused = true;
-    z.auto(todo => (paused ? { moved: false, why: 'paused', again: true, paused: true } : todo.id === 'a' ? { moved: false, why: 'It is already there' } : { moved: true, why: '' }));
+    z.auto(todo => (paused ? { moved: false, why: 'paused', again: true, paused: true } : { moved: true, why: '' }));
     const plan = planOf([['a', 'trade'], ['b', '2']]);
     z.runner.start(plan);
     await settle();
@@ -318,6 +331,21 @@ test('the zoo is paused: the run waits however long that is, says so, and a move
     assert.deepEqual([states(plan.run), z.runner.paused(plan.run)], [['moved', 'planned'], false]);
     await z.tick();
     assert.deepEqual([states(plan.run), plan.run.ended], [['moved', 'moved'], 'done']);
+    // nothing was begun then: no try, so "already there" isn't this run's doing; and a move that waited is looked at anew
+    const n = zoo([animal('a', '1')]);
+    const answers = [{ moved: false, why: 'paused', again: true, paused: true }, { moved: false, why: 'It is already there' }];
+    n.auto(() => answers.shift());
+    const there = planOf([['a', '2']]);
+    n.runner.start(there);
+    await settle();
+    await n.tick(AGAIN_MS);
+    assert.deepEqual(states(there.run), ['failed: It is already there']);
+    const w = zoo([animal('a', '1')]);
+    w.auto(() => ({ moved: false, why: 'paused', again: true, paused: true }));
+    const waits = planOf([['a', '2', { after: [], names: [], at: '1' }]]);
+    w.runner.start(waits);
+    await w.herd();
+    assert.deepEqual([w.asked, w.runner.busy()], [['a>2'], false]);
     // Stop works while it waits
     const s = zoo([animal('a', '1')]);
     s.auto(() => ({ moved: false, why: 'paused', again: true, paused: true }));
