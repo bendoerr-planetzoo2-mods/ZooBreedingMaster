@@ -125,7 +125,7 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 
 | # | Step | Files | Verify |
 |---|---|---|---|
-| Z7 | Thin out now (spec 9): a run of its own, Auto's choices | `js/mods/zbm/thin.js` | Node: a Thin out run's record and reasons |
+| Z7 | Thin out now (spec 9): a run of its own, Auto's choices | `planner.js` (kind `thin`), `auto.js`, `page.js`, `plancheck.js` | Node: the animals Auto's own run thins out, on every seeded zoo tried; on Auto at once with its next date kept, on Manual looked over; nobody to send away; out of date; pictures |
 | Z8 | Bring to the trade centre (spec 8.2; the panel's storage count today includes the animals already in the trade centre, S38): one species, or all; the hub's Send to Zoo, then the trade centre, one arrival at a time. PZ2QoL's `storagefetch`, `storagesend` and `tradejump` carried over onto BEAST's hub hooks | `Main/zbm.fetch.lua`, `js/mods/zbm/fetch.js` | Lua tests on a fake game; the guards of spec 10.3 |
 | Z9 | Plan with stored animals (spec 8.4): the global switch, off; stored adults read in an online Franchise, at most 150 a species; a picked stored adult fetched as Z8 during the run | `js/mods/zbm/stored.js` | Node: off plans without them; on, a stored pick fetched before its move |
 | S39 | Bring to the trade centre for one species and all; Thin out now; Plan with stored animals on, a run that picks a stored adult; quits on every path; A-B timing. Release 1 whole | | The report. Retirement follows |
@@ -193,6 +193,8 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 | 9.23 | Z6 | The moves a run had made when a quit cut it off get their year's hold as the zoo opens again (`runner.js` `settleRuns`) | Holds are noted as a move is made, but saved only at a run's start and end, so a quit lost them and Auto moved the same animals again (found in review) |
 | 9.24 | Z6 | What is kept is held against the zoo's date once it has loaded (`settings.js` `loadedAt`) | It is the player's, not the save's: after loading a save a year older, a species wasn't due for 15 months (found in review) |
 | 9.25 | Z6 | Hands off isn't dropped when the animal is out of the zoo as a run ends, as PZ2QoL does | The player set it, and Auto never asks before it moves an animal |
+| 9.26 | Z7 | No `thin.js`: Thin out alone is a plan of `planner.js` without the search | It is Auto's own two halves (`prepareAutoRun`, `finishAutoRun`) with nothing between them. On 1,700 cases (seeded zoos, some with very strong genes, and a saved herd) it sends away the same animals as the thin-out in Auto's run. The pairs a 100% young depends on come from the search, so they are worked out for it (`perfectStateOf`, found in review) |
+| 9.27 | Z7 | A leader too old to breed stays (`leaderBlockers`), though Auto's run sends it away before the programme | That is the programme's step: it finds the group its next leader |
 
 ## 10. Changes for BEAST's docs
 
@@ -200,7 +202,7 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 
 ## 11. Sources
 
-- Spec: `docs/2026-12-15 Zoo Breeding Master spec.md` (draft 6).
+- Spec: `docs/2026-12-15 Zoo Breeding Master spec.md` (draft 7).
 - BEAST: `docs/2026-12-05 Phase 4 plan.md` (5c, 5d E1, E5, E6, E8, E9, E10; 6.2, 6.3); `packs/BEAST/Main/beast.modpages.lua`, `beast.store.lua`, `beast.tick.lua`.
 - Trade Center Master: `docs/2026-12-08 Trade Center Master release 1 plan.md` (its layout and decisions 3.1, 3.2, 3.10).
 - PZ2QoL fork, `main` `d9e56bf`.

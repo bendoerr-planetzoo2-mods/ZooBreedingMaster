@@ -22,10 +22,12 @@ function groupOf(model, species, hab, sent) {
     return { adults, young, others };
 }
 
-// moves: [{ id, to }]; settings: the species' settings as one text (settings.js planPrint)
-export function usesOf(model, species, moves, settings = '', sent = []) {
+// moves: [{ id, to }]; settings: the species' settings as one text (settings.js planPrint). left: the habitats they leave
+// count too, as Thin out goes by how many live there (spec 4.8)
+export function usesOf(model, species, moves, settings = '', sent = [], left = false) {
     const habitats = new Map();
-    for (const m of moves) {
+    const from = left ? moves.map(m => ({ to: homeOf(model.animals.get(String(m.id))) })) : [];
+    for (const m of moves.concat(from)) {
         const hab = String(m.to);
         if (hab !== TRADE && !habitats.has(hab)) habitats.set(hab, groupOf(model, species, hab, sent));
     }
@@ -59,11 +61,11 @@ export function staleWhy(uses, model, settings, names, sent = []) {
 
 // What the game didn't say when the plan was made, so the planner used its estimates (PZ2QoL's programmeWarnings,
 // kinboard.js), as at most two lines. info: the species' facts (null: none), habitats: the ids the programme planned with,
-// place(id) -> its name
-export function estimatesOf(info, habitats, place) {
+// place(id) -> its name; breeds: the breeding chances count too (not for Thin out alone)
+export function estimatesOf(info, habitats, place, breeds = true) {
     if (!info) return ['Uses estimates: the game gave no rules for this species'];
     const missing = [], out = [];
-    if (!Array.isArray(info.conception) || !info.conception.length) missing.push('breeding chances');
+    if (breeds && (!Array.isArray(info.conception) || !info.conception.length)) missing.push('breeding chances');
     const room = info.habitats || {};
     const measuring = habitats.filter(h => room[h] && room[h].calculating);
     const unknown = habitats.filter(h => !measuring.includes(h) && !(room[h] && room[h].available));

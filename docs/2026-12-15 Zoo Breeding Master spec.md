@@ -1,6 +1,6 @@
 # Zoo Breeding Master: spec (2026-12-15)
 
-Status: draft 6: how Auto runs (4.12), its fixed rules (7.7), what the timeline's waits are (6.3), a reason in full on hover (5.4). Draft 5 was a plan that goes out of date (4.8), no quarantine step (7.6) and the moves in ZBM itself (11.1). Draft 4 was the main page's agreed look (3.4, 5.2 to 5.4, 6.3, 6.5). Every question is answered (section 15). Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and the mock-ups (section 16).
+Status: draft 7: Thin out now (9.1). Draft 6 was how Auto runs (4.12), its fixed rules (7.7), what the timeline's waits are (6.3), a reason in full on hover (5.4). Draft 5 was a plan that goes out of date (4.8), no quarantine step (7.6) and the moves in ZBM itself (11.1). Draft 4 was the main page's agreed look (3.4, 5.2 to 5.4, 6.3, 6.5). Every question is answered (section 15). Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and the mock-ups (section 16).
 
 ## 1. Bottom line
 
@@ -68,13 +68,14 @@ Status: draft 6: how Auto runs (4.12), its fixed rules (7.7), what the timeline'
 
 ## 4. Runs
 
-4.1. **A run** is one pass of the programme for one species: Thin out first when the species' setting says so, then the programme, then the moves. Three kinds:
+4.1. **A run** is one pass of the programme for one species: Thin out first when the species' setting says so, then the programme, then the moves. Four kinds:
 
 | Kind | Started by | Review before moves |
 |---|---|---|
 | Auto run | Auto mode's schedule (Run every, 7.2) | No |
 | Run now | The player, on a species on Auto: Auto's next run, started early | No |
 | Manual run | The player, on a Manual species: Run programme | Yes: the card shows "Planned, nothing moved yet" with Move now and Discard |
+| Thin out | The player, on any species: Thin out now, Thin out without the programme (9.1) | As the species: none on Auto, the plan first on a Manual one |
 
 4.2. **Auto and Manual don't mix:** a species on Auto has no Run programme, only Run now. Turning Auto on drops a plan waiting for Move now. Turning it off ends its run after the move in hand, and keeps the species' runs and settings.
 
@@ -94,7 +95,7 @@ Status: draft 6: how Auto runs (4.12), its fixed rules (7.7), what the timeline'
 
 4.7. **Manual run:** Run programme shows "Planning…" while the search runs (up to about 6 s, the Standard search), then the plan as a run card marked "Planned, nothing moved yet", how many moves, with Move now and Discard. Discard keeps nothing. Move now runs the moves as any run.
 
-4.8. **A plan goes out of date** when something it uses changes: an animal it moves has moved, gone, or become pregnant; a habitat it moves animals into has gained or lost adults, or another species has come into it; or the species' settings have changed. Its card then says what changed, and Plan again takes the place of Move now. Other changes in the zoo leave it as it is. Each species keeps its own plan, so several can wait.
+4.8. **A plan goes out of date** when something it uses changes: an animal it moves has moved, gone, or become pregnant; a habitat it moves animals into has gained or lost adults, or another species has come into it; for Thin out, the same of a habitat it takes animals from; or the species' settings have changed. Its card then says what changed, and Plan again takes the place of Move now. Other changes in the zoo leave it as it is. Each species keeps its own plan, so several can wait.
 
 4.9. **Move now while another run is moving animals:** the plan waits its turn, and its card says for which species. When its turn comes it is checked once more (4.8).
 
@@ -162,7 +163,7 @@ Held animals follow the moves, "stays" in To.
 | A pack's new leader | "To lead a pack" | That only the leaders breed, who the mate is, and how good their young are |
 | A pack's leader replaced | "A better pair leads" | That this animal led, or would have, and where it goes |
 | Not in a group | "No place in a breeding group", "Over the group make-up" | Why no group gains from it |
-| Thin out's (`kincull.js`) | "Too old to breed", "An extra male", "Related to 3 others", "Weaker genes: 58%" | What the habitat or the herd was over, and what the others have |
+| Thin out's (`kincull.js`) | "Too old to breed", "An extra male", "Related to 3 others", "Weaker genes: 58%", "Over the room for adults" (its genes are no weaker than the herd's, but little room is kept) | What the habitat or the herd was over, and what the others have |
 | Held back | "Breeding season", "Left for the next run", "Carries the best Longevity strand", "The trade center is full" | What it waits for, or why it may not go |
 
 5.4a. **The mates and their figures** are ZBM's addition, found with the planner's functions on the planned layout; they don't change the plan. The best mate is the one of the pair with the highest chance of a 100% young, then the best young possible, then the average young.
@@ -171,7 +172,7 @@ Held animals follow the moves, "stays" in To.
 
 6.1. **Span:** the past park year and the year ahead, seasons across the top; scroll back through every run kept (12.2).
 
-6.2. **Lanes:** one per species on Auto. Manual species and Manual runs are not on it.
+6.2. **Lanes:** one per species on Auto. Manual species and Manual runs are not on it; Thin out now's runs are.
 
 6.3. **Marks:**
 
@@ -270,6 +271,15 @@ Everything else is per species, per zoo.
 ## 9. Thin out
 
 9.1. **Thin out now** on a species' panel runs Thin out alone, with the species' settings, as a run of its own (a card, kind "Thin out").
+
+| Rule | What happens |
+|---|---|
+| The species is on Auto | It starts at once, as Run now does: first in turn, nothing to look over. The species' next run stays on its date |
+| The species is Manual | The plan first, with Move now and Discard, as a Manual run |
+| Which animals | The ones the species' own run would thin out now, whether or not Thin out first is on. The year's hold counts on Auto (7.7); hands off always does |
+| Nobody to send away | The card says why: no habitat has more adults than the room kept for them, or one has and none to spare, with how many there were moved within the year (7.7) |
+| A quit in the middle | The run ends as stopped, and nothing is due: the next run thins out anyway |
+
 
 9.2. Auto's Thin out is PZ2QoL's: 0% fertility genes on, poor genes off, too old off, young off, the species' Room kept for adults.
 

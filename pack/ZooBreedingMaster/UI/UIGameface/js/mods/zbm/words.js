@@ -6,6 +6,9 @@ export const KIND_WORDS = Object.freeze({ auto: 'Auto', now: 'Run now', manual: 
 // "breeding programme" -> "Breeding programme"
 export const capital = s => String(s == null ? '' : s).replace(/^./, c => c.toUpperCase());
 
+// the kinds that stand on an Auto species' lane (spec 6.2): every one but a Manual run
+export const onLane = run => run.kind !== 'manual';
+
 // how many a run moved, and how many it was to move (null: not known any more)
 export function movedOf(run) {
     if (run.moves) return { moved: run.moves.filter(m => m.state === 'moved').length, of: run.moves.length };

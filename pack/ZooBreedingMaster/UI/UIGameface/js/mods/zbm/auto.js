@@ -1,5 +1,5 @@
 // Zoo Breeding Master: Auto (spec 4.1, 4.2, 4.5, 7.7; release 1 plan Z6): each species on Auto has its run on its schedule,
-// and Run now starts it early. It never asks: a plan is made (planner.js) and its moves go to the game at once (runner.js).
+// and Run now starts it early; Thin out now runs Thin out alone, in the same way. It never asks: a plan is made (planner.js) and its moves go to the game at once (runner.js).
 // It runs on while the page is closed, and does nothing at all with no species on Auto. No game imports, so Node tests it.
 //
 // - One species at a time: the ones Run now asked for, then the ones whose date has come. Planned only when no other run
@@ -7,6 +7,7 @@
 // - A plan needs the herd as it is: read within HERD_MS, and after the last run's moves. BEAST is asked for it only while a
 //   species' turn has come.
 // - A species with an animal on the move keeps its turn and lets the next one go first.
+// - Thin out now leaves the schedule as it is.
 // - The next date is set when a run ends, so one cut off (a quit, no answer from the game) is due again: a Run now too, as
 //   the press makes the species due.
 import { endRun } from './run.js';
@@ -21,7 +22,7 @@ export const RETRY_MS = 600000;     // a species whose plan failed, or with no a
 // list), save(), stale(plan) -> why a plan no longer fits the zoo, or null; watch(fn) -> off (fn on each new herd), refresh(),
 // changed(), now(), setTimeout, clearTimeout, report(status, text) }
 export function createAuto(env) {
-    const asked = [];           // the species Run now was pressed for, in that order
+    const asked = new Map();    // species -> 'now' | 'thin': Run now or Thin out now was pressed, in that order
     const rest = new Map();     // species -> not looked at before this (ms)
     let held = new Map();       // species whose turn has come, with an animal on the move -> its name
     const jobs = new Map();     // species -> { off: Auto was turned off meanwhile }: its last plan and run
@@ -36,12 +37,13 @@ export function createAuto(env) {
 
     const on = sp => env.settings().of(sp).on;
     const runs = sp => env.runner.going().some(r => r.species === sp);
-    const forget = sp => { if (asked.includes(sp)) asked.splice(asked.indexOf(sp), 1); };
+    const forget = sp => asked.delete(sp);
+    const wanted = sp => making === sp || (asked.has(sp) && !(rest.get(sp) > env.now()));
 
     // the species whose turn has come, in order
     function due() {
         const months = env.planner.months(), settings = env.settings();
-        const list = asked.slice();
+        const list = Array.from(asked.keys());
         if (months != null && env.now() - began >= SETTLE_MS) {
             const next = sp => settings.of(sp).next || 0;
             list.push(...settings.auto().filter(sp => next(sp) <= months && !list.includes(sp)).sort((a, b) => next(a) - next(b) || (a < b ? -1 : 1)));
@@ -56,10 +58,10 @@ export function createAuto(env) {
     }
 
     // a species' run is over, or there was nothing to move: its next date
-    function done(sp) {
+    function done(sp, kind) {
         const { ledger } = env.settings(), months = env.planner.months();
         forget(sp);
-        if (months == null || !ledger.sp[sp]) return;
+        if (kind === 'thin' || months == null || !ledger.sp[sp]) return;
         ledger.sp[sp].next = Math.round((months + ledger.sp[sp].every) * 10000) / 10000;
         // the player's own marks stay: an animal hands off may be in storage for a while
         const pins = Object.assign({}, ledger.pins);
@@ -81,17 +83,17 @@ export function createAuto(env) {
         }
         if (closed) return;
         if (plan.run && plan.todo.length && !job.off) {
-            start(species, plan, job);
+            start(species, kind, plan, job);
             return;
         }
         making = null;
         if (!job.off) {
             if (plan.run) env.runs().push(endRun(plan.run, 'done', env.now()));
             if (plan.run || plan.why === 'stopped') {
-                done(species);
+                done(species, kind);
                 env.save();
             } else {
-                forget(species);            // still due; Run now can be pressed again
+                // tried again after a while, what was asked for too; until then it can be pressed again
                 rest.set(species, env.now() + RETRY_MS);
             }
             env.report(plan.run || plan.why === 'stopped' ? 'info' : 'warn', `${species}: Auto: ${plan.run ? 'nothing to move' : plan.why}`);
@@ -100,7 +102,7 @@ export function createAuto(env) {
         next();
     }
 
-    function start(species, plan, job) {
+    function start(species, kind, plan, job) {
         env.runner.start({ run: plan.run, todo: plan.todo,
             // the zoo changed while it was planned: planned again a little later. Or Auto was turned off
             check() {
@@ -116,7 +118,7 @@ export function createAuto(env) {
                 making = null;
             },
             ended() {
-                if (!job.off) done(species);
+                if (!job.off) done(species, kind);
                 next();
             },
         });
@@ -156,7 +158,7 @@ export function createAuto(env) {
             else if (a) held.set(sp, a.name);
             else first = first || sp;
         }
-        if (first) make(first, asked.includes(first) ? 'now' : 'auto');
+        if (first) make(first, asked.get(first) || 'auto');
         else if (was || held.size) env.changed();
     }
 
@@ -186,10 +188,12 @@ export function createAuto(env) {
             began = env.now();
             wake();
         },
-        // Run now: first in turn
-        now(species) {
-            if (!asked.includes(species)) asked.push(species);
-            env.settings().ledger.sp[species].next = 0;
+        // Run now, or Thin out now (kind 'thin'): first in turn. Run now makes the species due, Thin out now leaves its date
+        now(species, kind = 'now') {
+            if (!wanted(species)) {
+                asked.set(species, kind);
+                if (kind === 'now') env.settings().ledger.sp[species].next = 0;
+            }
             rest.delete(species);
             wake();
             env.changed();
@@ -211,8 +215,10 @@ export function createAuto(env) {
             if (began === null || !on(species) || !due().includes(species)) return null;
             return held.has(species) ? { held: held.get(species) } : { due: true };
         },
-        // Run now was pressed and its run hasn't begun
-        wanted: species => making === species || asked.includes(species),
+        // Run now or Thin out now was pressed and its run hasn't begun
+        wanted,
+        // what a species waits for, or has planned or moved now, is Thin out alone
+        thins: species => asked.get(species) === 'thin',
         // the species whose turn has come, in order
         due: () => (began === null ? [] : due()),
         // the zoo closes: the runs still going end without a next date, so they are due when it is back

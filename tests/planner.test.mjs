@@ -12,6 +12,8 @@ const { ANSWER_MS, createAsks } = await load('asks.js');
 const { createHerd } = await load('herd.js');
 const { ADVANCED, MORE, UP_FRONT, createSettings } = await load('settings.js');
 const { createPlanner, FACTS_MS, placesFor } = await load('planner.js');
+const { staleWhy } = await load('plancheck.js');
+const { endRun } = await load('run.js');
 const { getPref, readSettings, OPTIMISER_PREF, SEARCH_PREF } = await load('globals.js');
 const { getOptimiser, deepSettings } = await load('kinprogdeep.js');
 const { planAutoRun } = await load('kinautocore.js');
@@ -345,6 +347,117 @@ test('an animal a run moved stays put for a year in Auto\'s plans; a Manual plan
     assert.deepEqual(ids(await planner.plan(sp, 'auto')), ids(before));
     settings.togglePin(model, held);
     for (const kind of ['auto', 'manual']) assert.equal(ids(await planner.plan(sp, kind)).includes(held), false, kind);
+});
+
+test('Thin out alone: the animals Auto\'s own run thins out, whatever the species\' other steps are set to, and nothing is searched', async () => {
+    let moves = 0;
+    for (const seed of ['zbm-3', 2, 4, 6]) {
+        const { z, planner, settings, searched } = setup(seed);
+        for (const sp of z.species) {
+            const own = await planner.plan(sp, 'auto');
+            const searches = searched.length;
+            settings.set(sp, 'thin', false);
+            settings.set(sp, 'trade', false);
+            const { run, todo } = await planner.plan(sp, 'thin');
+            assert.deepEqual(run.moves.map(m => [m.id, m.why]), own.run.moves.filter(m => m.stage === 'thin').map(m => [m.id, m.why]), `${seed} ${sp}`);
+            assert.deepEqual([run.kind, searched.length, todo.every(t => t.to === 'trade'), run.moves.every(m => m.stage === 'thin')], ['thin', searches, true, true]);
+            moves += run.moves.length;
+        }
+    }
+    assert.ok(moves > 10, `${moves} moves`);
+    // a leader too old to breed goes with the whole run, which finds the group another one, not with Thin out
+    const { z, planner, herd } = setup('zbm-3');
+    Object.assign(z.info.Wolf, { leaderMale: true, leaderFemale: true });
+    const leads = async kind => (await planner.plan('Wolf', kind)).run.moves.filter(m => /and it leads its group/.test(m.why)).length;
+    let found = 0;
+    for (const { id } of z.snap.animals.filter(a => a.species === 'Wolf' && a.hab && !a.juv && !a.preg)) {
+        const snap = clone(z.snap);
+        Object.assign(snap.animals.find(a => a.id === id), { age: 12, infertile: true, alpha: true });
+        herd.take(snap);
+        if (!await leads('auto')) continue;
+        found += 1;
+        assert.equal(await leads('thin'), 0);
+    }
+    assert.ok(found > 0);
+});
+
+// a few animals' Vitality and Longevity strands made the best there are, the same ones each time
+function withStrongGenes(snap, share) {
+    let x = 12345;
+    const next = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; };
+    for (const a of snap.animals) if (a.genes) for (const k of ['S', 'L']) a.genes[k] = a.genes[k].replace(/^.{6}|.{6}$/g, h => (next() < share ? 'AAAAAA' : h));
+    return snap;
+}
+test('Thin out alone parts no pair a 100% young depends on, as Auto\'s own run doesn\'t', async () => {
+    for (const [seed, share, fill, id, why] of [[1, 0.15, 'balanced', '33', /^held: brings the 6\/6 Vitality strand/], [37, 0.6, 'core', '26', /^the best pair for a 100% young/]]) {
+        const { z, planner, settings, herd } = setup(seed);
+        herd.take(withStrongGenes(clone(z.snap), share));
+        settings.set('Zebra', 'fill', fill);
+        const own = await planner.plan('Zebra', 'auto'), alone = await planner.plan('Zebra', 'thin');
+        assert.deepEqual(alone.run.moves.map(m => m.id), own.run.moves.filter(m => m.stage === 'thin').map(m => m.id), `seed ${seed}`);
+        assert.match(alone.run.held.find(h => h.id === id).why, why);
+    }
+});
+
+test('Thin out alone with nobody to send away says why', async () => {
+    const { planner, settings } = setup(2);
+    const roomy = await planner.plan('Lion', 'thin');
+    assert.deepEqual([roomy.todo, roomy.run.notes[0], endRun(roomy.run, 'done').why], [[], 'No habitat has more adults than the room kept for them', 'No habitat has more adults than the room kept for them']);
+    settings.set('Lion', 'fill', 'core');
+    const full = await planner.plan('Lion', 'thin');
+    assert.equal(full.todo.length, 0);
+    assert.match(full.run.notes[0], /^\S.* has 2 adults more than the room kept for them, but none to spare$/);
+    // on Auto, the ones a run moved within the year are why: each adult of the wolves' habitats here
+    const { planner: auto, settings: s, herd } = setup('zbm-3');
+    s.set('Wolf', 'on', true);
+    const model = herd.model();
+    for (const a of model.animals.values()) if (a.species === 'Wolf' && a.hab) noteModMove(s.ledger, model, a.id, '2', a.hab, (71 * 12 + 1.5) / 12 - 0.2);
+    const kept = await auto.plan('Wolf', 'thin');
+    assert.equal(kept.todo.length, 0);
+    const text = kept.run.notes[0].match(/^(.+) has \d+ adults? more than the room kept for them, but none to spare: (\d+) were moved within the year, so Auto leaves them there$/);
+    assert.ok(text, kept.run.notes[0]);
+    assert.ok(Number(text[2]) >= 3);
+    // the trade center is full: its own reason, on the animals' rows
+    const { planner: packed } = setup('zbm-3', { full: true });
+    const r = await packed.plan('Wolf', 'thin');
+    assert.deepEqual([r.todo.length, r.run.held.length, r.run.held[0].why], [0, 4, 'the trade centre is full']);
+    assert.ok(!r.run.notes.some(n => /room kept for them/.test(n)), r.run.notes.join(' / '));
+    // the room of the habitats it lives in is what Thin out goes by: not known, the card says so
+    const { z, planner: blind } = setup(2);
+    z.info.Lion.habitats = {};
+    assert.match((await blind.plan('Lion', 'thin')).estimates[0], /^Uses estimates: the game gave no space figures for \S/);
+});
+
+test('Thin out alone heeds the year\'s hold on an Auto species, and hands off always', async () => {
+    const { herd, settings, planner } = setup('zbm-3');
+    const ids = async () => (await planner.plan('Wolf', 'thin')).todo.map(t => t.id).sort();
+    const before = await ids();
+    assert.ok(before.length > 2);
+    const held = before[0], model = herd.model();
+    noteModMove(settings.ledger, model, held, model.animals.get(held).hab, 'elsewhere', (71 * 12 + 1.5) / 12 - 0.5);
+    assert.deepEqual(await ids(), before, 'Manual: the player looks it over');
+    settings.set('Wolf', 'on', true);
+    assert.equal((await ids()).includes(held), false, 'Auto');
+    settings.set('Wolf', 'on', false);
+    settings.togglePin(model, held);
+    assert.equal((await ids()).includes(held), false, 'hands off');
+});
+
+test('Thin out alone: Stop while the game is asked; out of date when the habitats it thins have changed', async () => {
+    const { z, herd, settings, planner } = setup('zbm-3');
+    const going = planner.plan('Wolf', 'thin');
+    planner.stop();
+    assert.deepEqual(await going, { why: 'stopped' });
+    const plan = await planner.plan('Wolf', 'thin');
+    const names = { species: s => s, place: plan.place };
+    const stale = snap => { herd.take(snap); return staleWhy(plan.uses, herd.model(), settings.planPrint('Wolf', herd.model()), names); };
+    assert.equal(stale(clone(z.snap)), null);
+    const moved = new Set(plan.todo.map(t => t.id));
+    const from = z.snap.animals.find(a => String(a.id) === plan.todo[0].id).hab;
+    const gone = clone(z.snap);
+    const other = gone.animals.find(a => a.species === 'Wolf' && a.hab === from && !a.juv && !moved.has(String(a.id)));
+    other.hab = gone.habitats.find(h => h.id !== from).id;
+    assert.equal(stale(gone), `${other.name} has left ${plan.place(from)}`, 'one adult fewer there: it may send one too many');
 });
 
 test('Classic search, a global setting, reaches the search: how many layouts it may try, and how long', async () => {
