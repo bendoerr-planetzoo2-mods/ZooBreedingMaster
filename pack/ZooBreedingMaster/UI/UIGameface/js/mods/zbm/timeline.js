@@ -1,11 +1,10 @@
 // Zoo Breeding Master: the timeline of Auto's runs (spec 6): a lane a species on Auto, the past park year and the year
 // ahead, its seasons across the top; scrolled back a season at a time through every run kept. One species: the same lane,
 // alone. Where things stand is timelineOf (pure); drawTimeline draws it. No game imports, so Node tests it.
-import { movedOf, runKey, seasonOf, seasonStart } from './words.js';
+import { movedOf, onLane, runKey, seasonOf, seasonStart } from './words.js';
 
 export const SPAN = 24;             // months shown
 export const BACK = 12;             // of them before now
-const AUTO_KINDS = ['auto', 'now'];
 
 // the seasons' short names for the axis: without the words all four share ("Dry Season 1", "Wet Season 2" -> "Dry 1",
 // "Wet 2"), which the axis has no room for (S37)
@@ -30,7 +29,7 @@ export function timelineOf({ runs, lanes, now, back = 0, seasons }) {
         const year = Math.floor(m / 12);
         axis.push({ text: `${seasonOf(m) === 0 ? `Y${year} ` : ''}${short[seasonOf(m)]}`, at: share(m) });
     }
-    const mine = runs.filter(r => AUTO_KINDS.includes(r.kind) && r.at != null);
+    const mine = runs.filter(r => onLane(r) && r.at != null);
     let first = Infinity;
     const out = lanes.map(l => {
         const marks = [];
