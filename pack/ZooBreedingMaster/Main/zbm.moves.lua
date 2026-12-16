@@ -10,6 +10,10 @@
 --  ZBM_Moved(id, moved, why). One animal at a time: an ask while another
 --  move is in hand is refused ("busy"), and one the park guard kept back
 --  for START_S seconds isn't made any more ("wait"): the page asks again.
+--  While the zoo is paused (its own clock stands still) the answer is
+--  "paused" and nothing is begun: the game takes a send to the trade
+--  centre then and makes it once time runs again (S38b), so it can't be
+--  confirmed. The page asks again until the zoo runs.
 --
 --  Work: on BEAST's park tick, under its park guard. The first tick after
 --  the ask checks the animal and asks the game; the next ones look at that
@@ -37,6 +41,7 @@ local Moves = module(...)
 local LOOK_FRAMES = 6
 local CONFIRM_S   = 12      -- PZ2QoL's (kinmoves.js CONFIRM_TIMEOUT_MS)
 local START_S     = 10      -- a move not begun by then isn't made: the page asks again
+local STILL_S     = 0.5     -- the zoo's clock standing still this long: paused
 local FRAMES_MOST = 3000    -- looks end after this many frames too, should the game's clock not answer
 local TRADE       = "trade"
 
@@ -58,6 +63,12 @@ local M = S.tMoves
 local function now()
 	local bOk, n = pcall(function() return api.time.GetTotalTimeUnscaled() end)
 	return bOk and type(n) == "number" and n or 0
+end
+
+-- the zoo's own clock: it stands still while the zoo is paused. nil when the game has none
+local function zooClock()
+	local bOk, n = pcall(function() return api.time.GetTotalTime() end)
+	return bOk and type(n) == "number" and n or nil
 end
 
 -- an id as BEAST's park data writes it (beast.parkfetch.lua IdString): never "7.0"
@@ -206,10 +217,20 @@ local function answer(tJob, bMoved, sWhy)
 	tJob.oView:TriggerEventAtNextAdvance("ZBM_Moved", tJob.sId, bMoved, sWhy or "")
 end
 
--- BEAST's park tick
+-- BEAST's park tick: it comes while the zoo is paused too
 Moves.Tick = function()
 	local tJob = M.tJob
 	if tJob == nil then
+		return
+	end
+	local nClock = zooClock()
+	if nClock == nil or nClock ~= tJob.nClock then
+		tJob.nClock, tJob.nStill, tJob.bRuns = nClock, now(), true
+	elseif now() - tJob.nStill >= STILL_S then
+		answer(tJob, false, "paused")
+		return
+	end
+	if not tJob.bRuns then
 		return
 	end
 	tJob.nFrame = tJob.nFrame + 1
@@ -272,7 +293,7 @@ Moves.Ask = function(oView, sAsk)
 	if sId == nil then
 		return false
 	end
-	local tJob = { oView = oView, sId = sId, nEntity = tonumber(sEntity), sGuid = sGuid, sTo = sTo, nTo = tonumber(sTo), nFrame = 0, nAsked = now() }
+	local tJob = { oView = oView, sId = sId, nEntity = tonumber(sEntity), sGuid = sGuid, sTo = sTo, nTo = tonumber(sTo), nFrame = 0, nAsked = now(), nClock = zooClock(), nStill = now() }
 	if M.tJob ~= nil or tJob.nEntity == nil or sGuid == "" or (sTo ~= TRADE and tJob.nTo == nil) then
 		oView:TriggerEventAtNextAdvance("ZBM_Moved", sId, false, M.tJob ~= nil and "busy" or "Not an animal in a habitat")
 		return true

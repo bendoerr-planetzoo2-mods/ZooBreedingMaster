@@ -4,7 +4,7 @@
 // Why is the planner's own reason. Where it is only "breeding programme" or
 // "from the trade centre into a breeding group", ZBM names the best mate in
 // the animal's new group and how many more there are, found with the
-// planner's functions on the planned layout ("With Hondo +2"). A mate that is
+// planner's functions on the planned layout ("To breed with Hondo or 2 others"). A mate that is
 // still too young is named with the age it breeds from; an animal with no mate
 // where it goes makes room where it was, when others of the run come there.
 // Explaining never changes a plan: it reads the models and the moves and
@@ -100,11 +100,11 @@ export function tooYoungUntil(a, info = {}) {
     return a && typeof from === 'number' && typeof a.age === 'number' && a.age < from ? from : null;
 }
 const youngText = from => `too young until ${Number(from.toFixed(1))} years`;
-const fromText = from => `from ${Number(from.toFixed(1))} years`;
+const fromText = from => `from ${Number(from.toFixed(1))} years old`;
 
-// "With Hondo", "With Hondo +2"
+// "To breed with Hondo", "To breed with Hondo or 2 others"
 export function mateText(mate, more = 0) {
-    return `With ${nameOf(mate)}${more > 0 ? ` +${more}` : ''}`;
+    return `To breed with ${nameOf(mate)}${more > 0 ? ` or ${more} other${more === 1 ? '' : 's'}` : ''}`;
 }
 
 // Why each move, and its best pair's figures (spec 5.3, 5.4).

@@ -114,7 +114,10 @@ Status: draft 6: how Auto runs (4.12), its fixed rules (7.7), what the timeline'
 | The game refuses a move | It is on its row (4.11); the next run plans afresh |
 | The zoo is left, the game quits, or it gives no answer for 10 minutes, mid-run | The run ends as stopped, and the species is due again |
 | Auto is turned off and on again | A run at once, whatever was going on |
+| The zoo is paused | The run waits, and its card says so (4.13) |
 | The page is closed | Auto goes on |
+
+4.13. **A paused zoo:** no run moves an animal while the zoo is paused, Auto's or Manual. It waits however long that is, its card says "the zoo is paused", and it goes on by itself. The game would take a send to the trade center then, but makes it only once time runs again.
 
 ## 5. The run card
 
@@ -149,9 +152,9 @@ Held animals follow the moves, "stays" in To.
 5.4. **Why** is the planner's own reason, never a made-up summary:
 - Thin out moves: Thin out's reason (`kincull.js`), as PZ2QoL words it ("Thin out: over the habitat's room").
 - Programme moves: PZ2QoL's reason where it names one (pack leaders, "no place in a breeding group", "over the group make-up", young back to a mother's habitat).
-- Where PZ2QoL's reason is only "breeding programme" or "from the trade centre into a breeding group", ZBM names the best mate in the animal's new group and how many more there are, "With Hondo +2", found with the planner's functions on the planned layout. The best is the pair with the highest chance of a 100% young, then the best young possible, then the average young. All the mates are in the tooltip. This adds an explanation; it doesn't change the plan.
+- Where PZ2QoL's reason is only "breeding programme" or "from the trade centre into a breeding group", ZBM names the best mate in the animal's new group and how many more there are, "To breed with Hondo or 2 others", found with the planner's functions on the planned layout. The best is the pair with the highest chance of a 100% young, then the best young possible, then the average young. All the mates are in the tooltip. This adds an explanation; it doesn't change the plan.
 - A move with no pair yet because the animal is too young to breed says so: "Too young until 4 years". The plan counts it as a breeder half a year early (7.7).
-- Where the mate is the one still too young, it is named with the age it breeds from, "With Daluxolo, from 2 years", and the figures are that pair's.
+- Where the mate is the one still too young, it is named with the age it breeds from, "To breed with Daluxolo, from 2 years old", and the figures are that pair's.
 - Where the animal has no mate in its new group at all, and others of the run come to the habitat it leaves: "Makes room in Gazelle 01". Only where none of these fits do the planner's words stay ("Breeding program").
 - Held animals: the planner's `why` ("it left there lately", "the trade centre is full", "the last breeder of its sex stays").
 

@@ -187,6 +187,8 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 | 9.18 | Z6 | "Mourning" is no wait (spec 3.2, 6.3 as first written) | PZ2QoL's Auto never waits for a mourning to end; it weighs the litters lost to it when it plans (`kinprogramme.js` `packMourn`) |
 | 9.19 | Z6 | On the page: the amber bar has no words (its key says "breeding season"), a species' status while it moves animals is "22 of 43", and the year stands at each spring only | The marks covered the bar's words, and "moving 22 of 43" and "Y70 Summer" were cut at the usual Font Size |
 | 9.20 | Z6 | "Breeding programme" as a reason is nearly gone (spec 5.4): the mate who is still too young is named, and an animal with no mate where it goes says that it makes room | S38b: the reason said nothing. On a saved herd of 13 species 32 of 190 moves had it: 18 for a mate under age, 14 with no mate there |
+| 9.21 | Z6 | No move is begun while the zoo is paused (spec 4.13): `zbm.moves.lua` sees that the zoo's own clock (`api.time.GetTotalTime`) stands still and answers "paused", and the run asks again for as long as it takes | S38b: BEAST's park tick comes while the zoo is paused, and a send to the trade centre made then was marked as failed after 12 s, though the game made it once time ran again |
+| 9.22 | Z6 | A mate in Why is "To breed with Madu or 3 others", not "With Madu +3" | It wasn't clear what "With" meant |
 
 ## 10. Changes for BEAST's docs
 

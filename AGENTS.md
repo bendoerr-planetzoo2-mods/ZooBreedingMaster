@@ -78,6 +78,7 @@ Read this first. Updated: 2026-12-16.
 | BEAST's herd data can be older than a move just made: a read begun before it can end after it. What needs to see the move waits for the second read after it (`runner.js`) | offline (`beast.parkfetch.lua`) |
 | A press on a button goes on to what the button is in: Stop folded its card, whose head folds it. `tests/helpers/dom.mjs` does the same | proven (S38) |
 | The game says it is "still measuring" every free habitat for a species that doesn't live there (`GetHabitatSpeciesOverallNavAreaData`) | proven (S38) |
+| BEAST's park tick comes while the zoo is paused, by its button or by the Esc menu, and the page's timers go on. A send to the trade centre is taken then and made once time runs again | proven (S38b) |
 | Opening Trading & Storage keeps the zoo: its page and timers go on, its ticks stop, and animals sent to the trade centre since the zoo loaded stay in it, listed ones too | proven (S38) |
 | New data can redraw a button between its press and its release, and the click is lost. What the page draws by itself goes through `whenFree` (`page.js`) | proven (S37) |
 | While a text box has the caret, Esc doesn't reach BEAST; the box's own `keydown` takes the caret out | proven (S37); the second part offline (`InputFieldBase.js`) |

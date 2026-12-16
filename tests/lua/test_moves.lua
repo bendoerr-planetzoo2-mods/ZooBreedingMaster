@@ -26,7 +26,8 @@ end
 
 -- the game: habitats 100 to 102, trade centre 900, animals by entity id
 local HABITAT, TRADE = 1, 2
-local nClock, tLog, A, G = 0, {}, {}, {}
+-- nZoo: the zoo's own clock, which stands still while it is paused (bPaused)
+local nClock, nZoo, bPaused, tLog, A, G = 0, 0, false, {}, {}, {}
 local function reset()
 	tLog = {}
 	A = { guid = "g7", where = HABITAT, home = 100, alive = true, preventers = {} }
@@ -75,7 +76,7 @@ local APIS = {
 }
 api = {
 	world = { GetWorldAPIs = function() return APIS end },
-	time = { GetTotalTimeUnscaled = function() return nClock end, GetPerformanceTimer = function() return 0 end, PerformanceTimeToMilliseconds = function() return 0 end },
+	time = { GetTotalTimeUnscaled = function() return nClock end, GetTotalTime = function() return nZoo end, GetPerformanceTimer = function() return 0 end, PerformanceTimeToMilliseconds = function() return 0 end },
 	ui2 = { GetEntityName = function() return nil end },
 }
 assert(loadfile("pack/ZooBreedingMaster/Main/zbm.facts.lua"))("ZBM.Facts")
@@ -92,6 +93,7 @@ Moves.Attach({
 local function frames(n, fn)
 	for i = 1, n do
 		nClock = nClock + 0.1
+		if not bPaused then nZoo = nZoo + 0.1 end
 		if fn then fn(i) end
 		Moves.Tick()
 	end
@@ -193,6 +195,31 @@ reset()
 A.job, A.target = true, 100
 bOk, sWhy = move("trade")
 check(bOk == false and sWhy == "Already being moved", "on its way to a habitat, and sent to the trade centre: not made")
+
+-- the zoo is paused: nothing is asked of the game
+reset()
+bPaused = true
+bOk, sWhy, sLog = move("trade")
+check(bOk == false and sWhy == "paused" and sLog == "", "the zoo is paused: told so, and the game isn't asked")
+-- paused just after the ask: the game has taken it and makes it once the zoo runs again (S38b)
+reset()
+bPaused, G.works = false, false
+bOk, sWhy, sLog = move("trade", nil, function(i) if i == 3 then bPaused = true end end)
+check(bOk == false and sWhy == "paused" and sLog == "trade 7", "paused before it is confirmed: told so, not that it failed")
+bPaused, A.where = false, TRADE
+bOk, sWhy = move("trade")
+check(bOk == false and sWhy == "It is already there", "asked again once the zoo runs: it was made (runner.js reads it so)")
+-- a frame or two with no time in them is no pause
+reset()
+bOk = move("102", nil, function(i) bPaused = i % 4 == 0 end)
+check(bOk == true, "a frame without time now and then: made")
+bPaused = false
+-- a game without that clock
+reset()
+local fnZoo = api.time.GetTotalTime
+api.time.GetTotalTime = nil
+check(move("102") == true, "no such clock: the move goes on")
+api.time.GetTotalTime = fnZoo
 
 -- accepted, but nothing happens
 reset()

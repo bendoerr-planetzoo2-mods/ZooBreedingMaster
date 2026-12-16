@@ -247,7 +247,7 @@ export function createPage(env) {
         if (!S.chosen) {
             middle.appendChild(timeline(byName(env.settings().auto().filter(row)), true));
             const run = allRun();
-            middle.appendChild(run ? drawCard(ui, run, cardOptions({ name: name(run.species), fill: true, buttons: stopButton(run), waits: runner.waitsFor(run) }))
+            middle.appendChild(run ? drawCard(ui, run, cardOptions({ name: name(run.species), fill: true, buttons: stopButton(run), waits: runner.waitsFor(run), paused: runner.paused(run) }))
                 : ui.add(ui.el('BEAST_pane ZBM_card ZBM_fill'), ui.el('BEAST_soft', 'No runs yet')));
             return;
         }
@@ -276,7 +276,7 @@ export function createPage(env) {
         const run = planning || S.folded ? null : speciesRun();
         const rest = list.filter(r => r !== run);
         if (run) {
-            middle.appendChild(drawCard(ui, run, cardOptions({ fill: !rest.length, rows: cardRows(heightRem - (isAuto(sp) ? STRIP_REM : 0), rest.length), buttons: stopButton(run), waits: runner.waitsFor(run),
+            middle.appendChild(drawCard(ui, run, cardOptions({ fill: !rest.length, rows: cardRows(heightRem - (isAuto(sp) ? STRIP_REM : 0), rest.length), buttons: stopButton(run), waits: runner.waitsFor(run), paused: runner.paused(run),
                 onFold: () => {
                     S.folded = true;
                     drawMiddle();

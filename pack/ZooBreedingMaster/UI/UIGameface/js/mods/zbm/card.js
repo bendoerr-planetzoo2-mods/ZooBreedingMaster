@@ -57,7 +57,7 @@ function moveRow(ui, m, whyRem, next) {
     const top = topTexts(m.top, m.chance);
     // the planner's note on why leaders matter goes to the tooltip: the reason itself has to fit
     const why = capital(m.why.replace(LEADERS_NOTE, ''));
-    const all = m.mates && m.mates.length > 1 ? `With ${m.mates.join(', ')}` : LEADERS_NOTE.test(m.why) ? capital(m.why) : null;
+    const all = m.mates && m.mates.length > 1 ? `To breed with ${m.mates.join(', ')}` : LEADERS_NOTE.test(m.why) ? capital(m.why) : null;
     ui.add(row,
         cell(ui, 'state', state ? ui.icon(state[0], state[1]) : null),
         cell(ui, 'sex', sexIcon(ui, m.sex)),

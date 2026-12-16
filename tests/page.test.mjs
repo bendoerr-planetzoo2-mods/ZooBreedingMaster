@@ -15,6 +15,7 @@ const { fitTextEm, gameSpelling, textEm } = await load('text.js');
 const { install, seasonNames } = await load('park.js');
 const { DATE_MS, PRESS_MS, PROGRESS_MS, SAVE_MS } = await load('page.js');
 const { SETTLE_MS, TICK_MS } = await load('auto.js');
+const { AGAIN_MS } = await load('runner.js');
 const { makeZoo } = await import('./helpers/zoogen.mjs');
 const { fakeDocument, node } = await import('./helpers/dom.mjs');
 
@@ -741,4 +742,19 @@ test('Auto turned on while a Manual plan is being made: the plan is dropped, eve
     give = null;
     await going;
     assert.equal(p.mod.main.state().plans.size, 0);
+});
+
+test('the zoo is paused: the run\'s card says so in both views, and goes on when it runs again', async () => {
+    const p = await ready();
+    const { sp, run } = await planned(p, 2);
+    p.press('Move now');
+    await p.moved(false, 'paused');
+    const told = new RegExp(`0 of ${run.moves.length} · the zoo is paused Stop`);
+    assert.match(middle(p), told);
+    p.mod.main.choose(null);
+    assert.match(middle(p), told);
+    p.tick(AGAIN_MS);
+    await p.moved();
+    assert.match(middle(p), new RegExp(`1 of ${run.moves.length} · under a minute so far Stop`));
+    assert.deepEqual([p.moves.length, run.species], [2, sp]);
 });

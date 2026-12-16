@@ -5,6 +5,7 @@
 // - A run's moves go in the plan's order. One the game refuses is marked on its row and the run goes on.
 // - Moves that wait for others to leave or arrive (the planner's waits) go when waitsReady (kinautocore.js) says so, from a
 //   herd read after the run's last move. A run with only waits left lets the next one start.
+// - While the zoo is paused a run waits, however long that is.
 // - A plan started while another run has moves left waits its turn, and is checked again when it comes (plan.check).
 // - The run is in the zoo's history from its start; saved then and at its end (zoostore.js).
 import { waitsReady, waitText } from './kinautocore.js';
@@ -16,11 +17,11 @@ export const AGAIN_MS = 5000;       // a move the zoo wasn't ready for is asked 
 export const LOOK_MS = 10000;       // while a run waits for animals to leave or arrive, the herd is read again this often
 export const TRIES = 120;           // that many in a row (10 minutes), and the run stops: the player may be in the game's trade centre a while
 
-// env: { move({ id, guid, to }) -> { moved, why, again (the zoo isn't running: ask later) }, herd (herd.js), watch(fn) -> off
+// env: { move({ id, guid, to }) -> { moved, why, again (the zoo isn't ready: ask later), paused (it is paused) }, herd (herd.js), watch(fn) -> off
 // (fn on each new herd), refresh(), months(), runs() (the zoo's history, a live list), save(), pinned(id), moved(id, from, to)
 // (a move was made: habitats' ids or 'trade'), pauseMs(), changed(), now(), setTimeout, clearTimeout, report(status, text) }
 export function createRunner(env) {
-    const active = [];      // { run, main: [todo], waits: [todo], stop, tries, ended }
+    const active = [];      // { run, main: [todo], waits: [todo], stop, tries, paused, ended }
     const queue = [];       // plans whose turn comes: { run, todo, check, started, ended }
     let made = [];          // moves the herd may not show yet: [{ id, to, seq }]
     let sent = [];          // moves whose animal may not have arrived: the same, kept while it waits for its keeper
@@ -56,7 +57,7 @@ export function createRunner(env) {
         Object.assign(run, { going: 1, start: env.now(), end: null });
         if (typeof months === 'number') run.at = Math.round(months * 10000) / 10000;
         for (const t of plan.todo) if (t.wait) setMoveState(run, t.id, 'planned', `waits until ${waitText(t.wait)}`);
-        const entry = { run, main: plan.todo.filter(t => !t.wait), waits: plan.todo.filter(t => t.wait), stop: false, tries: 0, ended: plan.ended };
+        const entry = { run, main: plan.todo.filter(t => !t.wait), waits: plan.todo.filter(t => t.wait), stop: false, tries: 0, paused: false, ended: plan.ended };
         active.push(entry);
         env.runs().push(run);
         env.save();
@@ -94,10 +95,13 @@ export function createRunner(env) {
         if (entry.tries && !r.moved && (r.why === 'It is already there' || (todo.to === TRADE && r.why === 'No longer in the zoo'))) r = { moved: true };
         const { run } = entry;
         const name = (run.moves.find(m => m.id === todo.id) || {}).name || todo.id;
+        entry.paused = !!(r.again && r.paused);
         if (r.again && !entry.stop) {
-            entry.tries += 1;
+            // paused counts as one try at most: the ask may have done it all the same
+            entry.tries = r.paused ? Math.max(1, entry.tries) : entry.tries + 1;
             if (entry.tries < TRIES) {
                 (todo.wait ? entry.waits : entry.main).unshift(todo);
+                env.changed();
                 later(AGAIN_MS);
                 return;
             }
@@ -221,6 +225,8 @@ export function createRunner(env) {
         },
         stopping: run => !!(entryOf(run) || {}).stop,
         going: () => active.map(e => e.run),
+        // its next move waits for the zoo to run again
+        paused: run => !!(entryOf(run) || {}).paused,
         // whom a run's last moves wait for: "Adunbi", "Adunbi +1"; null while it has others to make
         waitsFor(run) {
             const e = entryOf(run);

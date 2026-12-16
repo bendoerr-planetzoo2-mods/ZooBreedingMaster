@@ -12,6 +12,7 @@ const { estimatesOf, staleWhy, usesOf } = await load('plancheck.js');
 const { placesFor } = await load('planner.js');
 const { explainMoves, tooYoungUntil } = await load('explain.js');
 const { packRun, unpackRun } = await load('run.js');
+const { stateOf } = await load('words.js');
 
 const settle = () => new Promise(r => setTimeout(r, 0));
 const PAUSE = 1500;
@@ -289,6 +290,32 @@ test('asked again after no answer, the first ask had done it: made', async () =>
     assert.deepEqual(states(plan.run), ['failed: It is already there'], 'not on a first ask');
 });
 
+test('the zoo is paused: the run waits however long that is, says so, and a move the game took meanwhile counts', async () => {
+    const z = zoo([animal('a', '1'), animal('b', '1')]);
+    let paused = true;
+    z.auto(todo => (paused ? { moved: false, why: 'paused', again: true, paused: true } : todo.id === 'a' ? { moved: false, why: 'It is already there' } : { moved: true, why: '' }));
+    const plan = planOf([['a', 'trade'], ['b', '2']]);
+    z.runner.start(plan);
+    await settle();
+    assert.equal(z.runner.paused(plan.run), true);
+    assert.equal(stateOf(plan.run, 1000, { paused: true }).text, '0 of 2 · the zoo is paused');
+    for (let i = 0; i < TRIES * 2; i++) await z.tick(AGAIN_MS);
+    assert.deepEqual([plan.run.ended, states(plan.run), z.asked.length], [null, ['planned', 'planned'], 1 + TRIES * 2]);
+    paused = false;
+    await z.tick(AGAIN_MS);
+    assert.deepEqual([states(plan.run), z.runner.paused(plan.run)], [['moved', 'planned'], false]);
+    await z.tick();
+    assert.deepEqual([states(plan.run), plan.run.ended], [['moved', 'moved'], 'done']);
+    // Stop works while it waits
+    const s = zoo([animal('a', '1')]);
+    s.auto(() => ({ moved: false, why: 'paused', again: true, paused: true }));
+    const stop = planOf([['a', '2']]);
+    s.runner.start(stop);
+    await settle();
+    s.runner.stop(stop.run);
+    assert.deepEqual([stop.run.ended, states(stop.run)], ['stopped', ['stopped']]);
+});
+
 test('the zoo isn\'t ready: asked again, and the run stops after a while; an error is a refusal', async () => {
     const z = zoo([animal('a', '1'), animal('b', '1')]);
     z.auto(() => ({ moved: false, why: 'wait', again: true }));
@@ -409,11 +436,14 @@ test('the ask to the game: one text, one answer; silence and "busy" ask again la
     m.onAnswer('m9', true, '');
     m.onAnswer('m1', true, '');
     m.onAnswer('m1', false, 'late');
-    assert.deepEqual([await one, timers[0]], [{ moved: true, why: '', again: false }, null]);
+    assert.deepEqual([await one, timers[0]], [{ moved: true, why: '', again: false, paused: false }, null]);
     const two = m.move({ id: '7', guid: 'g7', to: 'trade' }), three = m.move({ id: '8', guid: 'g8', to: 'trade' }), four = m.move({ id: '9', guid: 'g9', to: 'trade' });
     m.onAnswer('m2', false, 'busy');
     m.onAnswer('m3', false, 'The trade centre is full');
     assert.equal(timers[3][1], SILENT_MS);
     timers[3][0]();
-    assert.deepEqual([(await two).again, (await three).again, await four], [true, false, { moved: false, why: 'No answer from the game', again: true }]);
+    assert.deepEqual([(await two).again, (await two).paused, (await three).again, await four], [true, false, false, { moved: false, why: 'No answer from the game', again: true }]);
+    const five = m.move({ id: '7', guid: 'g7', to: 'trade' });
+    m.onAnswer('m5', false, 'paused');
+    assert.deepEqual(await five, { moved: false, why: 'paused', again: true, paused: true });
 });
