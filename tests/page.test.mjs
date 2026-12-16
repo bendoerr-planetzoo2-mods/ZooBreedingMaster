@@ -59,6 +59,7 @@ test('the timeline: the past year and the year ahead by season, each mark in its
 test('a run\'s state in words, whatever is left of it', () => {
     const say = (r, now = 1000 + 4 * 60000) => stateOf(r, now).text;
     assert.equal(say(runAt('Lion', 1)), '1 moved · took 1 min');
+    assert.equal(say(runAt('Lion', 1, { moves: [move('a', 'moved'), move('b', 'failed'), move('c', 'skipped')] })), '1 of 3 moved · took 1 min');
     assert.equal(say(runAt('Lion', 1, { ended: null, end: null, moves: [move('a', 'planned'), move('b', 'planned')] })), 'Planned, nothing moved yet · 2 moves');
     assert.equal(say(runAt('Lion', 1, { ended: null, end: null, moves: [] })), 'Planned, nothing to move');
     assert.equal(say(runAt('Lion', 1, { ended: null, end: null, moves: [move('a', 'moved'), move('b', 'planned')] })), '1 of 2 · 4 min so far');
@@ -110,7 +111,7 @@ test('earlier runs as rows: one with a card opens, a quiet one and a bare one do
 
 test('the species in their groups, A to Z, the search over their names', () => {
     const rows = [['B', 'manual'], ['C', 'auto'], ['A', 'auto'], ['D', 'running']].map(([name, group]) => ({ species: name, name, group }));
-    assert.deepEqual(groupsOf(rows).map(g => [g.title, g.rows.map(r => r.name).join('')]), [['Auto running', 'D'], ['On Auto', 'AC'], ['Manual', 'B']]);
+    assert.deepEqual(groupsOf(rows).map(g => [g.title, g.rows.map(r => r.name).join('')]), [['Moving animals', 'D'], ['On Auto', 'AC'], ['Manual', 'B']]);
     assert.deepEqual(groupsOf(rows, ' b ').map(g => g.title), ['Manual']);
     assert.deepEqual(groupsOf(rows, 'zz'), []);
 });
@@ -192,8 +193,10 @@ function open(over = {}) {
     let id = 0, now = 1e12;
     const on = {}, shows = [], hides = [], reports = [], asked = [];
     const disk = { slot: over.slot || {} };
-    let shown = false, sub = null;
+    const subs = new Set(), moves = [];     // who watches the herd; the moves asked of the game, answered by p.moved()
+    let shown = false, refreshed = 0;
     const engine = { on: (n, fn) => { on[n] = fn; }, trigger: (n, v) => {
+        if (n === 'ZBM_Move') moves.push(v.split('\t'));
         if (n !== 'ZBM_Ask') return;
         const [i, kind, sp] = v.split('\t');
         asked.push(kind);
@@ -204,11 +207,15 @@ function open(over = {}) {
     const page = { body: doc.createElement('div'), onShow: f => shows.push(f), onHide: f => hides.push(f), isShown: () => shown, show() { shown = true; shows.forEach(f => f()); }, hide(why = 'mod') { shown = false; hides.forEach(f => f(why)); } };
     let button = null;
     const store = { refuse: null, get: () => clone(disk.slot), set: s => (store.refuse ? Promise.reject(new Error(store.refuse)) : (disk.slot = clone(s), Promise.resolve())), onReady: fn => fn(disk.slot) };
-    const mod = install({ engine, document: doc, store, page, settings: null, subscribe: (f, fn) => { sub = fn; return () => { sub = null; }; }, addButton: b => { button = b; },
+    const mod = install({ engine, document: doc, store, page, settings: null, subscribe: (f, fn) => { subs.add(fn); return () => subs.delete(fn); }, refresh: () => { refreshed += 1; }, pause: () => 1.5, addButton: b => { button = b; },
         loc: over.loc || { exists: () => false, translate: s => s }, seasons: () => [], now: () => (now += 5), setTimeout: (fn, ms) => { id += 1; timers.set(id, [fn, ms]); return id; }, clearTimeout: i => timers.delete(i),
         report: (...a) => reports.push(a.join(' ')) });
     const tick = ms => { for (const [i, [fn, at]] of [...timers]) if (at === ms) { timers.delete(i); fn(); } };
-    return { z, doc, mod, page, body: page.body, on, timers: ms => [...timers.values()].filter(t => t[1] === ms).length, disk, store, reports, asked, tick, button: () => button, snapshot: () => sub({ seq: 1, snapshot: clone(z.snap) }), subscribed: () => !!sub,
+    let seq = 0;
+    return { z, doc, mod, page, moves, refreshed: () => refreshed,
+        // the game's answer to the last move asked, and the herd after it
+        async moved(ok = true, why = '') { on.ZBM_Moved(moves[moves.length - 1][0], ok, why); await settle(); },
+        body: page.body, on, timers: ms => [...timers.values()].filter(t => t[1] === ms).length, disk, store, reports, asked, tick, button: () => button, snapshot: () => { seq += 1; const s = Object.assign(clone(z.snap), { seq }); for (const fn of [...subs]) fn({ seq, snapshot: s }); }, subscribed: () => subs.size > 0,
         press: words => { const e = [...page.body.all('BEAST_button'), ...page.body.all('BEAST_option'), ...page.body.all('ZBM_switch'), ...page.body.all('ZBM_foldHead')].find(x => x.text() === words); assert.ok(e, `no ${words}`); return e.fire('click'); } };
 }
 const settle = () => new Promise(r => setTimeout(r, 5));
@@ -254,7 +261,6 @@ test('the page: its button opens it, it reads the zoo, a species is chosen, its 
     assert.match(p.body.one('ZBM_middle').text(), /Planning… 0% Stop/);
     const { run } = await going;
     assert.match(p.body.one('ZBM_middle').text(), run.moves.length ? /Planned, nothing moved yet · \d+ move.* Discard Move now/ : /nothing to move/);
-    assert.equal(p.press('Move now'), 0, 'moving comes with Z5');
     p.press('Discard');
     assert.equal(p.mod.main.state().plans.size, 0);
     assert.match(p.body.one('ZBM_middle').text(), /No runs yet/);
@@ -425,4 +431,137 @@ test('the page: new data never takes a button from under a press; it is drawn wh
     assert.notEqual(fresh, third);
     await settle();
     assert.equal(button(), fresh);
+});
+
+// opened on a zoo with its data there; a plan made for the first species (from `from` on) that has moves enough
+async function planned(p, least = 2, from = 0) {
+    for (const sp of p.z.species.slice(from)) {
+        p.mod.main.choose(sp);
+        const r = await p.mod.main.plan(sp, 'manual');
+        if (r.run && r.todo.filter(t => !t.wait).length >= least) return Object.assign(r, { sp });
+        if (r.run) p.mod.main.state().plans.has(sp) && p.press('Discard');
+    }
+    assert.fail('no plan with moves');
+}
+async function ready(over) {
+    const p = open(over);
+    p.button().onClick();
+    p.on.ZBM_Zoo({ key: 'f_hub_1' });
+    p.snapshot();
+    await settle();
+    return p;
+}
+const middle = p => p.body.one('ZBM_middle').text();
+const PAUSE_MS = 1500;
+
+test('Move now: the moves are asked of the game one by one, the card follows them, Stop ends the run, the record is kept', async () => {
+    const p = await ready();
+    const { sp, run, todo } = await planned(p, 2);
+    const n = run.moves.length;
+    p.press('Move now');
+    assert.deepEqual([p.moves.length, p.moves[0].slice(1)], [1, [todo[0].id, todo[0].guid, todo[0].to]]);
+    assert.match(middle(p), new RegExp(`Manual 0 of ${n} · under a minute so far Stop`));
+    assert.equal(p.body.one('ZBM_middle').all('ZBM_now').length, 1);
+    assert.deepEqual(p.body.one('ZBM_speciesWell').all('ZBM_group').map(g => g.text()), ['Moving animals', 'Manual']);
+    assert.equal(p.press('Run programme'), 0, 'not while its animals are moved');
+    await p.moved(false, 'No keeper can reach that habitat');
+    assert.match(middle(p), /No keeper can reach/);
+    p.tick(PAUSE_MS);
+    assert.equal(p.moves.length, 2);
+    // the page shut meanwhile: the run goes on
+    p.page.hide();
+    await p.moved();
+    p.button().onClick();
+    await settle();
+    assert.match(middle(p), new RegExp(`1 of ${n}`));
+    if (!run.ended) p.press('Stop');
+    assert.match(middle(p), n > 2 ? new RegExp(`stopped, 1 of ${n} moved`) : /1 moved/);
+    assert.ok(p.body.one('ZBM_middle').all('ZBM_move').length >= n, 'the card stays open: Stop is in its head, which folds it');
+    const stored = JSON.parse(p.disk.slot.zoos.f_hub_1.text).runs;
+    assert.deepEqual([stored.length, stored[0].species, stored[0].ended], [1, sp, n > 2 ? 'stopped' : 'done']);
+    // back after a restart, on its card
+    const again = await ready({ slot: p.disk.slot });
+    again.mod.main.choose(sp);
+    assert.match(middle(again), n > 2 ? new RegExp(`stopped, 1 of ${n} moved`) : /1 moved/);
+});
+
+test('a plan out of date: the card says what changed, and Plan again takes the place of Move now', async () => {
+    const p = await ready();
+    const { sp, todo } = await planned(p, 1);
+    const a = p.z.snap.animals.find(x => String(x.id) === todo[0].id);
+    const name = p.mod.herd.model().animals.get(todo[0].id).name;
+    a.preg = true;
+    p.snapshot();
+    await settle();
+    assert.match(middle(p), new RegExp(`Out of date Discard Plan again ${name} is pregnant`));
+    assert.equal(p.moves.length, 0);
+    a.preg = false;
+    p.snapshot();
+    await settle();
+    assert.match(middle(p), /Planned, nothing moved yet .*Move now/, 'and fits again when it is as it was');
+    p.press('Average young');
+    assert.match(middle(p), /Out of date Discard Plan again Its settings have changed/);
+    p.press('Plan again');
+    assert.match(middle(p), /Planning…/);
+    while (p.mod.planner.job()) await settle();
+    await settle();
+    assert.doesNotMatch(middle(p), /Out of date/);
+    assert.ok(p.mod.main.state().plans.has(sp));
+});
+
+test('which settings a plan depends on: what it aims at and where it may go, not when Auto runs', async () => {
+    const p = await ready();
+    const s = p.mod.settings(), model = p.mod.herd.model(), sp = p.z.species[0];
+    const print = () => s.planPrint(sp, model);
+    const changes = { on: true, every: 12, step: 0, trade: false, thin: false, fill: 'core', ratio: '1:*', kin: 0.25, 'tune.goal': 'average' };
+    const counted = Object.keys(changes).filter(k => {
+        const was = [print(), s.get(sp, k)];
+        s.set(sp, k, changes[k]);
+        assert.notEqual(s.get(sp, k), was[1], `${k} changed`);
+        return print() !== was[0];
+    });
+    assert.deepEqual(counted, ['step', 'trade', 'thin', 'fill', 'ratio', 'kin', 'tune.goal']);
+    let was = print();
+    s.toggleHabitat(sp, model, p.z.snap.habitats[0].id);
+    assert.notEqual(print(), was);
+    was = print();
+    s.togglePin(model, p.z.snap.animals.find(a => a.species === sp).id);
+    assert.notEqual(print(), was);
+});
+
+test('a second species\' Move now waits for the first; Discard takes it back', async () => {
+    const p = await ready();
+    const one = await planned(p, 1);
+    p.press('Move now');
+    const two = await planned(p, 1, p.z.species.indexOf(one.sp) + 1);
+    p.press('Move now');
+    assert.match(middle(p), new RegExp(`Waits for ${one.sp} to finish Discard`));
+    assert.equal(p.body.one('ZBM_middle').all('BEAST_button').some(b => b.text() === 'Move now'), false);
+    assert.equal(p.moves.length, 1);
+    p.press('Discard');
+    assert.equal(p.mod.main.state().plans.has(two.sp), false);
+    assert.equal(p.mod.runner.ahead(two.run), null);
+});
+
+test('a run a quit left open is ended as the zoo opens again, and saved', async () => {
+    const p = await ready();
+    const { sp } = await planned(p, 1);
+    p.press('Move now');
+    const left = clone(p.disk.slot);
+    assert.equal(JSON.parse(left.zoos.f_hub_1.text).runs[0].ended, null);
+    const again = await ready({ slot: left });
+    again.mod.main.choose(sp);
+    assert.match(middle(again), /stopped, 0 of \d+ moved/);
+    again.tick(SAVE_MS);
+    await settle();
+    assert.equal(JSON.parse(again.disk.slot.zoos.f_hub_1.text).runs[0].ended, 'stopped');
+});
+
+test('the zoo closes mid-run: the run is ended as stopped', async () => {
+    const p = await ready();
+    await planned(p, 1);
+    p.press('Move now');
+    p.page.hide('world');
+    await settle();
+    assert.equal(JSON.parse(p.disk.slot.zoos.f_hub_1.text).runs[0].ended, 'stopped');
 });

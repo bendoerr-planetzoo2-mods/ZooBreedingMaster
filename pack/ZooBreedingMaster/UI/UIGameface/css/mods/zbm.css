@@ -644,6 +644,18 @@
   background-color: var(--workshop);
   color: var(--white);
 }
+.ZBM_chip_old {
+  background-color: rgba(var(--warning-triplet), 0.35);
+}
+.ZBM_notice {
+  padding: 0.1111111111rem 0;
+}
+.ZBM_notice > .BEAST_icon {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  margin-right: 0.3333333333rem;
+}
 .ZBM_last {
   flex-direction: row;
   flex-shrink: 0;

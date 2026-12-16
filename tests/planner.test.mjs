@@ -368,3 +368,25 @@ test('Deep plans a Manual run only, and Stop keeps its best so far', async () =>
     assert.ok(auto, 'Run now searches as Auto does, to its end');
     readSettings(handle({}));
 });
+
+test('a plan\'s estimates name the habitats the species lives in or goes to, not every free one the game hasn\'t measured', async () => {
+    readSettings(handle({}));
+    let used = 0;
+    for (const seed of ['zbm-3', 'zbm-4']) {
+        const { z, planner } = setup(seed, { open: true });
+        for (const sp of z.species) {
+            const free = z.info[sp].habitats.free;
+            z.info[sp].habitats.free = { calculating: true };
+            const { run, todo, estimates } = await planner.plan(sp, 'manual');
+            const goes = todo.some(t => t.to === 'free');
+            assert.equal(estimates.some(t => /still measuring Free/.test(t)), goes, `${seed} ${sp}: ${run.moves.length} moves`);
+            used += goes ? 1 : 0;
+            z.info[sp].habitats.free = free;
+        }
+    }
+    const { z, planner } = setup('zbm-3', { open: true });
+    const sp = z.species[0], home = z.snap.animals.find(a => a.species === sp && a.hab).hab;
+    z.info[sp].habitats[home] = {};
+    assert.match((await planner.plan(sp, 'manual')).estimates.join(), /no space figures for/, 'one it lives in');
+    assert.ok(used > 0, 'some plans go there');
+});

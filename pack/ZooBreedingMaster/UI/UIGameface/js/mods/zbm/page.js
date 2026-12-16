@@ -2,13 +2,15 @@
 // the middle, the programme panel on the right. This file holds what is chosen and puts the parts together
 // (specieslist.js, timeline.js, card.js, panel.js); park.js gives it BEAST's page and data. Each of the three columns is
 // drawn again on its own, so typing in the search, or a list left open, survives new data.
-// Runs are planned here and shown as planned; moving the animals comes with Z5, Auto's runs with Z6, Thin out now and
-// storage with Z7 and Z8 (actions: null until then, and their buttons disabled). No game imports, so Node tests it.
+// Runs are planned here and moved by runner.js; Auto's runs come with Z6, Thin out now and storage with Z7 and Z8 (actions:
+// null until then, and their buttons disabled). No game imports, so Node tests it.
 import { createUi, RECHECK_MS } from './ui.js';
 import { cardRows, drawCard, drawHistory, drawLast, planCard } from './card.js';
 import { drawAllPanel, drawMorePanel, drawSpeciesPanel } from './panel.js';
 import { drawSpeciesList } from './specieslist.js';
 import { drawTimeline, timelineOf } from './timeline.js';
+import { staleWhy } from './plancheck.js';
+import { settleRuns } from './runner.js';
 import { capital, historyOf, movedOf, runKey, seasonOf } from './words.js';
 
 export const DATE_MS = 10000;       // the park's date is asked again this often while the page shows
@@ -19,15 +21,15 @@ const STRIP_REM = 6.4;                 // one species' lane and the gap under it
 const SIDES_REM = 15 + 22 + 4 * 0.5555555556;
 
 // env: { document, body (the page's), store (zoostore.js), herd, planner, settings() (null before the zoo's data is there),
-// names: { species(id), seasons() }, subscribe(fn) -> off (BEAST's park data), now(), setTimeout, clearTimeout,
-// report(status, text), actions: { move, stop, bring, thin } }
+// names: { species(id), seasons() }, subscribe(fn) -> off (BEAST's park data), runner (runner.js), onRun(fn) (fn on each change
+// of a run), now(), setTimeout, clearTimeout, report(status, text), actions: { bring, thin } }
 export function createPage(env) {
     const ui = createUi(env);
-    const actions = Object.assign({ move: null, stop: null, bring: null, thin: null }, env.actions);
+    const actions = Object.assign({ bring: null, thin: null }, env.actions);
     const S = { chosen: null, picked: null, more: false, advanced: false, back: 0, query: '', folded: false };
     const tops = {};                                // each scrolling box's place, by name
     const keep = name => ({ get: () => tops[name] || 0, set: t => { tops[name] = t; } });
-    const plans = new Map();                        // species -> its planned run, until it is moved or discarded
+    const plans = new Map();                        // species -> its plan (planner.js plan), until it is moved or discarded
     const whys = new Map();                         // species -> why its last plan gave none
     const stored = new Map();                       // species -> adults in storage
     let shown = false, off = null, timers = new Set(), saving = null, unsaved = false;
@@ -69,11 +71,15 @@ export function createPage(env) {
     const nextOf = sp => (months() == null ? null : Math.max(env.settings().of(sp).next || 0, months()));
     const seasonWord = m => seasons()[seasonOf(m)];
     const dateWord = m => `Y${Math.floor(m / 12)} ${seasonWord(m)}`;
-    const running = () => runs().find(r => !r.ended && r.moves && r.moves.some(m => m.state !== 'planned')) || null;
+    const { runner } = env;
+    // the runs moving animals; the first is the one whose moves are being made, the others wait for animals to leave or arrive
+    const going = () => runner.going().slice().sort((a, b) => !!runner.waitsFor(a) - !!runner.waitsFor(b));
+    const running = () => going()[0] || null;
+    const goingOf = sp => going().find(r => r.species === sp) || null;
     const lastRun = sp => { const l = historyOf(runs(), sp); return l.length ? l[0] : null; };
     // breeders with no unrelated partner, from the species' last plan (spec 3.6); null: no plan yet
     function partnersOf(sp) {
-        const from = [plans.get(sp)].concat(historyOf(runs(), sp)).find(r => r && typeof r.idle === 'number');
+        const from = [plans.has(sp) ? plans.get(sp).run : null].concat(historyOf(runs(), sp)).find(r => r && typeof r.idle === 'number');
         return from ? from.idle : null;
     }
 
@@ -122,12 +128,12 @@ export function createPage(env) {
 
     // ----- the species
     function speciesRows() {
-        const live = running();
         return env.herd.species().map(s => {
+            const live = goingOf(s.species);
             const auto = isAuto(s.species);
             const last = lastRun(s.species);
             let group = 'manual', status = last && last.at != null ? `last ${seasonWord(last.at)}` : 'no runs yet';
-            if (live && live.species === s.species) {
+            if (live) {
                 const { moved, of } = movedOf(live);
                 group = 'running';
                 status = `moving ${moved} of ${of}`;
@@ -194,7 +200,40 @@ export function createPage(env) {
         drawMiddle();
     }
     const cardOptions = over => Object.assign({ seasons: seasons(), now: env.now(), keep: keep('card'), widthRem: middleRem - 1.2, buttons: [] }, over);
-    const stopButton = run => (run && !run.ended ? [ui.button('Stop', { kind: 'negative', disabled: !actions.stop, onClick: actions.stop })] : []);
+    const stopButton = run => (run && !run.ended ? [ui.button('Stop', { kind: 'negative', disabled: runner.stopping(run), onClick: e => {
+        if (e && e.stopPropagation) e.stopPropagation();       // the card's head, under it, folds the card (S38)
+        runner.stop(run);
+    } })] : []);
+
+    // what has changed in the zoo since a plan was made, in words, or null (spec 4.8)
+    function changedSince(plan) {
+        const sp = plan.run.species, model = env.herd.model();
+        return staleWhy(plan.uses, model, env.settings().planPrint(sp, model), { species: name, place: plan.place }, runner.sent());
+    }
+    function discard(sp) {
+        runner.drop(plans.get(sp).run);
+        plans.delete(sp);
+        draw();
+    }
+    function planAgain(sp) {
+        const { run } = plans.get(sp);
+        runner.drop(run);
+        plans.delete(sp);
+        plan(sp, run.kind);
+    }
+    // the plan's run starts, or waits for the one being made (spec 4.9); checked just before (4.8)
+    function moveNow(sp) {
+        const plan = plans.get(sp);
+        if (!changedSince(plan)) {
+            runner.start({ run: plan.run, todo: plan.todo, check: () => changedSince(plan), started() {
+                if (plans.get(sp) === plan) plans.delete(sp);
+                S.picked = null;
+                S.folded = false;
+            } });
+        }
+        draw();
+    }
+    env.onRun(() => { if (shown && ready()) whenFree(draw); });
 
     let chip = null;        // the "Planning…" chip, its words changed as the search goes
     function drawMiddle() {
@@ -208,7 +247,7 @@ export function createPage(env) {
             const auto = byName(env.settings().auto().filter(row));
             middle.appendChild(timeline(auto, true));
             const run = allRun();
-            middle.appendChild(run ? drawCard(ui, run, cardOptions({ name: name(run.species), fill: true, buttons: stopButton(run === running() ? run : null) }))
+            middle.appendChild(run ? drawCard(ui, run, cardOptions({ name: name(run.species), fill: true, buttons: stopButton(run), waits: runner.waitsFor(run) }))
                 : ui.add(ui.el('BEAST_pane ZBM_card ZBM_fill'), ui.el('BEAST_soft', 'No runs yet')));
             return;
         }
@@ -222,9 +261,12 @@ export function createPage(env) {
             chip = c.chip;
             middle.appendChild(c.card);
         } else if (plan) {
-            const buttons = [ui.button('Discard', { onClick: () => { plans.delete(sp); draw(); } }),
-                ui.button('Move now', { kind: '', disabled: !actions.move || !plan.moves.length, onClick: actions.move ? () => actions.move(plan) : null })];
-            middle.appendChild(drawCard(ui, plan, cardOptions({ fill: true, buttons })));
+            const stale = changedSince(plan);
+            const ahead = runner.ahead(plan.run);
+            const buttons = [ui.button('Discard', { onClick: () => discard(sp) })];
+            if (stale) buttons.push(ui.button('Plan again', { kind: '', disabled: !!job, onClick: () => planAgain(sp) }));
+            else if (!ahead) buttons.push(ui.button('Move now', { kind: '', disabled: !plan.todo.length, onClick: () => moveNow(sp) }));
+            middle.appendChild(drawCard(ui, plan.run, cardOptions({ fill: true, buttons, plan: { stale, after: ahead && name(ahead), estimates: plan.estimates } })));
             if (list.length) middle.appendChild(drawLast(ui, list[0], { seasons: seasons(), now: env.now() }));
             return;
         } else if (whys.has(sp)) {
@@ -234,7 +276,7 @@ export function createPage(env) {
         const run = planning || S.folded ? null : speciesRun();
         const rest = list.filter(r => r !== run);
         if (run) {
-            middle.appendChild(drawCard(ui, run, cardOptions({ fill: !rest.length, rows: cardRows(heightRem - (isAuto(sp) ? STRIP_REM : 0), rest.length), buttons: stopButton(run === running() ? run : null),
+            middle.appendChild(drawCard(ui, run, cardOptions({ fill: !rest.length, rows: cardRows(heightRem - (isAuto(sp) ? STRIP_REM : 0), rest.length), buttons: stopButton(run), waits: runner.waitsFor(run),
                 onFold: () => {
                     S.folded = true;
                     drawMiddle();
@@ -298,7 +340,7 @@ export function createPage(env) {
             } else {
                 const s = row(sp);
                 const on = isAuto(sp);
-                const busy = !!env.planner.job() || !!running();
+                const busy = !!env.planner.job() || !!goingOf(sp);
                 right.appendChild(drawSpeciesPanel(ui, Object.assign(o, {
                     on, next: on && months() != null ? dateWord(nextOf(sp)) : null, stored: stored.has(sp) ? stored.get(sp) : null, partners: partnersOf(sp),
                     herd: s ? { adults: s.adults, young: s.young, habitats: s.habitats.length, trade: s.trade } : { adults: 0, young: 0, habitats: 0, trade: 0 },
@@ -339,7 +381,7 @@ export function createPage(env) {
             r = { why: 'The plan failed' };
         }
         if (r.run) {
-            plans.set(sp, r.run);
+            plans.set(sp, r);
             env.report('info', `${sp}: planned ${r.run.moves.length} moves in ${((env.now() - r.run.start) / 1000).toFixed(1)} s`);
         } else if (r.why !== 'stopped') {
             whys.set(sp, WHY_WORDS[r.why] || capital(r.why));
@@ -382,6 +424,7 @@ export function createPage(env) {
                     if (first) {
                         first = false;
                         env.settings().rekey(env.herd.model());
+                        if (settleRuns(runs(), env.herd.model(), runner.going())) save();
                         askStored();
                     }
                     if (shown) whenFree(draw);
