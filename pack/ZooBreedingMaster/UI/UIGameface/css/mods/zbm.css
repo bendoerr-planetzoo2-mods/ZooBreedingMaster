@@ -566,8 +566,6 @@
   height: 0.7777777778rem;
 }
 .ZBM_wait {
-  display: flex;
-  align-items: center;
   border-radius: 0.2777777778rem;
   background-color: rgba(var(--warning-triplet), 0.35);
 }
@@ -575,11 +573,6 @@
   position: absolute;
   top: 0.2222222222rem;
   height: 1.1111111111rem;
-  padding: 0 0.3888888889rem;
-  font-size: 0.8888888889em;
-  font-weight: bold;
-  white-space: nowrap;
-  overflow: hidden;
 }
 .ZBM_track > .ZBM_now {
   position: absolute;

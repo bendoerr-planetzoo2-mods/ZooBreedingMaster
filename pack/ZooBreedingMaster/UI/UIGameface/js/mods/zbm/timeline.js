@@ -28,7 +28,7 @@ export function timelineOf({ runs, lanes, now, back = 0, seasons }) {
     for (let i = 0; i < SPAN / 3; i++) {
         const m = from + i * 3;
         const year = Math.floor(m / 12);
-        axis.push({ text: `${i === 0 || seasonOf(m) === 0 ? `Y${year} ` : ''}${short[seasonOf(m)]}`, at: share(m) });
+        axis.push({ text: `${seasonOf(m) === 0 ? `Y${year} ` : ''}${short[seasonOf(m)]}`, at: share(m) });
     }
     const mine = runs.filter(r => AUTO_KINDS.includes(r.kind) && r.at != null);
     let first = Infinity;
@@ -76,7 +76,7 @@ export function drawTimeline(ui, t, o) {
     if (named) {
         const key = ui.el('ZBM_key BEAST_soft');
         for (const [kind, n, words] of KEY) ui.add(key, ui.add(ui.el('ZBM_keyItem'), ui.el(`ZBM_mark ZBM_mark_${kind}`, n || null), ui.el('', words)));
-        ui.add(key, ui.add(ui.el('ZBM_keyItem'), ui.el('ZBM_wait'), ui.el('', 'waiting')));
+        ui.add(key, ui.add(ui.el('ZBM_keyItem'), ui.el('ZBM_wait'), ui.el('', 'breeding season')));
         head.appendChild(key);
     }
     const body = ui.el('ZBM_timeBody');
@@ -91,7 +91,7 @@ export function drawTimeline(ui, t, o) {
         if (named) lane.appendChild(ui.onClick(ui.text('ZBM_laneName', l.name, NAME_REM - 0.4, { weight: 'bold' }), () => o.pickSpecies(l.species)));
         const track = ui.add(ui.el('ZBM_track'), ui.el('ZBM_line'));
         if (l.wait) {
-            const w = ui.el('ZBM_wait', l.wait.why);
+            const w = ui.el('ZBM_wait');
             w.style.left = pct(l.wait.at);
             w.style.width = pct(l.wait.to - l.wait.at);
             track.appendChild(ui.addTip(w, l.wait.why));

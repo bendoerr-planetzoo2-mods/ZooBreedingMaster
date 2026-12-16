@@ -1,6 +1,6 @@
 # Agent guide: Zoo Breeding Master
 
-Read this first. Updated: 2026-12-15.
+Read this first. Updated: 2026-12-16.
 
 ## 1. Bottom line
 
@@ -28,7 +28,9 @@ Read this first. Updated: 2026-12-15.
 
 2.8. **Actions are as the spec says.** No second-click confirms, armed states or confirm dialogs beyond the spec's (a Manual run's Planned card is the spec's review step, spec 4). This is the owner's rule from Trade Center Master's UI pass. A reviewer who thinks an action needs a confirm raises it as a question to the owner, not a change.
 
-2.9. **The look follows the game.** ZBM's pages follow BEAST's `DESIGN.md`: the game's own colours, sizes, icons, words and controls, with BEAST's shared classes (`fieldkit.css`) and Trade Center Master's table rows. A departure from the game needs the owner's explicit approval; review advice is not approval.
+2.9. **Auto never asks** (spec 4.12). No review, notice, warning or restart button in Auto, and no state that waits for the player. What it did belongs on the timeline and the run cards.
+
+2.10. **The look follows the game.** ZBM's pages follow BEAST's `DESIGN.md`: the game's own colours, sizes, icons, words and controls, with BEAST's shared classes (`fieldkit.css`) and Trade Center Master's table rows. A departure from the game needs the owner's explicit approval; review advice is not approval.
 
 ## 3. Environment
 
@@ -59,8 +61,8 @@ Read this first. Updated: 2026-12-15.
 | Path | What |
 |---|---|
 | `pack/ZooBreedingMaster/Main/database.zoobreedingmasterluadatabase.lua` | Registers with BEAST (`AddBEASTMod`) |
-| `pack/ZooBreedingMaster/Main/zbm.*.lua` | Lua. `zbm.zoo.lua`: the open zoo's key (Z4a). `zbm.facts.lua`: what the planner needs besides the herd (Z4). `zbm.moves.lua`: one animal moved and confirmed (Z5). Then the gate, fetching |
-| `pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/` | Page code. The carried algorithm (Z1): `kin*.js` and `speciesnamecore.js` as PZ2QoL's; ZBM's changes in them are marked `ZBM:` (`kinprogtune.js`, `kinprogdeep.js`). `globals.js` (the global settings) and `log.js`. Then the run (Z2), the data kept per zoo (`zoostore.js` and its measure `slottext.js`, opened by `park.js`, Z4a). The main page (Z4): `page.js` puts together `specieslist.js`, `timeline.js`, `card.js` and `panel.js`, made of `ui.js`'s pieces; `planner.js` plans one run from `herd.js` (BEAST's park data), `settings.js` (each species') and `asks.js` (the questions to `zbm.facts.lua`). The runs (Z5): `runner.js` makes a plan's moves in turn, `moves.js` asks `zbm.moves.lua` for each, `plancheck.js` says whether a plan still fits the zoo |
+| `pack/ZooBreedingMaster/Main/zbm.*.lua` | Lua. `zbm.zoo.lua`: the open zoo's key (Z4a). `zbm.facts.lua`: what the planner needs besides the herd (Z4). `zbm.moves.lua`: one animal moved and confirmed (Z5). Then fetching |
+| `pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/` | Page code. The carried algorithm (Z1): `kin*.js` and `speciesnamecore.js` as PZ2QoL's; ZBM's changes in them are marked `ZBM:` (`kinprogtune.js`, `kinprogdeep.js`). `globals.js` (the global settings) and `log.js`. Then the run (Z2), the data kept per zoo (`zoostore.js` and its measure `slottext.js`, opened by `park.js`, Z4a). The main page (Z4): `page.js` puts together `specieslist.js`, `timeline.js`, `card.js` and `panel.js`, made of `ui.js`'s pieces; `planner.js` plans one run from `herd.js` (BEAST's park data), `settings.js` (each species') and `asks.js` (the questions to `zbm.facts.lua`). The runs (Z5): `runner.js` makes a plan's moves in turn, `moves.js` asks `zbm.moves.lua` for each, `plancheck.js` says whether a plan still fits the zoo. Auto (Z6): `auto.js` says whose turn it is, plans it and gives it to `runner.js`, the page open or not |
 | `pack/ZooBreedingMaster/UI/UIGameface/css/mods/zbm.css` | The page's styles: every class the page's code uses is here (`tests/css.test.mjs`) |
 | `tests/lua/` | Lua tests |
 | `tests/` | Node tests (`*.test.mjs`): PZ2QoL's breeding tests as carried, `options.test.mjs` (spec 7), `parity.test.mjs`; `helpers/` (the seeded zoos), `fixtures/` |

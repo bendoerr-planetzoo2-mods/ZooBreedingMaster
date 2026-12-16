@@ -14,7 +14,7 @@ function fact(ui, label, value, onClick = null) {
     return ui.onClick(ui.add(ui.el(`ZBM_fact${onClick ? ' ZBM_link' : ''}`), ui.text('ZBM_factName', label, ROOM_REM - 8), ui.el('BEAST_strong', v)), onClick);
 }
 
-// o: { running: { species, name, moved, of } | null, next: [{ species, name, when }], waiting: [{ species, name, why }],
+// o: { running: { species, name, moved, of (neither: its plan is being made) } | null, next: [{ species, name, when }], waiting: [{ species, name, why }],
 // partners: [{ species, name, count }], stored: { adults, species } | null, pick(species), bring (a click, null: not yet) }
 export function drawAllPanel(ui, o) {
     const pane = ui.el('BEAST_pane ZBM_panel');
@@ -25,7 +25,7 @@ export function drawAllPanel(ui, o) {
     if (o.running) {
         const art = ui.el('ZBM_portrait');
         art.style.backgroundImage = `url(/${portraitOf(o.running.species)})`;
-        ui.add(list, ui.onClick(ui.add(ui.el('ZBM_row ZBM_link'), art, ui.el('BEAST_strong', o.running.name), ui.el('ZBM_grow'), ui.el('BEAST_strong', `${o.running.moved} of ${o.running.of}`)), () => o.pick(o.running.species)));
+        ui.add(list, ui.onClick(ui.add(ui.el('ZBM_row ZBM_link'), art, ui.el('BEAST_strong', o.running.name), ui.el('ZBM_grow'), ui.el('BEAST_strong', o.running.of == null ? 'planning' : `${o.running.moved} of ${o.running.of}`)), () => o.pick(o.running.species)));
     } else {
         ui.add(list, ui.el('BEAST_faint', '–'));
     }

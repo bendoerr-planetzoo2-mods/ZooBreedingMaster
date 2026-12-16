@@ -2,12 +2,15 @@
 // (page.js; Z4) and its button in the zoo's left toolbar. BEAST calls start(mod) once a page, with the mod's page handle
 // (beast.js). install takes everything it needs, so Node tests it.
 import { createAsks } from './asks.js';
+import { createAuto } from './auto.js';
 import { HERD_FIELDS, createHerd } from './herd.js';
 import { readSettings } from './globals.js';
+import { noteModMove } from './kinautoledger.js';
 import { createMoves } from './moves.js';
 import { createPage } from './page.js';
+import { staleWhy } from './plancheck.js';
 import { createPlanner } from './planner.js';
-import { createRunner } from './runner.js';
+import { createRunner, settleRuns } from './runner.js';
 import { createSettings } from './settings.js';
 import { createSpeciesNamer } from './speciesnamecore.js';
 import { createZooStore } from './zoostore.js';
@@ -62,40 +65,60 @@ export function install(env) {
     env.engine.on('ZBM_Moved', moves.onAnswer);
     let onRun = () => {};
     const save = () => zoo.save().catch(e => report('error', `the run isn't saved: ${(e && e.message) || e}`));
-    runner = createRunner({
-        move: moves.move, herd, months: planner.months,
-        watch: fn => env.subscribe(HERD_FIELDS, ({ snapshot }) => {
-            herd.take(snapshot);
+    const runs = () => {
+        const data = zoo.data();
+        if (!Array.isArray(data.runs)) data.runs = [];
+        return data.runs;
+    };
+    // fn on each new herd, once the zoo's data is there too. The first one puts what was kept by animal and by habitat
+    // under today's ids, before anything moves
+    let met = false;
+    const watch = fn => env.subscribe(HERD_FIELDS, ({ snapshot }) => {
+        herd.take(snapshot);
+        zoo.onReady(() => {
+            if (!met) {
+                met = true;
+                settings.rekey(herd.model());
+                if (settleRuns(runs(), herd.model(), runner.going())) save();
+            }
             fn();
-        }, NAME),
-        refresh: () => env.refresh(NAME),
-        runs() {
-            const data = zoo.data();
-            if (!Array.isArray(data.runs)) data.runs = [];
-            return data.runs;
+        });
+    }, NAME);
+    // what has changed in the zoo since a plan was made, in words, or null (spec 4.8)
+    const stale = plan => {
+        const sp = plan.run.species, model = herd.model();
+        return staleWhy(plan.uses, model, settings.planPrint(sp, model), { species, place: plan.place }, runner.sent());
+    };
+    const shared = { planner, herd, watch, refresh: () => env.refresh(NAME), runs, save, settings: () => settings, stale,
+        changed: () => onRun(), now: env.now, setTimeout: env.setTimeout, clearTimeout: env.clearTimeout, report };
+    runner = createRunner(Object.assign({}, shared, {
+        move: moves.move, months: planner.months, pinned: id => settings.pinned(herd.model(), id),
+        // an animal a run moved stays put for a year, as far as Auto goes (spec 7.7)
+        moved(id, from, to) {
+            if (planner.months() != null) noteModMove(settings.ledger, herd.model(), id, from, to, planner.months() / 12);
         },
-        save, pinned: id => settings.pinned(herd.model(), id),
         pauseMs: () => Math.max(1, Number(env.pause()) || 1.5) * 1000,
-        changed: () => onRun(),
-        now: env.now, setTimeout: env.setTimeout, clearTimeout: env.clearTimeout, report,
-    });
+    }));
+    const auto = createAuto(Object.assign({}, shared, { runner }));
+    zoo.onReady(() => auto.open());
     const main = createPage({
         document: env.document, body: env.page.body, store: zoo, herd, planner, settings: () => settings,
         names: { species, seasons: () => seasonNames(env.seasons(), env.loc.translate) },
-        subscribe: fn => env.subscribe(HERD_FIELDS, fn, NAME), runner, onRun: fn => { onRun = fn; },
+        watch, stale, runner, auto, onRun: fn => { onRun = fn; },
         now: env.now, setTimeout: env.setTimeout, clearTimeout: env.clearTimeout, report,
     });
     env.page.onShow(() => main.show());
     env.page.onHide(why => {
         main.hide();
         if (why === 'world') {
+            auto.close();
             main.close();
             runner.close();
         }
     });
     env.addButton({ mod: NAME, id: 'main', icon: ICON, label: 'Zoo Breeding Master', order: 10,
         onClick: () => (env.page.isShown() ? env.page.hide() : env.page.show()), isOn: () => env.page.isShown() });
-    return { zoo, herd, planner, runner, main, settings: () => settings };
+    return { zoo, herd, planner, runner, auto, main, settings: () => settings };
 }
 
 export async function start(mod) {

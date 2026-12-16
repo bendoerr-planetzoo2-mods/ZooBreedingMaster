@@ -1,6 +1,6 @@
 # Zoo Breeding Master: spec (2026-12-15)
 
-Status: draft 5: a plan that goes out of date (4.8), no quarantine step (7.6), the moves in ZBM itself (11.1). Draft 4 was the main page's agreed look (3.4, 5.2 to 5.4, 6.3, 6.5). Every question is answered (section 15). Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and the mock-ups (section 16).
+Status: draft 6: how Auto runs (4.12), its fixed rules (7.7), what the timeline's waits are (6.3). Draft 5 was a plan that goes out of date (4.8), no quarantine step (7.6) and the moves in ZBM itself (11.1). Draft 4 was the main page's agreed look (3.4, 5.2 to 5.4, 6.3, 6.5). Every question is answered (section 15). Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and the mock-ups (section 16).
 
 ## 1. Bottom line
 
@@ -45,8 +45,8 @@ Status: draft 5: a plan that goes out of date (4.8), no quarantine step (7.6), t
 
 | Group | Species | Status line |
 |---|---|---|
-| Moving animals | The species whose run is moving animals now, Auto or Manual (4.5) | "moving 22 of 43" |
-| On Auto | Species with Auto on | "next Summer", or what it waits for, "mourning" (6.3) |
+| Moving animals | The species whose run is moving animals now, Auto or Manual (4.5) | "22 of 43" |
+| On Auto | Species with Auto on | "next Summer"; when its turn has come, "waits its turn", "waits for Kito" (an animal on the move) or "planning" |
 | Manual | Species in the zoo with Auto off | "last Autumn", or "no runs yet" |
 
 3.3. All species is the first row: how many are on Auto, and the zoo's animals. The list shows only species with animals in this zoo, and not those kept as one group (shoals).
@@ -55,7 +55,7 @@ Status: draft 5: a plan that goes out of date (4.8), no quarantine step (7.6), t
 
 | View | Holds |
 |---|---|
-| All species | Running (species, n of N; Stop is on its card); Next (the next two runs); Waiting (species and why); Breeders with no unrelated partner (3.6); In storage (adults, species); Bring all from storage |
+| All species | Running (species, n of N, or "planning"; Stop is on its card); Next (the next two runs, "Now" when their turn has come); Waiting (the species and the animal on the move, or the breeding season); Breeders with no unrelated partner (3.6); In storage (adults, species); Bring all from storage |
 | One species on Auto | Auto switch and the next run's date; Run now; the settings up front (7.2); herd facts (adults, growing up, habitats, in the trade centre, in storage, no unrelated partner); Bring N from storage; Thin out now; More settings |
 | One Manual species | Auto switch; Run programme; the settings up front; herd facts; Bring N from storage; Thin out now; More settings |
 | More settings | In the panel's place, with a back button: 7.3, then 7.4 under Advanced |
@@ -74,7 +74,7 @@ Status: draft 5: a plan that goes out of date (4.8), no quarantine step (7.6), t
 | Run now | The player, on a species on Auto: Auto's next run, started early | No |
 | Manual run | The player, on a Manual species: Run programme | Yes: the card shows "Planned, nothing moved yet" with Move now and Discard |
 
-4.2. **Auto and Manual don't mix:** a species on Auto has no Run programme, only Run now. Turning Auto off keeps the species' runs and settings.
+4.2. **Auto and Manual don't mix:** a species on Auto has no Run programme, only Run now. Turning Auto on drops a plan waiting for Move now. Turning it off ends its run after the move in hand, and keeps the species' runs and settings.
 
 4.3. **A run's record** (kept per zoo, 12):
 - species, kind, park date (season and year), wall-clock start and end;
@@ -88,7 +88,7 @@ Status: draft 5: a plan that goes out of date (4.8), no quarantine step (7.6), t
 
 4.5. **One run at a time across species,** as in PZ2QoL. Others wait their turn; the panel shows the order.
 
-4.6. **Stop** ends a run after the move in hand. The moves not made stay on the card as not made. An animal already on its way arrives.
+4.6. **Stop** ends that run after the move in hand; a species on Auto stays on it, and its next run comes at its usual time. The moves not made stay on the card as not made. An animal already on its way arrives.
 
 4.7. **Manual run:** Run programme shows "Planning…" while the search runs (up to about 6 s, the Standard search), then the plan as a run card marked "Planned, nothing moved yet", how many moves, with Move now and Discard. Discard keeps nothing. Move now runs the moves as any run.
 
@@ -99,6 +99,19 @@ Status: draft 5: a plan that goes out of date (4.8), no quarantine step (7.6), t
 4.10. **Estimates:** a plan made without one of the game's facts (the species' rules, its conception table, the room of a habitat the species lives in or goes to) says on its card which, as PZ2QoL's panel did.
 
 4.11. **A move the game refuses** is marked on its row with the game's reason, and the run goes on. A run whose every move was refused ends as refused.
+
+4.12. **Auto never asks.** It is there so that the player needn't think about it: no plan to look over, no notice, no warning, no state that waits for a press. What it did is told afterwards, on the timeline and the run cards.
+
+| Rule | What happens |
+|---|---|
+| Auto is turned on | Its first run starts at once, or a minute after the zoo loaded (the game is still measuring the habitats) |
+| A run ends | The next comes one Run every later, by the park's calendar |
+| Several are due | One at a time: a species Run now was pressed for first, then the earliest date. A Manual run with moves to make goes before them |
+| An animal of the species is on the move | The species keeps its turn and the next one goes first |
+| The zoo changes while the plan is made | It is planned again |
+| The game refuses a move | It is on its row (4.11); the next run plans afresh |
+| The zoo is left, or the game quits, mid-run | The run ends as stopped, and the species is due again when the zoo is back |
+| The page is closed | Auto goes on |
 
 ## 5. The run card
 
@@ -151,12 +164,12 @@ Held animals follow the moves, "stays" in To.
 | A small brown dot | A run with nothing to move |
 | Filled in the player's good colour, a number | The run moving animals now, and how many it will move |
 | Hollow | The next run |
-| Amber bar, its reason | A wait: mourning, the season hold, or a run held back |
+| Amber bar | The breeding season: the last run left some groups their leaders until it is over (the planner's season hold) |
 | A line | Now |
 
 The picked run's mark is ringed in pink (pink means selected).
 
-6.4. Picking a mark shows its run's card below. On opening, the running run is picked, else the latest.
+6.4. Picking a mark shows its run's card below. On opening, the running run is picked, else the latest that moved animals (most runs of a settled herd move none), else the latest.
 
 6.5. **One species:** the same lane, alone. Below it the latest run's card (or the picked one's), then Earlier runs: a table, a row a run, with its date, kind, how many moved and how long it took, and the card's four figures before and after. A row opens into the run's card. A run that moved nothing is a quiet line, "nothing to move", its reason in the tooltip. A run kept without its figures (12.2) shows its date, kind and how many moved. A Manual species has no lane.
 
@@ -223,7 +236,9 @@ Everything else is per species, per zoo.
 | Market picks | (gone) | Marks Market listings, changes no plan; it may come back in Gene Lens Master |
 | `allowPlansOnline` | (gone) | Nothing reads it |
 
-7.7. **Fixed rules,** unchanged from PZ2QoL (`kinautocore.js`): an animal Auto moves stays put for a year; no move back and forth more than twice in a year; young count as breeders half a year before maturity; pairs are kept together from a month before the breeding season; at most two packs or harems change leaders per run; pack mourning cost on; the cooldown waiver and the interbirth allowance off; no strand bonus in Auto. Never moved: pregnant females, animals on the move, hands-off animals.
+7.7. **Fixed rules,** from PZ2QoL (`kinautocore.js`): Auto leaves an animal where it is for a year after a run moved it, Manual runs included, unless the game's own limit for the habitat or a leader too old to breed sends it to the trade centre; a Manual plan may move it, as the player looks it over; young count as breeders half a year before maturity; pairs are kept together from a month before the breeding season; at most two packs or harems change leaders per run; pack mourning cost on; the cooldown waiver and the interbirth allowance off; no strand bonus in Auto. Never moved: pregnant females, animals on the move, hands-off animals.
+
+7.8. **PZ2QoL's two rules that stopped Auto by itself are dropped:** a species stopped, until the player handed it back, once two runs in a year had moves back to where the animals came from; and a move the game had refused three times was never tried again. Neither came up in 46 copies of the owner's saves (October to December 2026), and each needs a state that waits for the player (4.12). The year's hold already keeps nearly every animal from going back.
 
 ## 8. The trade centre and storage
 
@@ -256,7 +271,7 @@ Everything else is per species, per zoo.
 | `kincore.js` | The kinship core: predicted offspring, relatedness, fertility, own grades |
 | `kinboardcore.js` | The logic Auto uses: the trade centre, habitats set aside, hands off, plan simulation |
 | `kinprogtune.js` | The option values (section 7) |
-| `kin.lua` | The park side: the move engine (`Kin.Move`, without its quarantine step, 7.6), species info (group and mating rules), the Auto gate, the park-world guard |
+| `kin.lua` | The park side: the move engine (`Kin.Move`, without its quarantine step, 7.6), species info (group and mating rules), the park-world guard |
 | `kinmoves.js` | Running a plan's moves, Stop, destinations |
 | `storagefetch.lua`, `storagesend.lua`, `tradejump.lua` | Bring to the trade centre (8.2) |
 
@@ -276,14 +291,14 @@ Everything else is per species, per zoo.
 | E6 per-zoo store areas | Not needed: ZBM splits its own slot by zoo (12.1) | Not built |
 | E8 component hooks | The left-toolbar button; Animal Storage for Bring to the trade centre | Built for hub rows; the zoo toolbar is new |
 | E9 park moves | Not needed: ZBM moves the animals itself, one at a time, each confirmed by the game, on BEAST's park tick. It is the only mod that does; the code can go to BEAST if another needs it | Not built |
-| E10 the UI mode, or ZBM's own hook | Auto's gate (no runs while the player is moving animals, a menu is open or the park isn't live) | Designed, not built |
+| E10 the UI mode | Not needed: the park tick says when the park isn't live, and the game answers each move itself (release 1 plan 9.16) | Designed, not built |
 | The park tick | Auto's schedule and the move engine | Built (phase 2) |
 
 11.2. **Pause between moves:** BEAST's global action pause (Trade Center Master spec 8.2: 1.5 s by default, never under 1 s), shared with every mod. ZBM has no pause of its own.
 
 ## 12. Stored data
 
-12.1. Per zoo, in ZBM's own BEAST slot, which ZBM splits by zoo: each species' settings (7.2 to 7.4), habitats set aside, hands-off animals, Auto's ledger (next run, the one-year holds, reversals) and the run records (4.3).
+12.1. Per zoo, in ZBM's own BEAST slot, which ZBM splits by zoo: each species' settings (7.2 to 7.4), habitats set aside, hands-off animals, Auto's ledger (next run, the one-year holds) and the run records (4.3).
 
 12.2. **Run history is kept as far back as it fits; the oldest runs go.** Settings and Auto's ledger are never dropped for it.
 - A run that moved nothing is kept as one line: its date, its kind and why nothing moved.
@@ -322,6 +337,8 @@ Everything else is per species, per zoo.
 | g | A plan whose zoo has changed | It goes out of date, says why, and offers Plan again (4.8); one plan a species, several at once |
 | h | Sick animals | No rule: sent like any other (7.6) |
 | i | Where the moves' code lives | In ZBM (11.1) |
+| j | Does Auto show a plan first | Never: not for Run now, nor the first run (4.12) |
+| k | PZ2QoL's rules that stop Auto by itself | Dropped (7.8) |
 
 15.2. Nothing is open.
 

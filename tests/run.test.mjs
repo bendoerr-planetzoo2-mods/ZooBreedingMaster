@@ -276,6 +276,11 @@ test('a run that moved nothing is one line: date, kind, why', () => {
     const rec = makeRun({ species: 'Lion', kind: 'auto', months: 840, startedAt: 5, model: before, info: INFO, plan: { moves: [], held: [{ id: 'b', why: 'it left there lately' }] } });
     const line = endRun(rec, 'done', 9);
     assert.deepEqual(line, { v: 1, species: 'Lion', kind: 'auto', at: 840, start: 5, end: 9, ended: 'nothing', why: 'Zuri: it left there lately' });
+    // the season its groups wait for, and the breeders with no partner, are told by the line too
+    const waits = makeRun({ species: 'Lion', kind: 'auto', months: 840, startedAt: 5, model: before, info: INFO, plan: { moves: [], seasonUntil: 843.00004, programme: { after: { idle: 2 } } } });
+    assert.deepEqual([waits.until, waits.idle], [843, 2]);
+    const kept = unpackRun(JSON.parse(JSON.stringify(packRun(endRun(waits, 'done', 9)))));
+    assert.deepEqual([kept.until, kept.idle], [843, 2]);
     // a game species id and wall-clock times as they come
     const real = Object.assign({}, line, { species: 'Warthog_Common', start: 1765763000000, end: 1765763040000, at: 843.4567 });
     assert.ok(runSize(real) < 190, `one line: ${runSize(real)} characters`);
