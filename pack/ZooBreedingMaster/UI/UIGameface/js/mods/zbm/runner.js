@@ -65,15 +65,15 @@ export function createRunner(env) {
         return entry;
     }
 
-    // closing: the zoo closes
-    function finish(entry, ending, closing = false) {
+    // cutOff: not over by itself or by Stop, so plan.ended isn't told (the zoo closes, or the game gives no answer)
+    function finish(entry, ending, cutOff = false) {
         const { run } = entry;
         active.splice(active.indexOf(entry), 1);
         delete run.going;
         const moved = run.moves.filter(m => m.state === 'moved').length;
         for (const m of run.moves) if (m.state === 'planned') delete m.note;
         endRun(run, ending === 'done' && !moved && run.moves.some(m => m.state === 'failed') ? 'refused' : ending, env.now());
-        if (entry.ended && !closing) entry.ended();
+        if (entry.ended && !cutOff) entry.ended();
         env.save();
         env.report('info', `${who(run)}: the run ended (${run.ended}), ${moved} of ${run.moves.length} moved`);
     }
@@ -103,7 +103,7 @@ export function createRunner(env) {
             }
             env.report('warn', `${who(run)}: ${name}: no answer from the game ${TRIES} times; the run stops`);
             setMoveState(run, todo.id, 'failed', 'No answer from the game');
-            finish(entry, 'stopped');
+            finish(entry, 'stopped', true);
         } else if (r.again) {
             finish(entry, 'stopped');
         } else {
@@ -189,7 +189,7 @@ export function createRunner(env) {
 
     return {
         // Move now. plan: { run, todo (planner.js), check() -> why it no longer fits, or null; started() when it begins; ended()
-        // when it is over, but not when the zoo closes under it }
+        // when it is over, but not when the zoo closes under it or the game gives no answer }
         start(plan) {
             if (queue.some(p => p.run === plan.run) || entryOf(plan.run)) return;
             queue.push(plan);

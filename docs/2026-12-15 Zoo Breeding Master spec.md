@@ -110,7 +110,8 @@ Status: draft 6: how Auto runs (4.12), its fixed rules (7.7), what the timeline'
 | An animal of the species is on the move | The species keeps its turn and the next one goes first |
 | The zoo changes while the plan is made | It is planned again |
 | The game refuses a move | It is on its row (4.11); the next run plans afresh |
-| The zoo is left, or the game quits, mid-run | The run ends as stopped, and the species is due again when the zoo is back |
+| The zoo is left, the game quits, or it gives no answer for 10 minutes, mid-run | The run ends as stopped, and the species is due again |
+| Auto is turned off and on again | A run at once, whatever was going on |
 | The page is closed | Auto goes on |
 
 ## 5. The run card

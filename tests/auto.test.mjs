@@ -7,7 +7,7 @@ import { register } from 'node:module';
 register('./gameface-loader.mjs', import.meta.url);
 const load = name => import(new URL(`../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/${name}`, import.meta.url));
 const { HERD_MS, RETRY_MS, SETTLE_MS, TICK_MS, createAuto } = await load('auto.js');
-const { createRunner } = await load('runner.js');
+const { AGAIN_MS, TRIES, createRunner } = await load('runner.js');
 const { createSettings } = await load('settings.js');
 
 const PAUSE = 1500, NOW = 852.5;
@@ -49,7 +49,7 @@ function zoo(next, list, moves = {}) {
         watch: fn => { watchers.add(fn); return () => watchers.delete(fn); }, refresh: () => { z.refreshed += 1; }, changed() {}, now: () => now,
         setTimeout: (fn, ms) => { id += 1; timers.set(id, [fn, now + ms, ms]); return id; }, clearTimeout: i => timers.delete(i), report: (...a) => z.reports.push(a.join(' ')) };
     const runner = createRunner(Object.assign({}, shared, { months: () => month, pinned: () => false, moved() {}, pauseMs: () => PAUSE,
-        move: todo => { log.push(`${todo.id}>${todo.to}`); const a = list.find(x => x.id === todo.id); a.hab = todo.to; return Promise.resolve({ moved: true, why: '' }); } }));
+        move: todo => { log.push(`${todo.id}>${todo.to}`); if (z.silent) return Promise.resolve({ moved: false, why: 'wait', again: true }); if (z.slow) return new Promise(r => { z.slow.push(() => r({ moved: true, why: '' })); }); const a = list.find(x => x.id === todo.id); a.hab = todo.to; return Promise.resolve({ moved: true, why: '' }); } }));
     const auto = createAuto(Object.assign({}, shared, { runner }));
     const settle = () => new Promise(r => setTimeout(r, 0));
     return Object.assign(z, { auto, runner, planner,
@@ -313,10 +313,12 @@ test('a plan that fails, and a species with no animals here: looked at again aft
         await z.pass(RETRY_MS);
         await z.herd();
         assert.deepEqual(z.log.slice(2), ['plan Lion auto']);
-        // the player doesn't wait for it: Run now, or Auto off and on
-        z.auto.now('Lion');
-        await z.herd();
-        assert.deepEqual(z.log.slice(3), ['plan Lion now']);
+        // the player doesn't wait for it: Run now, as often as it fails, or Auto off and on
+        for (const n of [3, 4]) {
+            z.auto.now('Lion');
+            await z.herd();
+            assert.deepEqual([z.log.slice(n), z.auto.wanted('Lion')], [['plan Lion now'], false]);
+        }
         z.settings.set('Lion', 'on', false);
         z.auto.turned('Lion');
         z.settings.set('Lion', 'on', true);
@@ -324,7 +326,7 @@ test('a plan that fails, and a species with no animals here: looked at again aft
         z.auto.turned('Lion');
         await z.settle();
         await z.herd();
-        assert.deepEqual([z.log.slice(4), z.next('Lion')], [['plan Lion auto'], NOW + 3]);
+        assert.deepEqual([z.log.slice(5), z.next('Lion')], [['plan Lion auto'], NOW + 3]);
     }
 });
 
@@ -338,6 +340,16 @@ test('the zoo closes mid-run: the run ends without a next date, so the species i
     assert.deepEqual([z.data.runs[0].ended, z.next('Lion'), z.watched()], ['stopped', 5, 0]);
     await z.pass(HERD_MS * 4);
     assert.equal(z.log.length, 2);
+    // a Run now long before its date is due again as well
+    const r = zoo({ Lion: NOW + 5 }, two(), { Lion: [['l', '2'], ['l', '3']] });
+    r.auto.open();
+    r.auto.now('Lion');
+    await r.settle();
+    await r.herd();
+    assert.equal(r.log.length, 2);
+    r.auto.close();
+    r.runner.close();
+    assert.deepEqual([r.data.runs[0].ended, r.next('Lion') <= NOW], ['stopped', true]);
     // while a plan is being made: what comes of it is dropped
     const p = zoo({ Lion: 5 }, two(), { Lion: [['l', '2']] });
     let go;
@@ -349,4 +361,80 @@ test('the zoo closes mid-run: the run ends without a next date, so the species i
     go();
     await p.settle();
     assert.deepEqual([p.log, p.data.runs, p.next('Lion')], [['plan Lion auto'], [], 5]);
+});
+
+test('the game gives no answer for ten minutes: the run is cut off, and the species is due again', async () => {
+    const z = zoo({ Lion: 0 }, two(), { Lion: [['l', '2'], ['l', '3']] });
+    z.silent = true;
+    z.auto.open();
+    await z.pass(SETTLE_MS + TICK_MS);
+    await z.herd();
+    await z.pass(AGAIN_MS * TRIES);
+    assert.deepEqual([z.data.runs[0].ended, z.log.length, z.next('Lion'), z.auto.due()], ['stopped', 1 + TRIES, 0, ['Lion']]);
+    z.silent = false;
+    await z.pass(TICK_MS);
+    await z.herd();
+    assert.deepEqual(z.log.slice(1 + TRIES), ['plan Lion auto', 'l>2']);
+});
+
+test('off and quickly on again: a run at once, though the old plan or the move in hand ends only then', async () => {
+    const flick = z => {
+        for (const on of [false, true]) {
+            z.settings.set('Lion', 'on', on);
+            z.auto.turned('Lion');
+        }
+    };
+    // while a move is with the game
+    const z = zoo({ Lion: 0 }, two(), { Lion: [['l', '2'], ['l', '3']] });
+    z.slow = [];
+    z.auto.open();
+    await z.pass(SETTLE_MS + TICK_MS);
+    await z.herd();
+    flick(z);
+    z.slow.shift()();
+    await z.settle();
+    assert.deepEqual([z.data.runs[0].ended, z.next('Lion'), z.auto.due()], ['stopped', 0, ['Lion']]);
+    await z.pass(PAUSE);
+    await z.herd();
+    await z.herd();
+    assert.deepEqual(z.log.slice(2), ['plan Lion auto', 'l>2']);
+    // while it is planned: that plan isn't moved, whatever it says, and the next one is made at once
+    for (const moves of [[['l', '2']], []]) {
+        const p = zoo({ Lion: 0 }, two(), { Lion: moves });
+        let go;
+        p.gate = new Promise(r => { go = r; });
+        p.auto.open();
+        await p.pass(SETTLE_MS + TICK_MS);
+        await p.herd();
+        flick(p);
+        p.gate = null;
+        go();
+        await p.settle();
+        assert.deepEqual(p.log, ['plan Lion auto', 'plan Lion auto'].concat(moves.map(([a, to]) => `${a}>${to}`)));
+        assert.equal(p.data.runs.length, 1);
+    }
+});
+
+test('off while its run waits for the pause after the last move: nothing is moved; on again, it is planned anew at once', async () => {
+    for (const again of [false, true]) {
+        const z = zoo({ Zebra: 0 }, two(), { Zebra: [['z', '4']] });
+        const { run, todo } = await z.planner.plan('Lion', 'manual');
+        run.moves.push({ id: 'l', state: 'planned' });
+        todo.push({ id: 'l', to: '2' });
+        z.auto.open();
+        await z.pass(SETTLE_MS + TICK_MS);
+        z.runner.start({ run, todo, check: () => null });
+        await z.settle();
+        await z.herd();
+        await z.herd();
+        assert.deepEqual([z.log.slice(1), z.runner.busy()], [['l>2', 'plan Zebra auto'], true], 'planned, its first move held back by the pause');
+        for (const on of again ? [false, true] : [false]) {
+            z.settings.set('Zebra', 'on', on);
+            z.auto.turned('Zebra');
+        }
+        await z.pass(PAUSE);
+        await z.herd();
+        await z.settle();
+        assert.deepEqual([z.log.slice(3), z.data.runs.length], again ? [['plan Zebra auto', 'z>4'], 2] : [[], 1]);
+    }
 });

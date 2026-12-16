@@ -7,7 +7,8 @@
 // - A plan needs the herd as it is: read within HERD_MS, and after the last run's moves. BEAST is asked for it only while a
 //   species' turn has come.
 // - A species with an animal on the move keeps its turn and lets the next one go first.
-// - The next date is set when a run ends, so one a quit cut off is due again when the zoo is back.
+// - The next date is set when a run ends, so one cut off (a quit, no answer from the game) is due again: a Run now too, as
+//   the press makes the species due.
 import { endRun } from './run.js';
 import { pruneLedger } from './kinautoledger.js';
 
@@ -23,6 +24,7 @@ export function createAuto(env) {
     const asked = [];           // the species Run now was pressed for, in that order
     const rest = new Map();     // species -> not looked at before this (ms)
     let held = new Map();       // species whose turn has come, with an animal on the move -> its name
+    const jobs = new Map();     // species -> { off: Auto was turned off meanwhile }: its last plan and run
     let making = null;          // the species being planned, or whose run is about to start
     let began = null;           // when the zoo's data was there (ms)
     let read = -Infinity;       // when a herd last came (ms)
@@ -62,6 +64,8 @@ export function createAuto(env) {
     }
 
     async function make(species, kind) {
+        const job = { off: false };
+        jobs.set(species, job);
         making = species;
         let plan;
         try {
@@ -72,17 +76,18 @@ export function createAuto(env) {
             plan = { why: `the plan failed: ${(e && e.stack) || e}` };
         }
         if (closed) return;
-        if (plan.run && plan.todo.length) {
-            start(species, plan);
+        if (plan.run && plan.todo.length && !job.off) {
+            start(species, plan, job);
             return;
         }
         making = null;
-        if (on(species)) {
+        if (!job.off) {
             if (plan.run) env.runs().push(endRun(plan.run, 'done', env.now()));
             if (plan.run || plan.why === 'stopped') {
                 done(species);
                 env.save();
             } else {
+                forget(species);            // still due; Run now can be pressed again
                 rest.set(species, env.now() + RETRY_MS);
             }
             env.report(plan.run || plan.why === 'stopped' ? 'info' : 'warn', `${species}: Auto: ${plan.run ? 'nothing to move' : plan.why}`);
@@ -91,14 +96,14 @@ export function createAuto(env) {
         next();
     }
 
-    function start(species, plan) {
+    function start(species, plan, job) {
         env.runner.start({ run: plan.run, todo: plan.todo,
             // the zoo changed while it was planned: planned again a little later. Or Auto was turned off
             check() {
-                const why = on(species) ? env.stale(plan) : 'Auto is off';
+                const why = job.off ? 'Auto was turned off' : env.stale(plan);
                 if (why) {
                     making = null;
-                    rest.set(species, env.now() + HERD_MS);
+                    if (!job.off) rest.set(species, env.now() + HERD_MS);
                     env.report('info', `${species}: Auto: not moved: ${why}`);
                 }
                 return why;
@@ -107,7 +112,7 @@ export function createAuto(env) {
                 making = null;
             },
             ended() {
-                done(species);
+                if (!job.off) done(species);
                 next();
             },
         });
@@ -176,6 +181,7 @@ export function createAuto(env) {
         // Run now: first in turn
         now(species) {
             if (!asked.includes(species)) asked.push(species);
+            env.settings().ledger.sp[species].next = 0;
             rest.delete(species);
             wake();
             env.changed();
@@ -185,6 +191,7 @@ export function createAuto(env) {
             rest.delete(species);
             if (!on(species)) {
                 forget(species);
+                if (jobs.has(species)) jobs.get(species).off = true;
                 for (const run of env.runner.going()) if (run.species === species && run.kind !== 'manual') env.runner.stop(run);
             }
             wake();
