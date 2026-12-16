@@ -31,11 +31,11 @@ const probeBox = e => (e.classList.contains('ZBM_probeRem') ? { width: 180 } : e
 test('the timeline: the past year and the year ahead by season, each mark in its place, scrolled back a season at a time', () => {
     const now = 71 * 12 + 1.5;
     const runs = [runAt('Lion', 70 * 12 + 1.5), runAt('Lion', now - 3, { moves: [], ended: 'nothing' }), runAt('Lion', now - 0.1, { ended: null, end: null, moves: [move('a', 'moved'), move('b', 'planned')] }),
-        runAt('Lion', 60 * 12), runAt('Lion', now - 1, { kind: 'manual' }), runAt('Zebra', now - 1), { bare: 1, species: 'Lion', kind: 'now', at: 70 * 12 + 4, ended: 'done', moved: 7 }];
+        runAt('Lion', 60 * 12), runAt('Lion', now - 1, { kind: 'manual' }), runAt('Lion', now - 2, { kind: 'thin', moves: [move('a', 'moved'), move('b', 'moved'), move('c', 'moved')] }), runAt('Zebra', now - 1), { bare: 1, species: 'Lion', kind: 'now', at: 70 * 12 + 4, ended: 'done', moved: 7 }];
     const lanes = [{ species: 'Lion', name: 'Lion', next: now - 5, wait: { from: now - 1, to: now + 2, why: 'mourning' } }];
     const t = timelineOf({ runs, lanes, now, seasons: SEASONS });
     assert.deepEqual(t.axis.map(a => a.text), ['Y70 Spring', 'Summer', 'Autumn', 'Winter', 'Y71 Spring', 'Summer', 'Autumn', 'Winter']);
-    assert.deepEqual(t.lanes[0].marks.map(m => [m.kind, m.count]), [['next', 0], ['done', 1], ['none', 0], ['run', 2], ['done', 7]], 'Manual runs and other species are not on the lane; the next one first, so the numbers are drawn over it');
+    assert.deepEqual(t.lanes[0].marks.map(m => [m.kind, m.count]), [['next', 0], ['done', 1], ['none', 0], ['run', 2], ['done', 3], ['done', 7]], 'Manual runs and other species are not on the lane, Thin out\'s are; the next one first, so the numbers are drawn over it');
     assert.ok(Math.abs(t.now - 13.5 / 24) < 1e-9);
     assert.equal(t.lanes[0].marks[0].at, t.now, 'a run that is due is next now, never in the past');
     assert.ok(Math.abs(t.lanes[0].marks[1].at - 1.5 / 24) < 1e-9);
@@ -782,6 +782,59 @@ test('a move on its way holds its habitat in the next species\' plan, through th
     p.mod.runner.sent = () => { asked += 1; return real(); };
     await p.mod.planner.plan(p.z.species[2], 'auto');
     assert.equal(asked, 2, 'where it may go, and who is there');
+});
+
+test('Thin out now on a Manual species: its plan to look over, then its moves; Plan again thins out again', async () => {
+    const p = await ready();
+    p.mod.main.choose('Wolf');
+    await settle();
+    p.press('Thin out now');
+    await settle();
+    assert.match(middle(p), /^Y71 Spring Thin out Planned, nothing moved yet · 4 moves Discard Move now/);
+    assert.equal(p.moves.length, 0);
+    const disabled = words => p.body.all('BEAST_button').find(b => b.text() === words).classList.contains('BEAST_disabled');
+    assert.deepEqual([disabled('Thin out now'), disabled('Run program')], [true, true], 'one plan a species');
+    const a = p.z.snap.animals.find(x => String(x.id) === p.mod.main.state().plans.get('Wolf').todo[0].id);
+    a.preg = true;
+    p.snapshot();
+    await settle();
+    p.press('Plan again');
+    await settle();
+    assert.match(middle(p), /Thin out Planned, nothing moved yet · \d+ moves?/);
+    assert.equal(p.mod.main.state().plans.get('Wolf').run.kind, 'thin');
+    p.press('Move now');
+    await settle();
+    await play(p);
+    const [run] = p.mod.zoo.data().runs;
+    assert.deepEqual([run.kind, run.ended, run.moves.every(m => m.state === 'moved' && m.to === 'Trade centre')], ['thin', 'done', true]);
+    assert.match(middle(p), /Thin out \d+ moved/);
+    // nobody to send away: the card says why
+    p.mod.main.choose('Lion');
+    await settle();
+    p.press('Thin out now');
+    await settle();
+    assert.match(middle(p), /Thin out Planned, nothing to move Discard Move now .*No habitat has more adults than the room kept for them/);
+    assert.equal(disabled('Move now'), true);
+});
+
+test('Thin out now on an Auto species: at once, on its lane, and its next run stays where it was', async () => {
+    const p = await autoZoo(['Wolf'], { data: { auto: { v: 2, sp: { Wolf: { on: true, every: 12, next: 860 } } } } });
+    p.button().onClick();
+    await seen(p);
+    p.mod.main.choose('Wolf');
+    const next = () => p.body.one('ZBM_right').text().match(/Next run (Y\d+ \w+)/)[1];
+    assert.deepEqual([next(), p.moves.length], ['Y71 Autumn', 0]);
+    p.press('Thin out now');
+    await settle();
+    await seen(p);
+    assert.ok(p.moves.length > 0, 'nothing to look over');
+    assert.equal(next(), 'Y71 Autumn', 'while it goes on too');
+    await play(p);
+    const [run] = runsOf(p);
+    assert.deepEqual([run.kind, run.ended, p.mod.settings().of('Wolf').next], ['thin', 'done', 860]);
+    assert.deepEqual(p.body.one('ZBM_lanes').all('ZBM_mark').map(m => m.text()).filter(Boolean), [String(run.moves.length)]);
+    p.mod.main.choose(null);
+    assert.match(middle(p), /Wolf Y71 Spring · Thin out \d+ moved/, 'All species opens on it');
 });
 
 test('Auto turned on while a Manual plan is being made: the plan is dropped, even one kept with the best so far', async () => {

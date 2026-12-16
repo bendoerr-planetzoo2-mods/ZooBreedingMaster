@@ -2,14 +2,15 @@
 // the middle, the programme panel on the right. This file holds what is chosen and puts the parts together
 // (specieslist.js, timeline.js, card.js, panel.js); park.js gives it BEAST's page and data. Each of the three columns is
 // drawn again on its own, so typing in the search, or a list left open, survives new data.
-// Manual runs are planned here and moved by runner.js; Auto's are auto.js's, and shown here. Thin out now and storage come
-// with Z7 and Z8 (actions: null until then, and their buttons disabled). No game imports, so Node tests it.
+// Manual runs are planned here and moved by runner.js; Auto's are auto.js's, and shown here. Thin out now goes the way of the
+// species: looked over on a Manual one, at once on Auto (spec 9.1). Storage comes with Z8 (actions: null until then, and its
+// buttons disabled). No game imports, so Node tests it.
 import { createUi, RECHECK_MS } from './ui.js';
 import { cardRows, drawCard, drawHistory, drawLast, planCard } from './card.js';
 import { drawAllPanel, drawMorePanel, drawSpeciesPanel } from './panel.js';
 import { drawSpeciesList } from './specieslist.js';
 import { drawTimeline, timelineOf } from './timeline.js';
-import { capital, historyOf, movedOf, runKey, seasonOf } from './words.js';
+import { capital, historyOf, movedOf, onLane, runKey, seasonOf } from './words.js';
 
 export const DATE_MS = 10000;       // the park's date is asked again this often while the page shows
 export const PROGRESS_MS = 400;
@@ -20,10 +21,10 @@ const SIDES_REM = 15 + 22 + 4 * 0.5555555556;
 
 // env: { document, body (the page's), store (zoostore.js), herd, planner, settings() (null before the zoo's data is there),
 // names: { species(id), seasons() }, watch(fn) -> off (fn on each new herd), stale(plan) -> why it no longer fits the zoo, or
-// null; runner (runner.js), auto (auto.js), onRun(fn) (fn on each change of a run or of Auto), now(), setTimeout, clearTimeout, report(status, text), actions: { bring, thin } }
+// null; runner (runner.js), auto (auto.js), onRun(fn) (fn on each change of a run or of Auto), now(), setTimeout, clearTimeout, report(status, text), actions: { bring } }
 export function createPage(env) {
     const ui = createUi(env);
-    const actions = Object.assign({ bring: null, thin: null }, env.actions);
+    const actions = Object.assign({ bring: null }, env.actions);
     const S = { chosen: null, picked: null, more: false, advanced: false, back: 0, query: '', folded: false };
     const tops = {};                                // each scrolling box's place, by name
     const keep = name => ({ get: () => tops[name] || 0, set: t => { tops[name] = t; } });
@@ -65,8 +66,8 @@ export function createPage(env) {
     const row = sp => env.herd.of(sp);
     const ready = () => !!(data() && env.settings() && env.herd.known());
     const isAuto = sp => env.settings().of(sp).on;
-    // an Auto species' next run: the one due, never before now; while one goes on, the one after it
-    const nextOf = sp => (months() == null ? null : goingOf(sp) ? months() + env.settings().of(sp).every : Math.max(env.settings().of(sp).next || 0, months()));
+    // an Auto species' next run: the one due, never before now; while one goes on, the one after it (Thin out now is none of them)
+    const nextOf = sp => (months() == null ? null : goingOf(sp) && goingOf(sp).kind !== 'thin' ? months() + env.settings().of(sp).every : Math.max(env.settings().of(sp).next || 0, months()));
     const seasonWord = m => seasons()[seasonOf(m)];
     const dateWord = m => `Y${Math.floor(m / 12)} ${seasonWord(m)}`;
     const { runner, auto } = env;
@@ -185,7 +186,7 @@ export function createPage(env) {
     // the run whose card shows in All species: the picked one, else the running one, else Auto's latest that moved animals
     // (most runs of a settled herd move none), else its latest
     function allRun() {
-        const list = runs().filter(r => r.kind === 'auto' || r.kind === 'now').reverse();
+        const list = runs().filter(onLane).reverse();
         return list.find(r => runKey(r) === S.picked) || running() || list.find(r => movedOf(r).moved) || list[0] || null;
     }
     function speciesRun() {
@@ -215,8 +216,9 @@ export function createPage(env) {
         draw();
     }
     function planAgain(sp) {
+        const { kind } = plans.get(sp).run;
         drop(sp);
-        plan(sp);
+        plan(sp, kind);
     }
     // the plan's run starts, or waits for the one being made (spec 4.9); checked just before (4.8)
     function moveNow(sp) {
@@ -351,6 +353,7 @@ export function createPage(env) {
                     on, next: on && months() != null ? (now ? 'Now' : dateWord(nextOf(sp))) : null, stored: stored.has(sp) ? stored.get(sp) : null, partners: partnersOf(sp),
                     herd: s ? { adults: s.adults, young: s.young, habitats: s.habitats.length, trade: s.trade } : { adults: 0, young: 0, habitats: 0, trade: 0 },
                     run: { label: on ? 'Run now' : 'Run programme', disabled: busy || !s, onClick: () => (on ? auto.now(sp) : plan(sp)) },
+                    thin: { label: 'Thin out now', disabled: busy || !s, onClick: () => (on ? auto.now(sp, 'thin') : plan(sp, 'thin')) },
                     // a plan to look over is a Manual run's (spec 4.2)
                     flipAuto: () => {
                         drop(sp);
@@ -358,7 +361,7 @@ export function createPage(env) {
                         o.set('on', !on);
                         auto.turned(sp);
                     },
-                    bring: actions.bring, thin: actions.thin,
+                    bring: actions.bring,
                     more: () => { S.more = true; tops.panel = 0; drawRight(); },
                 })));
             }
@@ -385,10 +388,10 @@ export function createPage(env) {
             progress();
         }, PROGRESS_MS);
     }
-    // a Manual run
-    async function plan(sp) {
+    // a Manual run, or Thin out alone on a Manual species ('thin')
+    async function plan(sp, kind = 'manual') {
         whys.delete(sp);
-        const going = env.planner.plan(sp, 'manual');
+        const going = env.planner.plan(sp, kind);
         draw();
         progress();
         let r = null;

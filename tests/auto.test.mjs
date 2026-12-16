@@ -151,6 +151,34 @@ test('what the ledger holds of animals gone, and of moves over a year ago, goes 
     assert.deepEqual(Object.keys(z.settings.ledger.hist), ['gl']);
 });
 
+test('Thin out now: first in turn, at once, and the schedule stays; cut off, it isn\'t due again', async () => {
+    const z = zoo({ Lion: NOW + 2, Zebra: 0 }, two(), { Lion: [['l', 'trade']] });
+    z.auto.open();
+    z.auto.now('Lion', 'thin');
+    z.auto.now('Lion');
+    assert.deepEqual([z.auto.wanted('Lion'), z.next('Lion')], [true, NOW + 2], 'one ask a species: the first');
+    await z.settle();
+    await z.herd();
+    assert.deepEqual([z.log, z.data.runs[0].kind, z.data.runs[0].ended, z.next('Lion'), z.auto.wanted('Lion')], [['plan Lion thin', 'l>trade'], 'thin', 'done', NOW + 2, false]);
+    // nothing to send away: one line, the same
+    z.moves.Lion = [];
+    await z.pass(HERD_MS);
+    z.auto.now('Lion', 'thin');
+    for (let i = 0; i < 2; i++) await z.herd();
+    const last = z.data.runs.filter(r => r.species === 'Lion').pop();
+    assert.deepEqual([last.kind, last.ended, z.next('Lion'), z.auto.wanted('Lion')], ['thin', 'nothing', NOW + 2, false]);
+    // the zoo closes under it
+    const c = zoo({ Lion: NOW + 2 }, two(), { Lion: [['l', 'trade']] });
+    c.slow = [];
+    c.auto.open();
+    c.auto.now('Lion', 'thin');
+    await c.settle();
+    await c.herd();
+    c.auto.close();
+    c.runner.close();
+    assert.deepEqual([c.data.runs[0].ended, c.next('Lion')], ['stopped', NOW + 2]);
+});
+
 test('hands off stays with an animal that is out of the zoo when a run ends: in storage, say', async () => {
     const z = zoo({ Lion: 0 }, two());
     z.settings.ledger.pins = { gl: 1, stored: 1 };

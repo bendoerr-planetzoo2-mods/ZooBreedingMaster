@@ -31,6 +31,12 @@ const HERD = 'The move is for the herd as a whole: its family lines, the make-up
 const full = place => `${place} had more adults than the room kept for them`;        // the setting "Room kept for adults"
 const FIRST = 'Thin out sends the old and the infertile away first, so that there is room for breeders and young';
 
+// thinned out for its genes. The planner says "weaker" of every one it ranks by them; with little room kept, those above the
+// herd's average go too
+const weaker = (place, p, own, than, whose) => (Number(own) < Number(than)
+    ? [`Weaker genes: ${own}%`, [`${full(place)}, and the weakest go first`, `${capital(p.his)} four genes average ${own}%, ${whose} ${than}%`]]
+    : ['Over the room for adults', [full(place), `${capital(p.his)} four genes average ${own}%, but the ones who stay have better genes or are needed`]]);
+
 // [what the planner says, (x, its match) -> [the row's words, the tooltip's sentences]]. x: { p (the animal's pronouns), He, to,
 // from, there (what it does instead of staying), m (the move), run }
 const MOVES = [
@@ -57,6 +63,7 @@ const MOVES = [
     [/^young: back to its (mother|father)'s habitat$/, ({ He, p }, [, parent]) => [`Back to ${p.his} ${parent}`, [`${He} is young and was at the trade centre`, `${He} goes to the habitat ${p.his} ${parent} lives in`]]],
     [/^young: back to its habitat$/, ({ He, p }) => [`Back to ${p.his} habitat`, [`${He} is young and was at the trade centre`, `${He} goes back to the habitat ${p.he} came from`]]],
     [/^young: back to a habitat$/, ({ He }) => ['Back to a habitat', [`${He} is young and was at the trade centre`, `${He} goes to the habitat with the most room`]]],
+    [/^too old to breed, and it leads its group/, ({ He, p, from }) => ['Too old to breed', [`${He} is too old to breed, and leads the group in ${from}`, `Only the leaders breed, so ${p.he} keeps the others from it`]]],
     // Thin out
     [/^Thin out: too old to breed$/, () => ['Too old to breed', [FIRST]]],
     [/^Thin out: infertile$/, () => ['Infertile', [FIRST]]],
@@ -67,8 +74,8 @@ const MOVES = [
     [/^Thin out: (fertile for .+ more), and it does not lead its pack/, ({ He, p }, [, text]) => [text, [`${He} doesn't lead ${p.his} pack, so ${p.he} doesn't breed in it, and is ${text}`, `${He} goes while ${p.he} can still be traded`]]],
     [/^Thin out: (fertile for .+ more)$/, ({ p, from }, [, text]) => [text, [`${full(from)}, and ${p.his} breeding years end soon`]]],
     [/^Thin out: related to (\d+) in this habitat$/, ({ He, from }, [, n]) => [`Related to ${count(n, 'other')}`, [full(from), `${He} is close kin to ${count(n, 'other')} there`]]],
-    [/^Thin out: weaker genes \((\d+); best here (\d+)\)$/, ({ from, p }, [, own, best]) => [`Weaker genes: ${own}%`, [`${full(from)}, and the weakest go first`, `${capital(p.his)} four genes average ${own}%, the best there ${best}%`]]],
-    [/^Thin out: weaker genes than the rest of the herd \((\d+); herd average (\d+)\)$/, ({ p }, [, own, herd]) => [`Weaker genes: ${own}%`, [`${full('The herd')}, and the weakest go first`, `${capital(p.his)} four genes average ${own}%, the herd's ${herd}%`]]],
+    [/^Thin out: weaker genes \((\d+); best here (\d+)\)$/, ({ from, p }, [, own, best]) => weaker(from, p, own, best, 'the best there')],
+    [/^Thin out: weaker genes than the rest of the herd \((\d+); herd average (\d+)\)$/, ({ p }, [, own, herd]) => weaker('The herd', p, own, herd, 'the herd\'s')],
     [/^Thin out: (0% fertility genes)$/, (x, [, text]) => [text, ['Thin out sends those away from every habitat, full or not']]],
     [/^Thin out: surplus$/, ({ from }) => ['Over the habitat\'s room', [full(from)]]],
     [/^Thin out: goes with its mate (.+) \(bonded pairs stay together\)$/, (x, [, name]) => [`Goes with ${name}`, [`${name} goes too, and bonded pairs stay together`]]],

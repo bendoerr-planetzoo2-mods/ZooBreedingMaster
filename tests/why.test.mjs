@@ -47,6 +47,16 @@ test('a pack: its new leader with the best mate there, the one who led it', () =
         ['A better pair leads', 'The eldest lead a pack, and in Habitat 1 he would be one of them', 'A better pair is to lead it, so he goes to the trade centre']);
 });
 
+test('thinned out for its genes: weaker only when they are; with little room kept, better ones go too', () => {
+    const go = { to: 'Trade centre' };
+    assert.deepEqual(say('Thin out: weaker genes than the rest of the herd (54; herd average 73)', go),
+        ['Weaker genes: 54%', 'The herd had more adults than the room kept for them, and the weakest go first', 'Her four genes average 54%, the herd\'s 73%']);
+    assert.deepEqual(say('Thin out: weaker genes than the rest of the herd (81; herd average 73)', go),
+        ['Over the room for adults', 'The herd had more adults than the room kept for them', 'Her four genes average 81%, but the ones who stay have better genes or are needed']);
+    assert.deepEqual(say('Thin out: weaker genes (58; best here 67)', go).slice(0, 3), ['Weaker genes: 58%', 'Habitat 1 had more adults than the room kept for them, and the weakest go first', 'Her four genes average 58%, the best there 67%']);
+    assert.equal(say('Thin out: weaker genes (67; best here 67)', go)[0], 'Over the room for adults');
+});
+
 test('what became of a move comes first, in the row and in the tooltip', () => {
     assert.deepEqual(say('To breed with Madu', { ...pair, note: 'waits until Kito has left' }), ['Waits until Kito has left · To breed with Madu', 'Waits until Kito has left', 'Madu is her mate in Habitat 2: their young average 84%, 96% at best']);
     // a reason of some other version: as it is, and the tooltip only with a note
@@ -56,7 +66,7 @@ test('what became of a move comes first, in the row and in the tooltip', () => {
 // Every reason written in the planner's files, with numbers and names filled in: none is left as the planner words it, the
 // row's words fit the column at a normal Font Size (about 36 letters), and no tooltip repeats its row
 const MOVES = ['breeding programme', 'from the trade centre into a breeding group', 'no place in a breeding group', 'over the group make-up (on contraception)', 'over the group make-up (not breeding)',
-    'too young until 2 years', 'young: back to its mother\'s habitat', 'young: back to its father\'s habitat', 'young: back to its habitat', 'young: back to a habitat'].concat(['too old to breed', 'infertile', 'an extra male (harem: one breeding male per habitat)',
+    'too young until 2 years', 'too old to breed, and it leads its group: only the leaders breed', 'young: back to its mother\'s habitat', 'young: back to its father\'s habitat', 'young: back to its habitat', 'young: back to a habitat'].concat(['too old to breed', 'infertile', 'an extra male (harem: one breeding male per habitat)',
     'an extra male (one breeding female here: room for 2 breeding males)', 'an extra male (1 ♂ : 3 ♀: room for 1 breeding male here)', 'an extra female (the game allows 2 adult females in a group of females only)', 'an extra male (the game allows 1 adult male in a mixed group)',
     'fertile for about 2 years more, and it does not lead its pack: it goes while it can still be traded', 'fertile for under a year more', 'related to 3 in this habitat', 'weaker genes (58; best here 67)', 'weaker genes than the rest of the herd (54; herd average 56)',
     '0% fertility genes', 'surplus', 'goes with its mate Kito (bonded pairs stay together)'].map(t => `Thin out: ${t}`));
@@ -79,7 +89,7 @@ test('every reason the planner gives has its words, for each sex', () => {
 
 test('the reasons above are the ones in the planner\'s files', () => {
     const src = ['kinprogramme.js', 'kincull.js', 'kinautocore.js', 'kinstrands.js'].map(f => readFileSync(new URL(`../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/${f}`, import.meta.url), 'utf8')).join('\n');
-    for (const part of ['breeding programme', 'into a breeding group', 'no place in a breeding group', 'on contraception', 'not breeding', 'too old to breed', 'infertile', 'harem: one breeding male per habitat', 'one breeding female here: room for', 'the game allows', 'does not lead its pack',
+    for (const part of ['breeding programme', 'into a breeding group', 'no place in a breeding group', 'on contraception', 'not breeding', 'and it leads its group: only the leaders breed', 'too old to breed', 'infertile', 'harem: one breeding male per habitat', 'one breeding female here: room for', 'the game allows', 'does not lead its pack',
         'in this habitat', 'best here', 'weaker genes than the rest of the herd', '0% fertility genes', 'surplus', 'goes with its mate', 'it led its pack: a better pair leads now', 'it would lead its pack (the eldest leads)', 'to lead a pack (only the leaders breed)',
         'it left there lately', 'the trade centre is full', 'stays until grown up', 'the last breeder of its sex stays', 'carries the best', 'the last carrier of the best', 'the best pair for a 100% young', 'whose young can be 100% in', 'strand the pairs lack', 'stays with its mother',
         'the breeding season is on', 'the breeding season starts within a month', 'and its change goes with', 'its new leaders could not breed in it', 'groups change their breeding leaders in one run', 'than the game allows (']) assert.ok(src.includes(part), part);

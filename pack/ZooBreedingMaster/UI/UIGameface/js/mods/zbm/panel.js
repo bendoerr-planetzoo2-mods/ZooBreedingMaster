@@ -59,8 +59,8 @@ export function drawSetting(ui, s, o) {
     return drop(n ? String(n) : 'None', () => o.animals.map(a => ({ id: a.id, label: a.name, on: pins().has(a.id) })), id => o.togglePin(id), true);
 }
 
-// o: { species, name, on, next ("Y71 Summer"), run: { label, disabled, onClick }, herd: { adults, young, habitats, trade },
-// stored, partners, unsaved, more(), flipAuto(), bring, thin, ... (drawSetting) }
+// o: { species, name, on, next ("Y71 Summer"), run and thin: { label, disabled, onClick }, herd: { adults, young, habitats, trade },
+// stored, partners, unsaved, more(), flipAuto(), bring, ... (drawSetting) }
 export function drawSpeciesPanel(ui, o) {
     const pane = ui.el('BEAST_pane ZBM_panel');
     const well = ui.scroller('ZBM_panelWell', o.keep);
@@ -76,7 +76,7 @@ export function drawSpeciesPanel(ui, o) {
     for (const [label, value] of facts) list.appendChild(fact(ui, label, value));
     const buttons = ui.el('ZBM_buttons');
     if (o.stored) buttons.appendChild(ui.button(`Bring ${o.stored} from storage`, { disabled: !o.bring, onClick: o.bring }));
-    ui.add(buttons, ui.button('Thin out now', { disabled: !o.thin, onClick: o.thin }), ui.button('More settings', { onClick: o.more }));
+    ui.add(buttons, ui.button(o.thin.label, { disabled: o.thin.disabled, onClick: o.thin.onClick }), ui.button('More settings', { onClick: o.more }));
     return ui.add(pane, well.root, buttons);
 }
 

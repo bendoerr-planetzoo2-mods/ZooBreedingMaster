@@ -1,7 +1,7 @@
 // Zoo Breeding Master: one species' run planned for the zoo as it is now (spec 4.1, 4.7; release 1 plan Z4): Thin out
 // first when the species' setting says so, then the programme, with PZ2QoL's own steps (kinautocore.js prepareAutoRun,
-// finishAutoRun) around its search (kinprogramme.js), in slices so the page keeps drawing. The result is a run's record
-// (run.js makeRun), planned and not moved. One plan at a time. No game imports at the top, so Node tests it.
+// finishAutoRun) around its search (kinprogramme.js), in slices so the page keeps drawing; or Thin out alone (spec 9.1). The
+// result is a run's record (run.js makeRun), planned and not moved. One plan at a time. No game imports at the top, so Node tests it.
 import { calendarMonths, finishAutoRun, prepareAutoRun, programmeOptionsFor } from './kinautocore.js';
 import { ledgerView } from './kinautoledger.js';
 import { planProgrammeAsync } from './kinprogramme.js';
@@ -31,6 +31,12 @@ export function placesFor(destinations, model, species, assignments, sent = []) 
     return Object.assign({}, destinations, { bySpecies: Object.assign({}, destinations.bySpecies, { [species]: mine }) });
 }
 
+// why Thin out moves nothing. thin: kincull.js cullPlan's habitats
+function thinNote(thin, place) {
+    const over = ((thin && thin.habitats) || []).map(h => ({ place: place(h.hab), n: h.keptAdults - h.target })).filter(x => x.n > 0).sort((a, b) => b.n - a.n)[0];
+    return over ? `${over.place} has ${over.n} adult${over.n === 1 ? '' : 's'} more than the room kept for them, but none to spare` : 'No habitat has more adults than the room kept for them';
+}
+
 // env: { asks (asks.js), herd (herd.js), settings() (settings.js), now(), search (kinprogramme.js planProgrammeAsync when left
 // out; a test sees what it is given), sent() (runner.js: the moves whose animals may not have arrived) }
 export function createPlanner(env) {
@@ -44,8 +50,9 @@ export function createPlanner(env) {
     // the habitats a plan's figures rest on: those the programme planned with that the species lives in or goes to. The game
     // is always "still measuring" a free one nobody asked about (S38)
     const uses = (r, todo, species) => {
-        const mine = new Set(env.herd.of(species).habitats.map(String).concat(todo.map(t => t.to)));
-        return (r.habitats || []).map(String).filter(h => mine.has(h));
+        const mine = env.herd.of(species).habitats.map(String);
+        const all = new Set(mine.concat(todo.map(t => t.to)));
+        return r ? (r.habitats || []).map(String).filter(h => all.has(h)) : mine;
     };
 
     async function askZoo() {
@@ -69,8 +76,9 @@ export function createPlanner(env) {
     }
 
     // the one-year hold on moved animals is Auto's (spec 7.7): the player looks a Manual plan over, so there only hands off counts
-    const viewFor = (kind, view) => (kind === 'manual' ? { pinned: view.pinned } : view);
+    const viewFor = (looked, view) => (looked ? { pinned: view.pinned } : view);
 
+    // kind: run.js RUN_KINDS. 'thin' is Thin out alone, whatever the species' Thin out first and Trade centre breeders say
     // -> { run (its record, planned), todo (its moves for the game: [{ id, guid, to (a habitat's id or 'trade'), wait (the
     // planner's, kinautocore.js waitsReady) }], in the record's order), uses (plancheck.js), estimates ([text]), place(habitat
     // id) -> its name }, or { why } when there is none: 'busy', 'no animals', 'no answer', 'stopped'
@@ -84,7 +92,7 @@ export function createPlanner(env) {
             if (j.cancelled) return { why: 'stopped' };
             if (!known || !known.destinations) return { why: 'no answer' };
             const s = env.settings();
-            const set = s.of(species);
+            const set = s.of(species), thin = kind === 'thin';
             const model = env.herd.model(set.kin);
             if (!model || !env.herd.of(species)) return { why: 'no animals' };
             const assignments = s.habitats(model);
@@ -93,8 +101,8 @@ export function createPlanner(env) {
             const tune = runTuning(set.tune, { search: getPref(SEARCH_PREF) });
             const free = zoo && typeof zoo.tcMax === 'number' && typeof zoo.tcCount === 'number' ? Math.max(0, zoo.tcMax - zoo.tcCount) : null;
             const years = months() == null ? 0 : months() / 12;
-            const input = { model, species, info, destinations, assignments, settings: set, ratio: set.ratio,
-                view: viewFor(kind, ledgerView(s.ledger, model, years, at)), tradeFree: free, tune, months: months() };
+            const input = { model, species, info, destinations, assignments, settings: thin ? Object.assign({}, set, { thin: true, trade: false }) : set, ratio: set.ratio,
+                view: viewFor(kind === 'manual' || (thin && !set.on), ledgerView(s.ledger, model, years, at)), tradeFree: free, tune, months: months() };
             const prep = prepareAutoRun(input);
             const options = programmeOptionsFor(prep.settings, set.ratio, prep.pins, tune, prep.waive, prep.waiveGain);
             // Deep is for the runs the player starts by hand (spec 7.5)
@@ -106,9 +114,9 @@ export function createPlanner(env) {
                     wallLimitMs: d.limitMin > 0 ? d.limitMin * 60000 : Infinity, stop: () => j.stop });
             }
             const cpu = CPU_STEPS.normal;
-            const r = await search(prep.model, species, info || {}, destinations, { assignments: prep.assignments, options,
+            const r = thin ? null : await search(prep.model, species, info || {}, destinations, { assignments: prep.assignments, options,
                 sliceMs: cpu.sliceMs, restMs: cpu.restMs, onProgress: p => { j.progress = p; }, isCancelled: () => j.cancelled || (j.stop && !j.deep) });
-            if (j.cancelled || !r) return { why: 'stopped' };
+            if (j.cancelled || (thin ? j.stop : !r)) return { why: 'stopped' };
             const done = finishAutoRun(input, prep, r);
             const waits = new Set(done.waits || []);
             const todo = (done.moves || []).concat(done.waits || []).map(m => {
@@ -116,9 +124,10 @@ export function createPlanner(env) {
                 return Object.assign({ id: String(m.id), guid: (a && a.guid) || '', to: String(m.to) }, waits.has(m) ? { wait: m } : {});
             });
             const place = hab => placeName(model, hab, destinations);
+            if (thin && !todo.length) done.notes.unshift(thinNote(done.thin, place));
             return {
                 run: makeRun({ species, kind, months: months(), startedAt: at, model, info: info || {}, destinations, kinRule: tuningCull(tune).kinRule, plan: done }),
-                todo, uses: usesOf(model, species, todo, s.planPrint(species, model), sent()), estimates: estimatesOf(info, uses(r, todo, species), place), place,
+                todo, uses: usesOf(model, species, todo, s.planPrint(species, model), sent(), thin), estimates: estimatesOf(info, uses(r, todo, species), place, !thin), place,
             };
         } finally {
             if (job === j) job = null;
