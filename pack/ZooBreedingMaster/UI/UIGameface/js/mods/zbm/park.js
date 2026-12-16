@@ -79,7 +79,7 @@ export function install(env) {
             if (!met) {
                 met = true;
                 settings.rekey(herd.model());
-                if (settleRuns(runs(), herd.model(), runner.going())) save();
+                if (settleRuns(runs(), herd.model(), runner.going(), settings.ledger)) save();
             }
             fn();
         });

@@ -11,6 +11,7 @@ const { SILENT_MS, createMoves } = await load('moves.js');
 const { estimatesOf, staleWhy, usesOf } = await load('plancheck.js');
 const { placesFor } = await load('planner.js');
 const { explainMoves, tooYoungUntil } = await load('explain.js');
+const { emptyLedger, noteModMove } = await load('kinautoledger.js');
 const { packRun, unpackRun } = await load('run.js');
 const { stateOf } = await load('words.js');
 
@@ -235,9 +236,20 @@ test('a habitat stays taken while its animal waits for a keeper, however many he
     assert.deepEqual([w.runner.busy(), w.runner.behind()], [false, true], 'only a wait is left: the next plan may start, once the herd shows the move');
     assert.deepEqual(w.runner.sent(), [{ id: 'n', to: '2', seq: 1 }, { id: 'd', to: '4' }]);
     assert.equal(staleWhy(free4, modelOf(dogs), '', names, w.runner.sent()), 'Lion moved into Habitat 4');
-    await w.herd();
+    await w.herd(h => { h.n.hab = '2'; });
     await w.herd();
     assert.equal(w.runner.behind(), false);
+    // with the game now, not yet made
+    await w.tick();
+    assert.deepEqual([w.asked, w.runner.sent()], [['n>2', 'd>4'], [{ id: 'd', to: '4' }]]);
+    assert.equal(staleWhy(free4, modelOf(dogs), '', names, w.runner.sent()), 'Lion moved into Habitat 4');
+    // refused: it is free, though another move of the run still waits
+    const c = zoo([animal('n', '1', { moving: true }), animal('d', '2'), animal('e', '3')]);
+    c.runner.start(planOf([['d', '4', { after: [], names: [], from: '2', at: '2' }], ['e', '1', { after: ['n'], names: ['N'], from: '3', at: '1' }]]));
+    await c.herd();
+    assert.deepEqual([c.asked, c.runner.sent()], [['d>4'], [{ id: 'e', to: '1' }, { id: 'd', to: '4' }]]);
+    await c.answer(false, 'The game refused the move');
+    assert.deepEqual(c.runner.sent(), [{ id: 'e', to: '1' }]);
     // turned back instead: the habitat is free again
     const b = zoo([animal('a', '1')]);
     b.runner.start(planOf([['a', '4']]));
@@ -375,6 +387,29 @@ test('a run a quit left open is ended by where its animals are, matched by GUID'
     const whole = unpackRun(JSON.parse(JSON.stringify(packRun(planOf([['a', '2']]).run))));
     settleRuns([whole], model);
     assert.equal(whole.ended, 'done', 'every move was made');
+});
+
+test('a run a quit left open: the moves it made get their year\'s hold, as if noted when they were made', () => {
+    const { run } = planOf([['a', '2'], ['b', '3'], ['c', 'trade'], ['d', 'trade'], ['e', '2'], ['f', '4']]);
+    run.moves[1].from = 'Trade centre';
+    run.moves[5].state = 'moved';       // saved as made, with its hold, when another run began
+    const model = modelOf([animal('11', '2', { guid: 'ga' }), animal('12', '1', { guid: 'gb', moving: true }), animal('14', 'trade', { guid: 'gd' }), animal('15', '1', { guid: 'ge' }), animal('16', '4', { guid: 'gf' })]);
+    model.snapshot = { habs: [{ id: '1', hid: 71, name: 'Habitat 1' }] };
+    const ledger = Object.assign(emptyLedger(), { hist: { ga: [['Habitat 3', '73', 69.5]] }, leave: { gb: 1 } });
+    settleRuns([run], model, [], ledger);
+    assert.deepEqual(states(run), ['moved', 'moved', 'moved', 'moved', 'stopped', 'moved']);
+    const at = Math.round(850 / 12 * 1000) / 1000;
+    assert.deepEqual(ledger.hist, { ga: [['Habitat 3', '73', 69.5], ['Habitat 1', '71', at]], gb: [['Trade centre', 'trade', at]], gc: [['Habitat 1', '71', at]], gd: [['Habitat 1', '71', at]] });
+    assert.deepEqual(ledger.leave, { gc: 1, gd: 1 }, 'sent to the trade centre: not brought back; brought from it: no longer');
+    const same = Object.assign(emptyLedger(), {});
+    noteModMove(same, modelOf([animal('14', '1', { guid: 'gd' })]), '14', '1', 'trade', 850 / 12);
+    assert.deepEqual([same.hist.gd[0][0], same.hist.gd[0][2], same.leave.gd], ['Habitat 1', ledger.hist.gd[0][2], 1], 'the same as a move noted as it is made');
+    // with no date a hold can't end, so there is none
+    const undated = planOf([['a', '2']]).run;
+    undated.at = null;
+    const none = emptyLedger();
+    settleRuns([undated], model, [], none);
+    assert.deepEqual([undated.ended, none.hist], ['done', {}]);
 });
 
 test('a plan out of date: what it uses has changed, in words; the rest of the zoo may change', () => {

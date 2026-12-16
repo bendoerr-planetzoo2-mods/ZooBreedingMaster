@@ -607,9 +607,9 @@ async function seen(p) {
     await settle();
     await idle(p);
 }
-// the moves of the run going on, each made by the game, its animal put where it was sent
-async function play(p) {
-    for (let n = 0; n < 60; n++) {
+// the moves of the run going on (at most so many), each made by the game, its animal put where it was sent
+async function play(p, most = 60) {
+    for (let n = 0; n < most; n++) {
         const m = p.moves[p.moves.length - 1];
         if (!m || m.done) return;
         m.done = true;
@@ -696,6 +696,34 @@ test('a run Auto was making when the zoo closed is ended as it comes back, with 
     p.page.hide('world');
     await settle();
     assert.deepEqual([JSON.parse(p.disk.slot.zoos.f_hub_1.text).runs[0].ended, p.mod.settings().of(sp).next], ['stopped', 0]);
+});
+
+test('a quit after two moves: those animals keep their year\'s hold, so the run made anew leaves them where they are', async () => {
+    const z = makeZoo('zbm-3');
+    let moved = 0;
+    for (const sp of z.species) {
+        const p = await autoZoo([sp]);
+        p.snapshot();
+        await idle(p);
+        const run = runsOf(p)[0];
+        if (run.ended || run.moves.length < 3) continue;
+        await play(p, 2);
+        const gone = run.moves.filter(m => m.state === 'moved');
+        assert.equal(gone.length, 2);
+        assert.deepEqual(Object.keys(p.mod.settings().ledger.hist).sort(), gone.map(m => m.guid).sort());
+        // the game ends at once: what was saved as the run began, and the animals where they are
+        const back = await autoZoo([], { slot: clone(p.disk.slot) });
+        back.z.snap.animals = clone(p.z.snap.animals);
+        await seen(back);
+        const [was, anew] = runsOf(back);
+        assert.deepEqual([was.ended, was.moves.filter(m => m.state === 'moved').map(m => m.guid), anew.species], ['stopped', gone.map(m => m.guid), sp]);
+        const { hist, leave } = back.mod.settings().ledger;
+        assert.deepEqual(Object.keys(hist).sort(), gone.map(m => m.guid).sort(), 'held, though the quit lost what was noted');
+        assert.deepEqual(Object.keys(leave).sort(), gone.filter(m => m.to === 'Trade centre').map(m => m.guid).sort());
+        assert.deepEqual((anew.moves || []).filter(m => hist[m.guid]).map(m => m.name), [], `${sp}: none moved again`);
+        moved += 1;
+    }
+    assert.ok(moved > 0, 'a run of three moves or more');
 });
 
 test('All species: opened on Auto\'s last run that moved animals; the breeding season it waits for, on its lane and in the panel', async () => {

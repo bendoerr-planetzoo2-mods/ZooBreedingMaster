@@ -31,6 +31,7 @@ export function createAuto(env) {
     let off = null;
     let timer = null;
     let asking = false;         // the park's date is being asked
+    let dated = false;          // what is kept was held against the loaded zoo's date
     let closed = false;
 
     const on = sp => env.settings().of(sp).on;
@@ -60,7 +61,10 @@ export function createAuto(env) {
         forget(sp);
         if (months == null || !ledger.sp[sp]) return;
         ledger.sp[sp].next = Math.round((months + ledger.sp[sp].every) * 10000) / 10000;
+        // the player's own marks stay: an animal hands off may be in storage for a while
+        const pins = Object.assign({}, ledger.pins);
         pruneLedger(ledger, env.herd.model(), months / 12);
+        ledger.pins = pins;
     }
 
     async function make(species, kind) {
@@ -121,6 +125,10 @@ export function createAuto(env) {
 
     function next() {
         if (closed) return;
+        if (!dated && env.planner.months() != null) {
+            dated = true;
+            env.settings().loadedAt(env.planner.months());
+        }
         const list = due();
         if (!list.length) {
             if (!making) unwatch();

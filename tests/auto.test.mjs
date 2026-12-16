@@ -151,6 +151,37 @@ test('what the ledger holds of animals gone, and of moves over a year ago, goes 
     assert.deepEqual(Object.keys(z.settings.ledger.hist), ['gl']);
 });
 
+test('hands off stays with an animal that is out of the zoo when a run ends: in storage, say', async () => {
+    const z = zoo({ Lion: 0 }, two());
+    z.settings.ledger.pins = { gl: 1, stored: 1 };
+    z.auto.open();
+    await z.pass(SETTLE_MS + TICK_MS);
+    await z.herd();
+    assert.deepEqual([z.next('Lion'), z.settings.ledger.pins], [NOW + 3, { gl: 1, stored: 1 }]);
+});
+
+test('an older save loaded: a next run further off than one Run every is due, and what was moved after that date isn\'t held', async () => {
+    // saved a year and more later: the lions' next run, and holds from then
+    const z = zoo({ Lion: NOW + 15, Zebra: NOW + 2 }, two(), { Lion: [['l', '2']] });
+    const at = months => Math.round(months / 12 * 1000) / 1000;
+    Object.assign(z.settings.ledger, {
+        hist: { gl: [['Habitat 3', '', at(NOW - 5)], ['Habitat 2', '', at(NOW + 8)]], gz: [['Habitat 4', '', at(NOW + 1)]], gk: [['Habitat 4', '', at(NOW)]] },
+        leave: { gz: 1, gk: 1 },
+    });
+    z.list.push(animal('k', 'Zebra', '3'));
+    z.auto.open();
+    await z.settle();
+    assert.deepEqual([z.next('Lion'), z.next('Zebra')], [0, NOW + 2], 'the zebras\' is within their three months: it stands');
+    assert.deepEqual([z.settings.ledger.hist, z.settings.ledger.leave], [{ gl: [['Habitat 3', '', at(NOW - 5)]], gk: [['Habitat 4', '', at(NOW)]] }, { gk: 1 }]);
+    await z.pass(SETTLE_MS + TICK_MS);
+    await z.herd();
+    assert.deepEqual([z.log, z.next('Lion')], [['plan Lion auto', 'l>2'], NOW + 3]);
+    // only as the zoo loads: after that dates come from runs
+    z.settings.ledger.hist.gz = [['Habitat 4', '', at(NOW + 1)]];
+    await z.pass(TICK_MS * 2);
+    assert.ok(z.settings.ledger.hist.gz);
+});
+
 test('a species with an animal on the move keeps its turn and lets the next one go first', async () => {
     const z = zoo({ Lion: 0, Zebra: 1 }, two());
     z.list[0].moving = true;
