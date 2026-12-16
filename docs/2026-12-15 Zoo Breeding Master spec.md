@@ -1,6 +1,6 @@
 # Zoo Breeding Master: spec (2026-12-15)
 
-Status: draft 6: how Auto runs (4.12), its fixed rules (7.7), what the timeline's waits are (6.3). Draft 5 was a plan that goes out of date (4.8), no quarantine step (7.6) and the moves in ZBM itself (11.1). Draft 4 was the main page's agreed look (3.4, 5.2 to 5.4, 6.3, 6.5). Every question is answered (section 15). Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and the mock-ups (section 16).
+Status: draft 6: how Auto runs (4.12), its fixed rules (7.7), what the timeline's waits are (6.3), a reason in full on hover (5.4). Draft 5 was a plan that goes out of date (4.8), no quarantine step (7.6) and the moves in ZBM itself (11.1). Draft 4 was the main page's agreed look (3.4, 5.2 to 5.4, 6.3, 6.5). Every question is answered (section 15). Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and the mock-ups (section 16).
 
 ## 1. Bottom line
 
@@ -112,7 +112,8 @@ Status: draft 6: how Auto runs (4.12), its fixed rules (7.7), what the timeline'
 | An animal of the species is on the move | The species keeps its turn and the next one goes first |
 | The zoo changes while the plan is made | It is planned again |
 | The game refuses a move | It is on its row (4.11); the next run plans afresh |
-| The zoo is left, the game quits, or it gives no answer for 10 minutes, mid-run | The run ends as stopped, and the species is due again |
+| The zoo is left, the game quits, or it gives no answer for 10 minutes, mid-run | The run ends as stopped, and the species is due again. The animals it had moved stay where they are, as after any run (7.7) |
+| An older save is loaded | What is kept is the player's, not the save's, so it can be ahead of the zoo. A next run further off than one Run every is due, and a move dated later than the zoo holds no animal |
 | Auto is turned off and on again | A run at once, whatever was going on |
 | The zoo is paused | The run waits, and its card says so (4.13) |
 | The page is closed | Auto goes on |
@@ -143,20 +144,28 @@ Status: draft 6: how Auto runs (4.12), its fixed rules (7.7), what the timeline'
 | Animal | The name; the full name on hover when cut |
 | From | Habitat, trade centre or storage |
 | To | Habitat or trade centre; "stays" for a held animal |
-| Why | 5.4 |
+| Why | 5.4: a few words, the whole reason on hover |
 | Average | For a move that makes a pair: the average young of its best pair; otherwise "–" |
 | Best young | The best young possible of that pair, or its "1 in N" when that is 100%; otherwise "–" |
 
 Held animals follow the moves, "stays" in To.
 
-5.4. **Why** is the planner's own reason, never a made-up summary:
-- Thin out moves: Thin out's reason (`kincull.js`), as PZ2QoL words it ("Thin out: over the habitat's room").
-- Programme moves: PZ2QoL's reason where it names one (pack leaders, "no place in a breeding group", "over the group make-up", young back to a mother's habitat).
-- Where PZ2QoL's reason is only "breeding programme" or "from the trade centre into a breeding group", ZBM names the best mate in the animal's new group and how many more there are, "To breed with Hondo or 2 others", found with the planner's functions on the planned layout. The best is the pair with the highest chance of a 100% young, then the best young possible, then the average young. All the mates are in the tooltip. This adds an explanation; it doesn't change the plan.
-- A move with no pair yet because the animal is too young to breed says so: "Too young until 4 years". The plan counts it as a breeder half a year early (7.7).
-- Where the mate is the one still too young, it is named with the age it breeds from, "To breed with Daluxolo, from 2 years old", and the figures are that pair's.
-- Where the animal has no mate in its new group at all, and others of the run come to the habitat it leaves: "Makes room in Gazelle 01". Only where none of these fits do the planner's words stay ("Breeding program").
-- Held animals: the planner's `why` ("it left there lately", "the trade centre is full", "the last breeder of its sex stays").
+5.4. **Why** is the planner's own reason, never a made-up summary, told twice: in a few words that fit the row, and in full on hover, a line a sentence. Every row has both, the held animals' too. What became of a move ("Waits until Kito has left", the game's refusal) comes first in each.
+
+| The planner's reason | The row | On hover |
+|---|---|---|
+| Only "breeding programme", or "from the trade centre into a breeding group" | "To breed with Madu": the best mate in the animal's new group | How good the young of the two are, and the other mates there |
+| The same, the mate still too young | "To breed with Kafele" | The age the mate breeds from, and how good their young will be |
+| The same, the animal itself too young | "Too young until 2 years" | That the plan settles it up to half a year early (7.7) |
+| The same, with no mate there, and others of the run come to the habitat it leaves | "Makes room in Gazelle 01" | Who comes |
+| The same, and none of these | "Breeding program" | That the move is for the herd as a whole |
+| A pack's new leader | "To lead a pack" | That only the leaders breed, who the mate is, and how good their young are |
+| A pack's leader replaced | "A better pair leads" | That this animal led, or would have, and where it goes |
+| Not in a group | "No place in a breeding group", "Over the group make-up" | Why no group gains from it |
+| Thin out's (`kincull.js`) | "Too old to breed", "An extra male", "Related to 3 others", "Weaker genes: 58%" | What the habitat or the herd was over, and what the others have |
+| Held back | "Breeding season", "Left for the next run", "Carries the best Longevity strand", "The trade center is full" | What it waits for, or why it may not go |
+
+5.4a. **The mates and their figures** are ZBM's addition, found with the planner's functions on the planned layout; they don't change the plan. The best mate is the one of the pair with the highest chance of a 100% young, then the best young possible, then the average young.
 
 ## 6. The timeline (All species)
 
@@ -244,7 +253,7 @@ Everything else is per species, per zoo.
 | Market picks | (gone) | Marks Market listings, changes no plan; it may come back in Gene Lens Master |
 | `allowPlansOnline` | (gone) | Nothing reads it |
 
-7.7. **Fixed rules,** from PZ2QoL (`kinautocore.js`): Auto leaves an animal where it is for a year after a run moved it, Manual runs included, unless the game's own limit for the habitat or a leader too old to breed sends it to the trade centre; a Manual plan may move it, as the player looks it over; young count as breeders half a year before maturity; pairs are kept together from a month before the breeding season; at most two packs or harems change leaders per run; pack mourning cost on; the cooldown waiver and the interbirth allowance off; no strand bonus in Auto. Never moved: pregnant females, animals on the move, hands-off animals.
+7.7. **Fixed rules,** from PZ2QoL (`kinautocore.js`): Auto leaves an animal where it is for a year after a run moved it, Manual runs and runs cut off included, unless the game's own limit for the habitat or a leader too old to breed sends it to the trade centre; a Manual plan may move it, as the player looks it over; young count as breeders half a year before maturity; pairs are kept together from a month before the breeding season; at most two packs or harems change leaders per run; pack mourning cost on; the cooldown waiver and the interbirth allowance off; no strand bonus in Auto. Never moved: pregnant females, animals on the move, hands-off animals. Hands off stays with an animal that is out of the zoo for a while, in storage.
 
 7.8. **PZ2QoL's two rules that stopped Auto by itself are dropped:** a species stopped, until the player handed it back, once two runs in a year had moves back to where the animals came from; and a move the game had refused three times was never tried again. Neither came up in 46 copies of the owner's saves (October to December 2026), and each needs a state that waits for the player (4.12). The year's hold already keeps nearly every animal from going back.
 

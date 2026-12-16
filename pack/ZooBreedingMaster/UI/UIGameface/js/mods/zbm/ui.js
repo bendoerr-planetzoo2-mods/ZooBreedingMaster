@@ -9,6 +9,7 @@ export const RECHECK_MS = Object.freeze([0, 60, 250, 800]);    // when a box mea
 export const WHEEL_PX = 90;
 export const THUMB_MIN = 0.2;
 export const SEARCH_MS = 250;
+const TIP_REM = 28;                                             // zbm.css .ZBM_tip
 const SPARE_EM = 0.1;                                           // the font's table is within about 1%
 
 // the scrollbar's thumb as shares of its track (the game's ScrollBar.js: never under a fifth)
@@ -66,7 +67,8 @@ export function createUi(env) {
     // a text's width in rem
     const widthOf = (text, weight = 'regular', size = 1) => (textEm(text, weight) * size) / emPerRem;
 
-    // ----- tooltips: one, under what the mouse is over
+    // ----- tooltips: one, under what the mouse is over; over it in the page's lowest quarter. text: a text, a list of them (a
+    // line each), or a function giving either. A long line wraps at TIP_REM
     let tip = null;
     const hideTip = () => { if (tip) tip.classList.remove('ZBM_tipOn'); };
     function addTip(target, text) {
@@ -77,11 +79,18 @@ export function createUi(env) {
                 tip = el('ZBM_tip');
                 doc.body.appendChild(tip);
             }
-            tip.textContent = gameSpelling(words);
+            const lines = Array.isArray(words) ? words : [words];
+            clear(tip);
+            for (const line of lines) tip.appendChild(el('', line));
             const r = target.getBoundingClientRect ? target.getBoundingClientRect() : null;
-            if (r) {
-                tip.style.left = `${Math.round(r.left)}px`;
-                tip.style.top = `${Math.round(r.bottom + 4)}px`;
+            const page = doc.body.getBoundingClientRect ? doc.body.getBoundingClientRect() : null;
+            if (r && page) {
+                const over = r.bottom > page.top + page.height * 0.75;
+                tip.style.top = over ? 'auto' : `${Math.round(r.bottom + 4)}px`;
+                tip.style.bottom = over ? `${Math.round(page.bottom - r.top + 4)}px` : 'auto';
+                // a new tooltip's own box reads 0 (measure, above), so its width comes from its words
+                const widthRem = Math.min(TIP_REM, Math.max(...lines.map(line => widthOf(gameSpelling(line)))) + 1.2);
+                tip.style.left = `${Math.round(Math.max(page.left, Math.min(r.left, page.right - widthRem * remPx)))}px`;
             }
             tip.classList.add('ZBM_tipOn');
         });

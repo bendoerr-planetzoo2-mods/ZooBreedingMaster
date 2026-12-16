@@ -116,9 +116,10 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 | The herd | Read for Auto only while a species' turn has come: at most 30 s old, and read twice after the last move, so every move made shows (`runner.js` `behind`). A species with an animal on the move keeps its turn | Node: it waits for a fresh herd; the next one goes first |
 | The run | `planner.js` as for a Manual run, always Classic; its moves go to `runner.js` at once, which checks it as any plan (spec 4.8). Nothing to move: one line in the history | Node: the whole page on a seeded zoo, never opened: every species planned, moved and kept, with the real planner |
 | The next date | Set as the run ends (`runner.js` `ended`), not when it is cut off: the zoo closes, or the game gives no answer. Run now makes the species due, so a Run now cut off is due again too | Node: after a run, a run with nothing to move, Stop; a zoo closed and one that ended at once; no answer from the game; Auto turned off and on |
-| The year's hold | Each move made is noted in the ledger (`kinautoledger.js` `noteModMove`), a Manual run's too. Auto's plans heed it; a Manual plan heeds hands off only | Node: the same herd planned as Auto and as Manual, half a year and a year on |
+| The year's hold | Each move made is noted in the ledger (`kinautoledger.js` `noteModMove`), a Manual run's too, and a cut-off run's as the zoo opens again. Auto's plans heed it; a Manual plan heeds hands off only | Node: the same herd planned as Auto and as Manual, half a year and a year on; a quit after two moves, through the whole page |
 | Two species, one free habitat | A move that still waits for another animal holds the habitat it goes to, as one on its way does (`runner.js` `sent`) | Node: the runner, the plan's places, the whole page |
 | The page | The species list's, the panel's and the timeline's words (spec 3.2, 3.4, 6.3); Run now; All species opens on the last run that moved animals (spec 6.4) | Node; pictures before it is installed |
+| Why | `why.js`: each of the planner's reasons in a few words and in full (spec 5.4) | Node: every reason in the planner's files has both, for each sex; none is missing on the seeded zoos; pictures |
 
 5.5. **Stage 4: trade centre and storage**
 
@@ -188,7 +189,10 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 | 9.19 | Z6 | On the page: the amber bar has no words (its key says "breeding season"), a species' status while it moves animals is "22 of 43", and the year stands at each spring only | The marks covered the bar's words, and "moving 22 of 43" and "Y70 Summer" were cut at the usual Font Size |
 | 9.20 | Z6 | "Breeding programme" as a reason is nearly gone (spec 5.4): the mate who is still too young is named, and an animal with no mate where it goes says that it makes room | S38b: the reason said nothing. On a saved herd of 13 species 32 of 190 moves had it: 18 for a mate under age, 14 with no mate there |
 | 9.21 | Z6 | No move is begun while the zoo is paused (spec 4.13): `zbm.moves.lua` sees that the zoo's own clock (`api.time.GetTotalTime`) stands still and answers "paused", and the run asks again for as long as it takes | S38b: BEAST's park tick comes while the zoo is paused, and a send to the trade centre made then was marked as failed after 12 s, though the game made it once time ran again |
-| 9.22 | Z6 | A mate in Why is "To breed with Madu or 3 others", not "With Madu +3" | It wasn't clear what "With" meant |
+| 9.22 | Z6 | Why is told twice (spec 5.4): a few words in the row, the whole reason on hover (`why.js`). A mate in it is "To breed with Madu", not "With Madu +3"; the others are in the tooltip. The record keeps the planner's words | It wasn't clear what "With" meant, and the longer words were cut in the row |
+| 9.23 | Z6 | The moves a run had made when a quit cut it off get their year's hold as the zoo opens again (`runner.js` `settleRuns`) | Holds are noted as a move is made, but saved only at a run's start and end, so a quit lost them and Auto moved the same animals again (found in review) |
+| 9.24 | Z6 | What is kept is held against the zoo's date once it has loaded (`settings.js` `loadedAt`) | It is the player's, not the save's: after loading a save a year older, a species wasn't due for 15 months (found in review) |
+| 9.25 | Z6 | Hands off isn't dropped when the animal is out of the zoo as a run ends, as PZ2QoL does | The player set it, and Auto never asks before it moves an animal |
 
 ## 10. Changes for BEAST's docs
 

@@ -89,7 +89,16 @@ test('the card: every move with its reason and its best pair, held animals last;
     const card = drawCard(u, run, Object.assign({}, CARD, { name: 'African Lion', fill: true }));
     const rows = card.all('ZBM_move').map(r => r.children.map(c => c.text()));
     assert.deepEqual(rows, [['', '', 'Zuri', 'H1', 'H2', 'With Hondo', '76%', '1 in 12'], ['', '', 'Kito', 'H1', 'H2', 'Breeding program', '–', '–'],
-        ['', '', 'Ama', 'H1', 'H2', 'To lead a pack', '76%', '90%'], ['', '', 'Nia', 'H3', 'stays', 'Young: stays until grown up', '', '']]);
+        ['', '', 'Ama', 'H1', 'H2', 'To lead a pack', '76%', '90%'], ['', '', 'Nia', 'H3', 'stays', 'Stays until grown up', '', '']]);
+    // each row's whole reason on hover, the held ones' too
+    const doc = fakeDocument(), tips = createUi({ document: doc, setTimeout: () => 0 });
+    const tip = e => { e.fire('mouseenter'); return doc.body.one('ZBM_tip').children.map(c => c.text()); };
+    const why = drawCard(tips, run, CARD).all('ZBM_c_why').slice(1).map(c => c.children[0]);
+    assert.deepEqual(tip(why[2]), ['Only a pack\'s leaders breed, and she is to lead the one in H2']);
+    assert.deepEqual(tip(why[3]), ['The plan has no place for her in a group, but the young are never sent to the trade center']);
+    assert.equal(why[0].listenersOf('mouseenter').length, 0, 'nothing more to say');
+    const cut = drawCard(tips, run, Object.assign({}, CARD, { widthRem: 48 })).all('ZBM_c_why')[1].children[0];
+    assert.deepEqual([cut.text(), tip(cut)], ['With H…', ['With Hondo']], 'cut: the whole text');
     assert.deepEqual(card.all('ZBM_move').map(r => r.classList.contains('ZBM_now')), [false, true, false, false]);
     assert.match(card.one('ZBM_cardHead').text(), /^African Lion Y71 Spring · Auto 1 of 3/);
     assert.equal(drawCard(u, runAt('Lion', 1, { ended: null, moves: [move('a', 'planned')] }), CARD).all('ZBM_now').length, 0, 'a plan has no move being made');
@@ -164,6 +173,27 @@ test('the search: Enter and Esc take the caret out and keep the text, as the gam
     assert.ok(!field.classList.contains('ZBM_focused'));
     key(undefined, 13);
     assert.deepEqual([input.blurs, sets], [2, ['leo']], 'Enter searches at once');
+});
+
+test('a tooltip: a line for each sentence, under what the mouse is over, over it low on the page, never past the right edge', () => {
+    let at = { left: 500, top: 300, width: 100, height: 20 };
+    const doc = fakeDocument(e => probeBox(e) || (e.classList.contains('target') ? at : null));
+    doc.body.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1920, bottom: 1080, width: 1920, height: 1080 });
+    const u = createUi({ document: doc, setTimeout: () => 0 }), root = doc.createElement('div');
+    const target = u.add(root, u.el('target'), u.el('target')).children;
+    u.measure(root);
+    doc.layOut({ children: [root] });
+    u.measure(root);
+    const long = 'A sentence about the trade centre that goes on for much longer than one line of a tooltip can hold';
+    u.addTip(target[0], [long, 'Short']);
+    u.addTip(target[1], () => 'Short');
+    const place = e => { e.fire('mouseenter'); const { left, top, bottom } = doc.body.one('ZBM_tip').style; return [left, top, bottom]; };
+    assert.deepEqual(place(target[0]), ['500px', '324px', 'auto']);
+    assert.deepEqual(doc.body.one('ZBM_tip').children.map(c => c.text()), [long.replace('centre', 'center'), 'Short']);
+    at = { left: 1800, top: 900, width: 100, height: 20 };
+    assert.deepEqual(place(target[0]), [`${1920 - 28 * 18}px`, 'auto', '184px'], 'as wide as a tooltip gets');
+    const [left] = place(target[1]);
+    assert.deepEqual([doc.body.all('ZBM_tip').length, doc.body.one('ZBM_tip').children.length, left], [1, 1, '1800px'], 'one tooltip, its lines new each time');
 });
 
 test('a list opens under its pill, over it with no room below, its size known before the game lays it out', () => {

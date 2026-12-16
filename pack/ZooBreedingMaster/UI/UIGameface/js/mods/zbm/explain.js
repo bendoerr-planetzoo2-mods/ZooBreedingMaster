@@ -4,9 +4,11 @@
 // Why is the planner's own reason. Where it is only "breeding programme" or
 // "from the trade centre into a breeding group", ZBM names the best mate in
 // the animal's new group and how many more there are, found with the
-// planner's functions on the planned layout ("To breed with Hondo or 2 others"). A mate that is
-// still too young is named with the age it breeds from; an animal with no mate
-// where it goes makes room where it was, when others of the run come there.
+// planner's functions on the planned layout ("To breed with Hondo or 2
+// others"). A mate that is still too young is named with the age it breeds
+// from; a pack's new leader gets that age too, whichever of the two it is.
+// An animal with no mate where it goes makes room where it was, when others
+// of the run come there. why.js words all this for the card.
 // Explaining never changes a plan: it reads the models and the moves and
 // returns new objects.
 import { Sex, predictOffspring } from './kincore.js';
@@ -17,6 +19,7 @@ import { perfectChance } from './kinstrands.js';
 
 // The planner's reasons that name no mate (kinprogramme.js)
 export const GENERIC_REASONS = Object.freeze(['breeding programme', 'from the trade centre into a breeding group']);
+const LEADS = /to lead a pack \(only the leaders breed\)$/;
 
 const GENES = Object.freeze(['fertility', 'immunity', 'size', 'longevity']);
 
@@ -126,13 +129,15 @@ export function explainMoves({ after, info = {}, kinRule = 'pedigree', moves = [
         const reason = m.reason || 'breeding programme';
         const none = { id: String(m.id), why: reason, offspring: null, top: null, chance: null, mates: [] };
         if (!a || m.to === TRADE) return none;
+        const generic = GENERIC_REASONS.includes(reason);
         let mates = matesIn(after, a, m.to, info, kinRule), young = '';
         if (!mates.length) {
-            if (!GENERIC_REASONS.includes(reason)) return none;
+            if (!generic && !LEADS.test(reason)) return none;
             const from = tooYoungUntil(a, info);
-            if (from != null) return Object.assign(none, { why: youngText(from) });
+            if (from != null && generic) return Object.assign(none, { why: youngText(from) });
             mates = matesIn(grownOf(a.species), a, m.to, info, kinRule);
             if (!mates.length) {
+                if (!generic) return none;
                 const home = homeOf(a.id);
                 return home && moves.some(x => String(x.to) === home.id) ? Object.assign(none, { why: `makes room in ${home.name}` }) : none;
             }
@@ -141,7 +146,7 @@ export function explainMoves({ after, info = {}, kinRule = 'pedigree', moves = [
         const best = bestPair(a, mates);
         return {
             id: String(m.id),
-            why: GENERIC_REASONS.includes(reason) ? mateText(best.mate, mates.length - 1) + young : reason,
+            why: (generic ? mateText(best.mate, mates.length - 1) : reason) + young,
             offspring: best.offspring,
             top: best.top,
             chance: best.chance,

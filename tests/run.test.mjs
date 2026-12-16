@@ -13,6 +13,7 @@ import {
 } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/run.js';
 import { makeZoo } from './helpers/zoogen.mjs';
 import { runSummary as runSummaryOf } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/run.js';
+import { heldWhyOf, whyOf } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/why.js';
 import { SEEDS } from './helpers/enginedigest.mjs';
 
 const M = Sex.Male, F = Sex.Female;
@@ -107,6 +108,9 @@ test('Why: the planner\'s reason, with the mates named where it names none', () 
     // a reason that names one is always kept
     assert.equal(why.b.why, 'to lead a pack (only the leaders breed)');
     assert.equal(why.b.stage, 'programme');
+    // a reason that names no mate keeps hers for the tooltip, though there is only one
+    const led = makeRun({ species: 'Lion', kind: 'auto', startedAt: 0, model: before, info: INFO, destinations: DEST, plan: { moves: [{ id: 'e', to: '2', reason: 'to lead a pack (only the leaders breed)' }] } });
+    assert.deepEqual(unpackRun(JSON.parse(JSON.stringify(packRun(led)))).moves[0].mates, ['Kito']);
     assert.ok(rec.moves.every(m => m.state === 'planned'));
     // before: H1's two pairs; after: Hondo x Nia (1), Hondo x Zuri gone
     assert.equal(rec.before.pairs, 2);
@@ -127,7 +131,14 @@ test('Why: a mate that is still too young is named with the age it breeds from, 
     assert.equal(run([{ id: 'y', to: '2', reason }]).why, 'too young until 3 years', 'its own age first');
     assert.equal(run([{ id: 'e', to: '4', reason }]).why, reason, 'nobody comes to where it was');
     assert.equal(run([{ id: 'e', to: '4', reason }, { id: 'a', to: '2', reason }]).why, 'makes room in H2');
-    assert.equal(run([{ id: 'e', to: '3', reason: 'to lead a pack (only the leaders breed)' }]).why, 'to lead a pack (only the leaders breed)', 'the planner\'s own reason stays');
+    // a pack's new leader: the planner's reason, with the age when either of the two is too young
+    const lead = 'to lead a pack (only the leaders breed)';
+    for (const [id, to, mate] of [['e', '3', 'Kito'], ['y', '2', 'Nia']]) {
+        const l = run([{ id, to, reason: lead }]);
+        assert.deepEqual([l.why, l.offspring, l.top, l.chance, l.mates], [`${lead}, from 3 years old`, 1, 1, 1, [mate]]);
+    }
+    assert.deepEqual([run([{ id: 'e', to: '4', reason: lead }]).why, run([{ id: 'e', to: '4', reason: lead }, { id: 'a', to: '2', reason }]).why], [lead, lead], 'no mate there');
+    assert.equal(run([{ id: 'e', to: '3', reason: 'Thin out: surplus' }]).offspring, null);
 });
 
 test('Why: the best of several mates is named, the figures are that pair\'s; kin and other sexes are not mates', () => {
@@ -414,7 +425,9 @@ test('on the seeded zoos: every move has a Why, explaining changes no plan, size
                 assert.ok(m.why && m.from && m.to, `seed ${seed} ${sp} ${m.id}`);
                 assert.ok(!GENERIC_REASONS.includes(m.why) || m.chance == null, `a generic reason left only where no pair is made: ${m.why}`);
                 if (m.why.startsWith('To breed with ')) named++;
+                assert.ok(whyOf(rec, m).full, `no explanation: ${m.why}`);
             }
+            for (const h of rec.held) assert.ok(heldWhyOf(h).full, `no explanation: ${h.why}`);
             moves += rec.moves.length;
             const size = runSize(rec);
             biggest = Math.max(biggest, size);

@@ -146,7 +146,7 @@ export function makeRun({ species, kind, months = null, startedAt = Date.now(), 
                 top: round4(w.top),
                 chance: roundChance(w.chance),
                 state: 'planned',
-                mates: w.mates.length > 1 ? w.mates : undefined,
+                mates: w.mates.length > 1 || (w.mates.length && !w.why.includes(w.mates[0])) ? w.mates : undefined,
                 wait: waitIds.has(String(m.id)) || undefined,
             };
         }),

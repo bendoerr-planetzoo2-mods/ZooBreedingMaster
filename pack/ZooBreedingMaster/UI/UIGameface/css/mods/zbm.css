@@ -1039,16 +1039,18 @@
   background-color: var(--pink);
 }
 
-/* a tooltip */
+/* a tooltip: a line each, long ones wrapped, as the game's (Tooltip.css) */
 .ZBM_tip {
   display: none;
+  flex-direction: column;
   position: fixed;
   z-index: 60;
   padding: 0.2777777778rem 0.5555555556rem;
   border-radius: 0.2777777778rem;
   background-color: var(--brown);
   color: var(--white);
-  max-width: 32rem;
+  max-width: 28rem;
+  white-space: normal;
   pointer-events: none;
 }
 .ZBM_tip.ZBM_tipOn {
