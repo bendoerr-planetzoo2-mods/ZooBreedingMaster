@@ -66,13 +66,15 @@ export function createPage(env) {
     const row = sp => env.herd.of(sp);
     const ready = () => !!(data() && env.settings() && env.herd.known());
     const isAuto = sp => env.settings().of(sp).on;
-    // an Auto species' next run: the one due, never before now; while one goes on, the one after it (Thin out now is none of them)
-    const nextOf = sp => (months() == null ? null : goingOf(sp) && goingOf(sp).kind !== 'thin' ? months() + env.settings().of(sp).every : Math.max(env.settings().of(sp).next || 0, months()));
+    // Thin out now is not a species' run in the schedule: its next run and its breeding season's wait are told as if it weren't there
+    const wholeRun = sp => { const run = goingOf(sp); return run && run.kind !== 'thin' ? run : null; };
+    // an Auto species' next run: the one due, never before now; while one goes on, the one after it
+    const nextOf = sp => (months() == null ? null : wholeRun(sp) ? months() + env.settings().of(sp).every : Math.max(env.settings().of(sp).next || 0, months()));
     const seasonWord = m => seasons()[seasonOf(m)];
     const dateWord = m => `Y${Math.floor(m / 12)} ${seasonWord(m)}`;
     const { runner, auto } = env;
     // the breeding season a species' last run waits for (run.js until), over at that park month, or null
-    const seasonWait = sp => { const run = lastRun(sp); return run && months() != null && run.until > months() ? { from: run.at, to: run.until, why: 'Breeding season' } : null; };
+    const seasonWait = sp => { const run = historyOf(runs(), sp).find(r => r.kind !== 'thin'); return run && months() != null && run.until > months() ? { from: run.at, to: run.until, why: 'Breeding season' } : null; };
     // the runs moving animals; the first is the one whose moves are being made, the others wait for animals to leave or arrive
     const going = () => runner.going().slice().sort((a, b) => !!runner.waitsFor(a) - !!runner.waitsFor(b));
     const running = () => going()[0] || null;
@@ -326,8 +328,8 @@ export function createPage(env) {
             const live = running();
             const planning = live ? null : list.find(sp => (auto.stateOf(sp) || {}).planning);
             // the ones whose turn has come, in their order, then by date
-            const turn = auto.due(), place = sp => (turn.includes(sp) ? turn.indexOf(sp) : turn.length);
-            const next = months() == null ? [] : list.filter(sp => sp !== planning && !goingOf(sp))
+            const turn = auto.due().filter(sp => !auto.thins(sp)), place = sp => (turn.includes(sp) ? turn.indexOf(sp) : turn.length);
+            const next = months() == null ? [] : list.filter(sp => sp !== planning && !wholeRun(sp))
                 .sort((a, b) => place(a) - place(b) || nextOf(a) - nextOf(b) || (name(a) < name(b) ? -1 : 1)).slice(0, 2);
             const waiting = byName(list).map(sp => ({ species: sp, name: name(sp), why: (auto.stateOf(sp) || {}).held || (seasonWait(sp) && 'breeding season') })).filter(x => x.why);
             const partners = env.herd.species().map(s => ({ species: s.species, name: name(s.species), count: partnersOf(s.species) })).filter(x => x.count > 0)
@@ -350,7 +352,7 @@ export function createPage(env) {
                 const now = on ? auto.stateOf(sp) : null;
                 const busy = !!goingOf(sp) || (on ? auto.wanted(sp) : !!env.planner.job() || plans.has(sp));
                 right.appendChild(drawSpeciesPanel(ui, Object.assign(o, {
-                    on, next: on && months() != null ? (now ? 'Now' : dateWord(nextOf(sp))) : null, stored: stored.has(sp) ? stored.get(sp) : null, partners: partnersOf(sp),
+                    on, next: on && months() != null ? (now && !auto.thins(sp) ? 'Now' : dateWord(nextOf(sp))) : null, stored: stored.has(sp) ? stored.get(sp) : null, partners: partnersOf(sp),
                     herd: s ? { adults: s.adults, young: s.young, habitats: s.habitats.length, trade: s.trade } : { adults: 0, young: 0, habitats: 0, trade: 0 },
                     run: { label: on ? 'Run now' : 'Run programme', disabled: busy || !s, onClick: () => (on ? auto.now(sp) : plan(sp)) },
                     thin: { label: 'Thin out now', disabled: busy || !s, onClick: () => (on ? auto.now(sp, 'thin') : plan(sp, 'thin')) },

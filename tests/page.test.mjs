@@ -837,6 +837,42 @@ test('Thin out now on an Auto species: at once, on its lane, and its next run st
     assert.match(middle(p), /Wolf Y71 Spring · Thin out \d+ moved/, 'All species opens on it');
 });
 
+test('Thin out now leaves what is told of the schedule: the next run, while it waits its turn too, and the breeding season\'s wait', async () => {
+    const waits = { v: 1, species: 'Wolf', kind: 'auto', at: 852, start: 5, end: 6, ended: 'nothing', why: 'its group breeds', until: 858 };
+    const p = await autoZoo([], { data: { auto: { v: 2, sp: { Wolf: { on: true, every: 12, next: 860 } } }, runs: [waits] } });
+    p.button().onClick();
+    const a = p.z.snap.animals.find(x => x.species === 'Wolf' && x.juv);
+    a.moving = true;
+    await seen(p);
+    p.mod.main.choose('Wolf');
+    p.press('Thin out now');
+    await settle();
+    await seen(p);
+    const right = () => p.body.one('ZBM_right').text();
+    const told = async () => {
+        p.mod.main.choose(null);
+        assert.match(right(), /Next Wolf Y71 Autumn/);
+        assert.match(right(), /Waiting Wolf /);
+        assert.equal(p.body.one('ZBM_lanes').all('ZBM_wait').length, 1);
+        p.mod.main.choose('Wolf');
+        assert.match(right(), /Next run Y71 Autumn/);
+    };
+    assert.deepEqual([p.mod.auto.stateOf('Wolf'), p.moves.length], [{ held: p.mod.herd.model().animals.get(String(a.id)).name }, 0]);
+    await told();
+    a.moving = false;
+    await seen(p);
+    assert.ok(p.moves.length > 0);
+    await told();
+    await play(p);
+    assert.deepEqual(runsOf(p).map(r => [r.kind, r.ended]), [['auto', 'nothing'], ['thin', 'done']]);
+    await told();
+    assert.equal(p.mod.auto.thins('Wolf'), false);
+    // Run now is the schedule's
+    p.press('Run now');
+    await settle();
+    assert.match(right(), /Next run Now/);
+});
+
 test('Auto turned on while a Manual plan is being made: the plan is dropped, even one kept with the best so far', async () => {
     const p = await ready();
     const sp = p.z.species[0];

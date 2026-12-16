@@ -216,6 +216,8 @@ export function createAuto(env) {
         },
         // Run now or Thin out now was pressed and its run hasn't begun
         wanted: species => making === species || asked.has(species),
+        // what a species waits for, or has planned or moved now, is Thin out alone
+        thins: species => asked.get(species) === 'thin',
         // the species whose turn has come, in order
         due: () => (began === null ? [] : due()),
         // the zoo closes: the runs still going end without a next date, so they are due when it is back
