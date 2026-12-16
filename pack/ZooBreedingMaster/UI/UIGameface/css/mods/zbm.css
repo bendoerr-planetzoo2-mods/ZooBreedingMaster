@@ -566,8 +566,6 @@
   height: 0.7777777778rem;
 }
 .ZBM_wait {
-  display: flex;
-  align-items: center;
   border-radius: 0.2777777778rem;
   background-color: rgba(var(--warning-triplet), 0.35);
 }
@@ -575,11 +573,6 @@
   position: absolute;
   top: 0.2222222222rem;
   height: 1.1111111111rem;
-  padding: 0 0.3888888889rem;
-  font-size: 0.8888888889em;
-  font-weight: bold;
-  white-space: nowrap;
-  overflow: hidden;
 }
 .ZBM_track > .ZBM_now {
   position: absolute;
@@ -1046,16 +1039,18 @@
   background-color: var(--pink);
 }
 
-/* a tooltip */
+/* a tooltip: a line each, long ones wrapped, as the game's (Tooltip.css) */
 .ZBM_tip {
   display: none;
+  flex-direction: column;
   position: fixed;
   z-index: 60;
   padding: 0.2777777778rem 0.5555555556rem;
   border-radius: 0.2777777778rem;
   background-color: var(--brown);
   color: var(--white);
-  max-width: 32rem;
+  max-width: 28rem;
+  white-space: normal;
   pointer-events: none;
 }
 .ZBM_tip.ZBM_tipOn {

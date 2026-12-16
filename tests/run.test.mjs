@@ -7,12 +7,13 @@ import assert from 'node:assert/strict';
 import { Sex, buildKinModel } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kincore.js';
 import { TRADE } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kinboardcore.js';
 import { planAutoRun } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kinautocore.js';
-import { GENERIC_REASONS, breedingPairsIn, explainMoves, matesIn, pairFigures } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/explain.js';
+import { GENERIC_REASONS, breedingPairsIn, explainMoves, mateText, matesIn, pairFigures } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/explain.js';
 import {
     compactRuns, endRun, figureTexts, herdFigures, lengthText, makeRun, packRun, parkDateText, runSize, setMoveState, topTexts, unpackRun,
 } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/run.js';
 import { makeZoo } from './helpers/zoogen.mjs';
 import { runSummary as runSummaryOf } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/run.js';
+import { heldWhyOf, whyOf } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/why.js';
 import { SEEDS } from './helpers/enginedigest.mjs';
 
 const M = Sex.Male, F = Sex.Female;
@@ -93,13 +94,13 @@ test('Why: the planner\'s reason, with the mates named where it names none', () 
     assert.equal(JSON.stringify(moves), frozen, 'explaining changes no move');
     const why = Object.fromEntries(rec.moves.map(m => [m.id, m]));
     // Nia joins Hondo (Ama has left for the trade centre)
-    assert.equal(why.e.why, 'With Hondo');
+    assert.equal(why.e.why, 'To breed with Hondo');
     assert.deepEqual([why.e.offspring, why.e.top, why.e.chance], [1, 1, 1]);
     assert.ok(!('mates' in why.e), 'one mate: Why says it all');
     assert.equal(why.e.from, 'Trade centre');
     assert.equal(why.e.to, 'H1');
-    // Kito goes to an empty habitat: no mate to name, the reason stays
-    assert.equal(why.c.why, 'breeding programme');
+    // Kito goes to an empty habitat as Zuri comes to his: no mate to name, but he makes room for her
+    assert.equal(why.c.why, 'makes room in H2');
     assert.deepEqual([why.c.offspring, why.c.top, why.c.chance], [null, null, null]);
     assert.equal(why.d.why, 'Thin out: over the habitat\'s room');
     assert.equal(why.d.stage, 'thin');
@@ -107,6 +108,9 @@ test('Why: the planner\'s reason, with the mates named where it names none', () 
     // a reason that names one is always kept
     assert.equal(why.b.why, 'to lead a pack (only the leaders breed)');
     assert.equal(why.b.stage, 'programme');
+    // a reason that names no mate keeps hers for the tooltip, though there is only one
+    const led = makeRun({ species: 'Lion', kind: 'auto', startedAt: 0, model: before, info: INFO, destinations: DEST, plan: { moves: [{ id: 'e', to: '2', reason: 'to lead a pack (only the leaders breed)' }] } });
+    assert.deepEqual(unpackRun(JSON.parse(JSON.stringify(packRun(led)))).moves[0].mates, ['Kito']);
     assert.ok(rec.moves.every(m => m.state === 'planned'));
     // before: H1's two pairs; after: Hondo x Nia (1), Hondo x Zuri gone
     assert.equal(rec.before.pairs, 2);
@@ -117,13 +121,33 @@ test('Why: the planner\'s reason, with the mates named where it names none', () 
     assert.equal(parkDateText(rec.at, ['Spring', 'Summer', 'Autumn', 'Winter']), 'Y70 Summer');
 });
 
+test('Why: a mate that is still too young is named with the age it breeds from, with that pair\'s figures; nobody there, the reason stays', () => {
+    const young = { age: 2.6, fert: { state: 'young' }, infertile: true };
+    const model = buildKinModel(snap([an('a', 'Hondo', M, '1', PERFECT_M), an('e', 'Nia', F, '2', PERFECT_F), an('y', 'Kito', M, '3', PERFECT_M, young), an('z', 'Zola', M, '3', HALF_F, Object.assign({}, young, { age: 2.4 }))]));
+    const run = moves => makeRun({ species: 'Lion', kind: 'auto', startedAt: 0, model, info: INFO, destinations: DEST, plan: { moves } }).moves[0];
+    const reason = 'breeding programme';
+    const m = run([{ id: 'e', to: '3', reason }]);
+    assert.deepEqual([m.why, m.offspring, m.top, m.chance], ['To breed with Kito, from 3 years old', 1, 1, 1], 'half a year early, as the plan counts them; Zola is younger');
+    assert.equal(run([{ id: 'y', to: '2', reason }]).why, 'too young until 3 years', 'its own age first');
+    assert.equal(run([{ id: 'e', to: '4', reason }]).why, reason, 'nobody comes to where it was');
+    assert.equal(run([{ id: 'e', to: '4', reason }, { id: 'a', to: '2', reason }]).why, 'makes room in H2');
+    // a pack's new leader: the planner's reason, with the age when either of the two is too young
+    const lead = 'to lead a pack (only the leaders breed)';
+    for (const [id, to, mate] of [['e', '3', 'Kito'], ['y', '2', 'Nia']]) {
+        const l = run([{ id, to, reason: lead }]);
+        assert.deepEqual([l.why, l.offspring, l.top, l.chance, l.mates], [`${lead}, from 3 years old`, 1, 1, 1, [mate]]);
+    }
+    assert.deepEqual([run([{ id: 'e', to: '4', reason: lead }]).why, run([{ id: 'e', to: '4', reason: lead }, { id: 'a', to: '2', reason }]).why], [lead, lead], 'no mate there');
+    assert.equal(run([{ id: 'e', to: '3', reason: 'Thin out: surplus' }]).offspring, null);
+});
+
 test('Why: the best of several mates is named, the figures are that pair\'s; kin and other sexes are not mates', () => {
     const m = herd();
     const hondo = m.animals.get('a');
     assert.deepEqual(matesIn(m, hondo, '1', INFO).map(x => x.name), ['Zuri'], 'Ama is his daughter, the cub is young');
     assert.deepEqual(matesIn(m, m.animals.get('c'), '1', INFO).map(x => x.name).sort(), ['Ama', 'Zuri'], 'Kito joining H1');
     const out = explainMoves({ after: m, info: INFO, moves: [{ id: 'c', to: '1', reason: GENERIC_REASONS[0] }] });
-    assert.equal(out[0].why, 'With Zuri +1', 'no 100% young with either: the best young possible decides');
+    assert.equal(out[0].why, 'To breed with Zuri or 1 other', 'no 100% young with either: the best young possible decides');
     assert.deepEqual(out[0].mates, ['Zuri', 'Ama']);
     const pair = pairFigures(m.animals.get('c'), m.animals.get('b'));
     assert.deepEqual([out[0].offspring, out[0].top, out[0].chance], [pair.offspring, pair.top, 0]);
@@ -133,7 +157,8 @@ test('Why: the best of several mates is named, the figures are that pair\'s; kin
     const two = buildKinModel(snap([an('k', 'Kito', M, '2', PLAIN), an('x', 'Even', F, '1', even, { age: 5 }), an('y', 'Amani', F, '1', strong, { age: 5 })]));
     const [k, x, y] = ['k', 'x', 'y'].map(id => two.animals.get(id));
     assert.ok(pairFigures(k, y).top > pairFigures(k, x).top && pairFigures(k, y).offspring <= pairFigures(k, x).offspring, JSON.stringify([pairFigures(k, x), pairFigures(k, y)]));
-    assert.equal(explainMoves({ after: two, info: INFO, moves: [{ id: 'k', to: '1', reason: GENERIC_REASONS[0] }] })[0].why, 'With Amani +1');
+    assert.equal(explainMoves({ after: two, info: INFO, moves: [{ id: 'k', to: '1', reason: GENERIC_REASONS[0] }] })[0].why, 'To breed with Amani or 1 other');
+    assert.deepEqual([mateText({ name: 'Zola' }, 3), mateText({ id: 7 })], ['To breed with Zola or 3 others', 'To breed with 7']);
     // only leaders breed: a female who isn't the leader has no mates
     const lead = Object.assign({}, INFO, { leaderMale: true, leaderFemale: true });
     assert.deepEqual(matesIn(m, m.animals.get('b'), '1', lead).map(x => x.name), ['Hondo'], 'Zuri leads the females (as old as Ama, the lower id)');
@@ -222,7 +247,7 @@ test('a leader that can\'t breed: its sex has no breeder, so no pairs and nobody
     assert.deepEqual([off.before.pairs, off.after.pairs], [0, 0]);
     // with the leader male able to breed she pairs with him only
     const on = makeRun({ species: 'Lion', kind: 'auto', model: pack(), info: LEAD_BOTH, destinations: DEST, plan });
-    assert.equal(on.moves[0].why, 'With Rafiki');
+    assert.equal(on.moves[0].why, 'To breed with Rafiki');
     assert.deepEqual([on.before.pairs, on.after.pairs], [1, 1]);
 });
 
@@ -276,6 +301,11 @@ test('a run that moved nothing is one line: date, kind, why', () => {
     const rec = makeRun({ species: 'Lion', kind: 'auto', months: 840, startedAt: 5, model: before, info: INFO, plan: { moves: [], held: [{ id: 'b', why: 'it left there lately' }] } });
     const line = endRun(rec, 'done', 9);
     assert.deepEqual(line, { v: 1, species: 'Lion', kind: 'auto', at: 840, start: 5, end: 9, ended: 'nothing', why: 'Zuri: it left there lately' });
+    // the season its groups wait for, and the breeders with no partner, are told by the line too
+    const waits = makeRun({ species: 'Lion', kind: 'auto', months: 840, startedAt: 5, model: before, info: INFO, plan: { moves: [], seasonUntil: 843.00004, programme: { after: { idle: 2 } } } });
+    assert.deepEqual([waits.until, waits.idle], [843, 2]);
+    const kept = unpackRun(JSON.parse(JSON.stringify(packRun(endRun(waits, 'done', 9)))));
+    assert.deepEqual([kept.until, kept.idle], [843, 2]);
     // a game species id and wall-clock times as they come
     const real = Object.assign({}, line, { species: 'Warthog_Common', start: 1765763000000, end: 1765763040000, at: 843.4567 });
     assert.ok(runSize(real) < 190, `one line: ${runSize(real)} characters`);
@@ -394,8 +424,10 @@ test('on the seeded zoos: every move has a Why, explaining changes no plan, size
             for (const m of rec.moves) {
                 assert.ok(m.why && m.from && m.to, `seed ${seed} ${sp} ${m.id}`);
                 assert.ok(!GENERIC_REASONS.includes(m.why) || m.chance == null, `a generic reason left only where no pair is made: ${m.why}`);
-                if (m.why.startsWith('With ')) named++;
+                if (m.why.startsWith('To breed with ')) named++;
+                assert.ok(whyOf(rec, m).full, `no explanation: ${m.why}`);
             }
+            for (const h of rec.held) assert.ok(heldWhyOf(h).full, `no explanation: ${h.why}`);
             moves += rec.moves.length;
             const size = runSize(rec);
             biggest = Math.max(biggest, size);

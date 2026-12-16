@@ -1,12 +1,12 @@
 # Zoo Breeding Master: release 1 plan (2026-12-15)
 
-Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](2026-12-15%20Zoo%20Breeding%20Master%20spec.md) (draft 4) and the BEAST parts it needs, in one plan, the way Trade Center Master's release 1 was built: each BEAST part just before its first use. It is BEAST phase 4 part C up to retirement (BEAST `docs/2026-12-05 Phase 4 plan.md` 5c).
+Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](2026-12-15%20Zoo%20Breeding%20Master%20spec.md) (draft 6) and the BEAST parts it needs, in one plan, the way Trade Center Master's release 1 was built: each BEAST part just before its first use. It is BEAST phase 4 part C up to retirement (BEAST `docs/2026-12-05 Phase 4 plan.md` 5c).
 
 ## 1. Bottom line
 
 1.1. Release 1 is the whole spec: the main page (timeline, run cards, programme panel), Manual runs, Auto, Thin out now, Bring to the trade centre and Plan with stored animals. After it, a stretch of the owner's daily play, then PZ2QoL is retired.
 
-1.2. ZBM needs four BEAST parts (spec 11.1): zoo pages (E1 with `where = "park"`), a button in the zoo's left toolbar (E8 in the zoo), park animal fetching (E5), and the global pause between moves (built for TCM). ZBM moves the animals itself (3.11), not E9, and keeps its data per zoo itself (3.8), not E6. Auto's gate is ZBM's own hook (3.5), not E10.
+1.2. ZBM needs four BEAST parts (spec 11.1): zoo pages (E1 with `where = "park"`), a button in the zoo's left toolbar (E8 in the zoo), park animal fetching (E5), and the global pause between moves (built for TCM). ZBM moves the animals itself (3.11), not E9, and keeps its data per zoo itself (3.8), not E6. Auto needs no gate of its own (3.5), so no E10.
 
 1.3. Four stages, each ending in a check:
 
@@ -33,7 +33,7 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 | 3.2 | ZBM carries PZ2QoL's breeding code over as it is (2.1). Its module names stay, under `js/mods/zbm/` | The owner tuned this algorithm over many rounds; rewriting it risks new bugs. Same names keep the replay simple |
 | 3.3 | **Parity** is tested against a local clone of PZ2QoL named by `PZ2QOL`, at `d9e56bf`. Without one the test is skipped with a counted line ("0 of N compared"); at another commit it fails. Each PR says whether parity ran, at which commit, on how many cases | As Trade Center Master's plan 3.10: CI has no clone, so a silent skip would look like a pass |
 | 3.4 | **Zoo pages are panels in BEAST's park page,** as hub pages are panels in the hub page | Separate views crashed at quit in BEAST's lab (BEAST spec 2.62, 2.63); panels work daily for TCM |
-| 3.5 | **Auto's gate is ZBM's own hook** through BEAST `hooks`: the UI mode the game last set and `IsPlayerAnimalMovementEnabled`, as PZ2QoL's `Kin.AutoGate` reads them. No E10 | ZBM is the only user; a BEAST part with one user waits (3.1) |
+| 3.5 | **Auto has no gate of its own:** the moves run on BEAST's park tick, which stands still when the park isn't live, and the game answers each move. No E10 | 9.16 |
 | 3.6 | Layout as Trade Center Master's: `pack/ZooBreedingMaster/`, Lua `Main/zbm.*`, page code `js/mods/zbm/` | One pattern across the owner's mods |
 | 3.7 | CI as BEAST's: Lua 5.3 compile and tests, Node 22 and 24, the bare-global check | Every PR runs both suites |
 | 3.8 | **The store:** ZBM splits its own BEAST slot by zoo; BEAST isn't changed (no E6). The slot holds one text a zoo under the zoo's key, and a save carries the other zoos' texts along unread. The whole is within BEAST's most for one mod, 262,144 characters (`beast.store.lua` `MAX_BUDGET`); a zoo's history may take a third of what everything else leaves, at least 24,000. A save makes the history fit as spec 12.2 says, oldest first, and when the slot is full the zoo saved longest ago gives up its oldest runs, this zoo last | ZBM is the only mod that needs it, and E6 would rework the code that saves every mod's data. The limit is the same either way. The cost: a save writes every zoo's text, and a damaged slot sets every zoo's data aside (BEAST keeps the copy). The data isn't critical |
@@ -54,7 +54,7 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 | 7, 11.1 E4 | Settings: up front, More, Advanced per species per zoo; the global ones | Z4 |
 | 11.1 E5 | The herd from the zoo | B8, Z4 |
 | 4.1-4.11, 11.2 | Runs: Manual with review, Move now, Stop, one at a time; a plan out of date; the global pause | Z5 |
-| 4.1, 4.2, 7.7 | Auto: Run every, Run now, the fixed rules, the gate | Z6 |
+| 4.1, 4.2, 4.5, 4.12, 6.3, 7.7 | Auto: Run every, Run now, one run at a time, the year's hold, the breeding season's wait | Z6 |
 | 8.3 | A listed animal is never moved | Z5; checked in S38 |
 | 9 | Thin out now | Z7 |
 | 8.1, 8.2 | Bring to the trade centre | Z8 |
@@ -92,8 +92,8 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 |---|---|---|---|
 | Z5 | Manual runs (spec 4.1, 4.3, 4.6 to 4.11, 8.3): Move now, Stop, Discard; the moves; a plan out of date; the run stored. In detail: 5.4a | `Main/zbm.moves.lua`, `js/mods/zbm/runner.js`, `plancheck.js`; `page.js`, `card.js`, `planner.js`, `run.js`, `words.js`, `explain.js` | 5.4a |
 | S38 | In Cradle #3, the cheetahs: a Manual run moved; one discarded; its card and the timeline after a restart. One stored cheetah listed, and what the zoo says of it (8.3). Then one species in Cradle #2: Stop, a refused move, two species one after the other, a plan out of date, a move out of the trade centre, Trading & Storage opened mid-run, a quit mid-run. The saves are copied first | | The report |
-| Z6 | Auto (spec 4.1, 4.2, 4.5, 7.7): Run every, Run now, one run at a time across species, the waits, the ledger (the one-year hold, reversals); Auto's gate (3.5) | `js/mods/zbm/auto.js`, `Main/zbm.gate.lua` | PZ2QoL's Auto tests (`kinauto*`) pass on the carried code; Node: the queue, Run now, no Manual run while Auto is on; Lua: the gate |
-| S38b | Auto on two species, a run seen through; Stop; quits on every path, one mid-run | | The report |
+| Z6 | Auto (spec 4.1, 4.2, 4.5, 4.12, 6.3, 7.7): Run every, Run now, one run at a time across species, the year's hold, the breeding season's wait. In detail: 5.4b | `js/mods/zbm/auto.js`; `runner.js`, `planner.js`, `park.js`, `page.js`, `run.js` | 5.4b |
+| S38b | Auto on two species in a Cradle zoo, the saves copied first: the first run after turning it on, a scheduled one (Run every 1 month), Run now while another species runs, Stop, off mid-run, the page closed meanwhile, a quit mid-run and the species' run after it. The game's Move Animals screen open while a run moves animals (9.16). The zoos' frame times while a plan is made | | The report |
 
 5.4a. **Z5 in detail**
 
@@ -107,6 +107,19 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 | A plan out of date | `plancheck.js`: what a plan uses is noted as it is made and compared with each new herd (spec 4.8). Checked as Move now is pressed, and again when a waiting plan's turn comes | Node: each change that counts with its words; a birth elsewhere doesn't count; the owner's case of seven plans for one empty habitat |
 | The record | In the zoo's history from its start, saved at its start and its end (9.5). On load a run without an ending is ended as stopped: a move whose animal (by GUID) is where it was sent, or gone to the trade centre, counts as made, the others as not made | Node: a run left open settles; the stored text and back |
 | The card | The chips for out of date and for waiting, the estimates' line, "Too young until 4 years" | Node; the look agreed with the owner first |
+
+5.4b. **Z6 in detail**
+
+| Part | What it does | Verify |
+|---|---|---|
+| Whose turn | `auto.js`: asks the park's date every 10 s while a species is on Auto, and nothing at all with none. The species Run now was pressed for, then those whose date has come, by date. It plans when no other run has moves to make and no other plan is being made | Node: nothing asked with none on; the order; a Manual run goes first; a run that only waits lets the next one go |
+| The herd | Read for Auto only while a species' turn has come: at most 30 s old, and read twice after the last move, so every move made shows (`runner.js` `behind`). A species with an animal on the move keeps its turn | Node: it waits for a fresh herd; the next one goes first |
+| The run | `planner.js` as for a Manual run, always Classic; its moves go to `runner.js` at once, which checks it as any plan (spec 4.8). Nothing to move: one line in the history | Node: the whole page on a seeded zoo, never opened: every species planned, moved and kept, with the real planner |
+| The next date | Set as the run ends (`runner.js` `ended`), not when it is cut off: the zoo closes, or the game gives no answer. Run now makes the species due, so a Run now cut off is due again too | Node: after a run, a run with nothing to move, Stop; a zoo closed and one that ended at once; no answer from the game; Auto turned off and on |
+| The year's hold | Each move made is noted in the ledger (`kinautoledger.js` `noteModMove`), a Manual run's too, and a cut-off run's as the zoo opens again. Auto's plans heed it; a Manual plan heeds hands off only | Node: the same herd planned as Auto and as Manual, half a year and a year on; a quit after two moves, through the whole page |
+| Two species, one free habitat | A move that still waits for another animal holds the habitat it goes to, as one on its way does (`runner.js` `sent`) | Node: the runner, the plan's places, the whole page |
+| The page | The species list's, the panel's and the timeline's words (spec 3.2, 3.4, 6.3); Run now; All species opens on the last run that moved animals (spec 6.4) | Node; pictures before it is installed |
+| Why | `why.js`: each of the planner's reasons in a few words and in full (spec 5.4) | Node: every reason in the planner's files has both, for each sex; none is missing on the seeded zoos; pictures |
 
 5.5. **Stage 4: trade centre and storage**
 
@@ -170,6 +183,16 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 | 9.13 | B10, Z5 | Step B10 (E9 in BEAST, with a test mod) is dropped; Z5 has the moves in ZBM (3.11). PZ2QoL's quarantine step isn't carried over (spec 7.6). Manual runs get their own session, S38, before Auto is built; Auto's is S38b | ZBM is the only mod that moves animals. Sick animals are rare, and the step needs a keeper where a plain send needs none |
 | 9.14 | Z5 | A move that waits for an animal whose own move still waits isn't looked at until that one has gone (`runner.js` `open`). PZ2QoL's `waitsReady` looks at every wait at once and takes the animal in the middle to be staying, so the last of a chain was dropped; the carried file is unchanged | S38: Imamu waited for Babafemi, who waited for Runako |
 | 9.15 | Z5 | The estimates' line names only the habitats the species lives in or goes to, not every one the programme looked at | S38: the game says it is "still measuring" every free habitat for a species that doesn't live there, so the line was on every plan |
+| 9.16 | Z6 | No gate (3.5 as first written: the UI mode the game last set, and `IsPlayerAnimalMovementEnabled`) and no `Main/zbm.gate.lua`. S38b looks at what a run does while the player has the Move Animals screen open; a wait is added only if it does harm | `IsPlayerAnimalMovementEnabled` is a scenario's rule: where it is off, the game's animal list asks `IsMovementForAnimalAllowed` and says "blocked by scenario" (offline, `editors.park.animaldatabasetab.lua`). PZ2QoL's wait for the Move Animals screen was at most 6 s, and then it moved animals all the same. Two moves of one animal can't cross: a move asks first whether it is already being moved |
+| 9.17 | Z6 | `kinautoledger.js` is carried whole, but its record of moves (`logAction`, `settleAction`), of refusals and of moves back (`noteReversal`) is not used | The run history has the moves; the two rules are dropped (spec 7.8) |
+| 9.18 | Z6 | "Mourning" is no wait (spec 3.2, 6.3 as first written) | PZ2QoL's Auto never waits for a mourning to end; it weighs the litters lost to it when it plans (`kinprogramme.js` `packMourn`) |
+| 9.19 | Z6 | On the page: the amber bar has no words (its key says "breeding season"), a species' status while it moves animals is "22 of 43", and the year stands at each spring only | The marks covered the bar's words, and "moving 22 of 43" and "Y70 Summer" were cut at the usual Font Size |
+| 9.20 | Z6 | "Breeding programme" as a reason is nearly gone (spec 5.4): the mate who is still too young is named, and an animal with no mate where it goes says that it makes room | S38b: the reason said nothing. On a saved herd of 13 species 32 of 190 moves had it: 18 for a mate under age, 14 with no mate there |
+| 9.21 | Z6 | No move is begun while the zoo is paused (spec 4.13): `zbm.moves.lua` sees that the zoo's own clock (`api.time.GetTotalTime`) stands still and answers "paused", and the run asks again for as long as it takes | S38b: BEAST's park tick comes while the zoo is paused, and a send to the trade centre made then was marked as failed after 12 s, though the game made it once time ran again. A move the game took just before the pause counts as made, so no later ask can miss it (found in review) |
+| 9.22 | Z6 | Why is told twice (spec 5.4): a few words in the row, the whole reason on hover (`why.js`). A mate in it is "To breed with Madu", not "With Madu +3"; the others are in the tooltip. The record keeps the planner's words | It wasn't clear what "With" meant, and the longer words were cut in the row |
+| 9.23 | Z6 | The moves a run had made when a quit cut it off get their year's hold as the zoo opens again (`runner.js` `settleRuns`) | Holds are noted as a move is made, but saved only at a run's start and end, so a quit lost them and Auto moved the same animals again (found in review) |
+| 9.24 | Z6 | What is kept is held against the zoo's date once it has loaded (`settings.js` `loadedAt`) | It is the player's, not the save's: after loading a save a year older, a species wasn't due for 15 months (found in review) |
+| 9.25 | Z6 | Hands off isn't dropped when the animal is out of the zoo as a run ends, as PZ2QoL does | The player set it, and Auto never asks before it moves an animal |
 
 ## 10. Changes for BEAST's docs
 
@@ -177,7 +200,7 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 
 ## 11. Sources
 
-- Spec: `docs/2026-12-15 Zoo Breeding Master spec.md` (draft 4).
+- Spec: `docs/2026-12-15 Zoo Breeding Master spec.md` (draft 6).
 - BEAST: `docs/2026-12-05 Phase 4 plan.md` (5c, 5d E1, E5, E6, E8, E9, E10; 6.2, 6.3); `packs/BEAST/Main/beast.modpages.lua`, `beast.store.lua`, `beast.tick.lua`.
 - Trade Center Master: `docs/2026-12-08 Trade Center Master release 1 plan.md` (its layout and decisions 3.1, 3.2, 3.10).
 - PZ2QoL fork, `main` `d9e56bf`.

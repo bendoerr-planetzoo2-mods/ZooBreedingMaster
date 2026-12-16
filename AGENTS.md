@@ -1,6 +1,6 @@
 # Agent guide: Zoo Breeding Master
 
-Read this first. Updated: 2026-12-15.
+Read this first. Updated: 2026-12-16.
 
 ## 1. Bottom line
 
@@ -28,7 +28,9 @@ Read this first. Updated: 2026-12-15.
 
 2.8. **Actions are as the spec says.** No second-click confirms, armed states or confirm dialogs beyond the spec's (a Manual run's Planned card is the spec's review step, spec 4). This is the owner's rule from Trade Center Master's UI pass. A reviewer who thinks an action needs a confirm raises it as a question to the owner, not a change.
 
-2.9. **The look follows the game.** ZBM's pages follow BEAST's `DESIGN.md`: the game's own colours, sizes, icons, words and controls, with BEAST's shared classes (`fieldkit.css`) and Trade Center Master's table rows. A departure from the game needs the owner's explicit approval; review advice is not approval.
+2.9. **Auto never asks** (spec 4.12). No review, notice, warning or restart button in Auto, and no state that waits for the player. What it did belongs on the timeline and the run cards.
+
+2.10. **The look follows the game.** ZBM's pages follow BEAST's `DESIGN.md`: the game's own colours, sizes, icons, words and controls, with BEAST's shared classes (`fieldkit.css`) and Trade Center Master's table rows. A departure from the game needs the owner's explicit approval; review advice is not approval.
 
 ## 3. Environment
 
@@ -59,8 +61,8 @@ Read this first. Updated: 2026-12-15.
 | Path | What |
 |---|---|
 | `pack/ZooBreedingMaster/Main/database.zoobreedingmasterluadatabase.lua` | Registers with BEAST (`AddBEASTMod`) |
-| `pack/ZooBreedingMaster/Main/zbm.*.lua` | Lua. `zbm.zoo.lua`: the open zoo's key (Z4a). `zbm.facts.lua`: what the planner needs besides the herd (Z4). `zbm.moves.lua`: one animal moved and confirmed (Z5). Then the gate, fetching |
-| `pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/` | Page code. The carried algorithm (Z1): `kin*.js` and `speciesnamecore.js` as PZ2QoL's; ZBM's changes in them are marked `ZBM:` (`kinprogtune.js`, `kinprogdeep.js`). `globals.js` (the global settings) and `log.js`. Then the run (Z2), the data kept per zoo (`zoostore.js` and its measure `slottext.js`, opened by `park.js`, Z4a). The main page (Z4): `page.js` puts together `specieslist.js`, `timeline.js`, `card.js` and `panel.js`, made of `ui.js`'s pieces; `planner.js` plans one run from `herd.js` (BEAST's park data), `settings.js` (each species') and `asks.js` (the questions to `zbm.facts.lua`). The runs (Z5): `runner.js` makes a plan's moves in turn, `moves.js` asks `zbm.moves.lua` for each, `plancheck.js` says whether a plan still fits the zoo |
+| `pack/ZooBreedingMaster/Main/zbm.*.lua` | Lua. `zbm.zoo.lua`: the open zoo's key (Z4a). `zbm.facts.lua`: what the planner needs besides the herd (Z4). `zbm.moves.lua`: one animal moved and confirmed (Z5). Then fetching |
+| `pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/` | Page code. The carried algorithm (Z1): `kin*.js` and `speciesnamecore.js` as PZ2QoL's; ZBM's changes in them are marked `ZBM:` (`kinprogtune.js`, `kinprogdeep.js`). `globals.js` (the global settings) and `log.js`. Then the run (Z2), the data kept per zoo (`zoostore.js` and its measure `slottext.js`, opened by `park.js`, Z4a). The main page (Z4): `page.js` puts together `specieslist.js`, `timeline.js`, `card.js` (its reasons worded by `why.js`) and `panel.js`, made of `ui.js`'s pieces; `planner.js` plans one run from `herd.js` (BEAST's park data), `settings.js` (each species') and `asks.js` (the questions to `zbm.facts.lua`). The runs (Z5): `runner.js` makes a plan's moves in turn, `moves.js` asks `zbm.moves.lua` for each, `plancheck.js` says whether a plan still fits the zoo. Auto (Z6): `auto.js` says whose turn it is, plans it and gives it to `runner.js`, the page open or not |
 | `pack/ZooBreedingMaster/UI/UIGameface/css/mods/zbm.css` | The page's styles: every class the page's code uses is here (`tests/css.test.mjs`) |
 | `tests/lua/` | Lua tests |
 | `tests/` | Node tests (`*.test.mjs`): PZ2QoL's breeding tests as carried, `options.test.mjs` (spec 7), `parity.test.mjs`; `helpers/` (the seeded zoos), `fixtures/` |
@@ -76,6 +78,8 @@ Read this first. Updated: 2026-12-15.
 | BEAST's herd data can be older than a move just made: a read begun before it can end after it. What needs to see the move waits for the second read after it (`runner.js`) | offline (`beast.parkfetch.lua`) |
 | A press on a button goes on to what the button is in: Stop folded its card, whose head folds it. `tests/helpers/dom.mjs` does the same | proven (S38) |
 | The game says it is "still measuring" every free habitat for a species that doesn't live there (`GetHabitatSpeciesOverallNavAreaData`) | proven (S38) |
+| BEAST's park tick comes while the zoo is paused, by its button or by the Esc menu, and the page's timers go on. A send to the trade centre is taken then and made once time runs again | proven (S38b) |
+| After leaving a zoo mid-run, by a quit or by Exit to Main Menu, the save has the run's record as it was when the run began: what the page writes as it closes doesn't reach the save. The animals stay where they were moved, and the next start settles the run by that (`runner.js` `settleRuns`) | proven (S38b) |
 | Opening Trading & Storage keeps the zoo: its page and timers go on, its ticks stop, and animals sent to the trade centre since the zoo loaded stay in it, listed ones too | proven (S38) |
 | New data can redraw a button between its press and its release, and the click is lost. What the page draws by itself goes through `whenFree` (`page.js`) | proven (S37) |
 | While a text box has the caret, Esc doesn't reach BEAST; the box's own `keydown` takes the caret out | proven (S37); the second part offline (`InputFieldBase.js`) |
