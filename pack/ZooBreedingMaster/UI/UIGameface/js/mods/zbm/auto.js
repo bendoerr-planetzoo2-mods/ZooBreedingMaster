@@ -38,6 +38,7 @@ export function createAuto(env) {
     const on = sp => env.settings().of(sp).on;
     const runs = sp => env.runner.going().some(r => r.species === sp);
     const forget = sp => asked.delete(sp);
+    const wanted = sp => making === sp || (asked.has(sp) && !(rest.get(sp) > env.now()));
 
     // the species whose turn has come, in order
     function due() {
@@ -92,7 +93,7 @@ export function createAuto(env) {
                 done(species, kind);
                 env.save();
             } else {
-                forget(species);            // still due; Run now can be pressed again
+                // tried again after a while, what was asked for too; until then it can be pressed again
                 rest.set(species, env.now() + RETRY_MS);
             }
             env.report(plan.run || plan.why === 'stopped' ? 'info' : 'warn', `${species}: Auto: ${plan.run ? 'nothing to move' : plan.why}`);
@@ -189,7 +190,7 @@ export function createAuto(env) {
         },
         // Run now, or Thin out now (kind 'thin'): first in turn. Run now makes the species due, Thin out now leaves its date
         now(species, kind = 'now') {
-            if (!asked.has(species)) {
+            if (!wanted(species)) {
                 asked.set(species, kind);
                 if (kind === 'now') env.settings().ledger.sp[species].next = 0;
             }
@@ -215,7 +216,7 @@ export function createAuto(env) {
             return held.has(species) ? { held: held.get(species) } : { due: true };
         },
         // Run now or Thin out now was pressed and its run hasn't begun
-        wanted: species => making === species || asked.has(species),
+        wanted,
         // what a species waits for, or has planned or moved now, is Thin out alone
         thins: species => asked.get(species) === 'thin',
         // the species whose turn has come, in order

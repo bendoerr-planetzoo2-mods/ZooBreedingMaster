@@ -4,9 +4,10 @@
 // result is a run's record (run.js makeRun), planned and not moved. One plan at a time. No game imports at the top, so Node tests it.
 import { calendarMonths, finishAutoRun, prepareAutoRun, programmeOptionsFor } from './kinautocore.js';
 import { ledgerView } from './kinautoledger.js';
-import { planProgrammeAsync } from './kinprogramme.js';
+import { perfectStateOf, planProgrammeAsync } from './kinprogramme.js';
 import { runTuning, tuningCull } from './kinprogtune.js';
 import { CPU_STEPS, deepSettings, getOptimiser } from './kinprogdeep.js';
+import { perfectSummary } from './kinstrands.js';
 import { getPref, SEARCH_PREF } from './globals.js';
 import { assignedHabitatsOf } from './kinboardcore.js';
 import { estimatesOf, usesOf } from './plancheck.js';
@@ -31,10 +32,12 @@ export function placesFor(destinations, model, species, assignments, sent = []) 
     return Object.assign({}, destinations, { bySpecies: Object.assign({}, destinations.bySpecies, { [species]: mine }) });
 }
 
-// why Thin out moves nothing. thin: kincull.js cullPlan's habitats
-function thinNote(thin, place) {
-    const over = ((thin && thin.habitats) || []).map(h => ({ place: place(h.hab), n: h.keptAdults - h.target })).filter(x => x.n > 0).sort((a, b) => b.n - a.n)[0];
-    return over ? `${over.place} has ${over.n} adult${over.n === 1 ? '' : 's'} more than the room kept for them, but none to spare` : 'No habitat has more adults than the room kept for them';
+// why Thin out moves nothing: the habitat furthest over its room, and how many there a run moved within the year. thin:
+// kincull.js cullPlan's; held: whether Auto's hold keeps an animal (kinautocore.js locksOf)
+function thinNote(thin, place, held) {
+    const over = ((thin && thin.habitats) || []).map(h => ({ place: place(h.hab), n: h.keptAdults - h.target, held: h.keep.filter(k => held(k.id)).length })).filter(x => x.n > 0).sort((a, b) => b.n - a.n)[0];
+    if (!over) return 'No habitat has more adults than the room kept for them';
+    return `${over.place} has ${over.n} adult${over.n === 1 ? '' : 's'} more than the room kept for them, but none to spare${over.held ? `: ${over.held} ${over.held === 1 ? 'was' : 'were'} moved within the year, so Auto leaves ${over.held === 1 ? 'it' : 'them'} there` : ''}`;
 }
 
 // env: { asks (asks.js), herd (herd.js), settings() (settings.js), now(), search (kinprogramme.js planProgrammeAsync when left
@@ -117,14 +120,17 @@ export function createPlanner(env) {
             const r = thin ? null : await search(prep.model, species, info || {}, destinations, { assignments: prep.assignments, options,
                 sliceMs: cpu.sliceMs, restMs: cpu.restMs, onProgress: p => { j.progress = p; }, isCancelled: () => j.cancelled || (j.stop && !j.deep) });
             if (j.cancelled || (thin ? j.stop : !r)) return { why: 'stopped' };
-            const done = finishAutoRun(input, prep, r);
+            // the pairs a 100% young depends on are never parted (kinautocore.js keepCarriers). The search names them; with none
+            // they are worked out here, on the herd as it is thinned out, as the search does
+            const pairs = thin && perfectSummary(perfectStateOf(prep.model, species, info || {}, Object.assign({}, options, { useTradeCentre: set.trade !== false })));
+            const done = finishAutoRun(input, prep, thin ? { perfect: pairs } : r);
             const waits = new Set(done.waits || []);
             const todo = (done.moves || []).concat(done.waits || []).map(m => {
                 const a = model.animals.get(String(m.id));
                 return Object.assign({ id: String(m.id), guid: (a && a.guid) || '', to: String(m.to) }, waits.has(m) ? { wait: m } : {});
             });
             const place = hab => placeName(model, hab, destinations);
-            if (thin && !todo.length) done.notes.unshift(thinNote(done.thin, place));
+            if (thin && !todo.length && !done.held.length) done.notes.unshift(thinNote(done.thin, place, id => prep.view.cooled.has(id)));
             return {
                 run: makeRun({ species, kind, months: months(), startedAt: at, model, info: info || {}, destinations, kinRule: tuningCull(tune).kinRule, plan: done }),
                 todo, uses: usesOf(model, species, todo, s.planPrint(species, model), sent(), thin), estimates: estimatesOf(info, uses(r, todo, species), place, !thin), place,

@@ -188,7 +188,7 @@ export function createPage(env) {
     // the run whose card shows in All species: the picked one, else the running one, else Auto's latest that moved animals
     // (most runs of a settled herd move none), else its latest
     function allRun() {
-        const list = runs().filter(onLane).reverse();
+        const list = runs().filter(r => onLane(r) && (r.kind !== 'thin' || isAuto(r.species))).reverse();
         return list.find(r => runKey(r) === S.picked) || running() || list.find(r => movedOf(r).moved) || list[0] || null;
     }
     function speciesRun() {

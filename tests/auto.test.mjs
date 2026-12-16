@@ -179,6 +179,32 @@ test('Thin out now: first in turn, at once, and the schedule stays; cut off, it 
     assert.deepEqual([c.data.runs[0].ended, c.next('Lion')], ['stopped', NOW + 2]);
 });
 
+test('Thin out now whose plan fails is tried again after ten minutes, and can be pressed again before', async () => {
+    const z = zoo({ Lion: NOW + 2 }, two(), { Lion: 'no answer' });
+    z.auto.open();
+    z.auto.now('Lion', 'thin');
+    await z.settle();
+    await z.herd();
+    assert.deepEqual([z.log, z.auto.wanted('Lion'), z.auto.stateOf('Lion'), z.next('Lion')], [['plan Lion thin'], false, null, NOW + 2]);
+    z.moves.Lion = [['l', 'trade']];
+    await z.pass(RETRY_MS + TICK_MS);
+    await z.herd();
+    assert.deepEqual([z.log.slice(1), z.data.runs[0].kind, z.auto.wanted('Lion')], [['plan Lion thin', 'l>trade'], 'thin', false]);
+    // Run now pressed meanwhile takes its place
+    const r = zoo({ Lion: NOW + 2 }, two(), { Lion: 'no answer' });
+    r.auto.open();
+    r.auto.now('Lion', 'thin');
+    await r.settle();
+    await r.herd();
+    r.moves.Lion = [];
+    r.auto.now('Lion');
+    assert.equal(r.next('Lion'), 0);
+    await r.pass(HERD_MS);
+    await r.herd();
+    await r.herd();
+    assert.deepEqual(r.log, ['plan Lion thin', 'plan Lion now']);
+});
+
 test('hands off stays with an animal that is out of the zoo when a run ends: in storage, say', async () => {
     const z = zoo({ Lion: 0 }, two());
     z.settings.ledger.pins = { gl: 1, stored: 1 };

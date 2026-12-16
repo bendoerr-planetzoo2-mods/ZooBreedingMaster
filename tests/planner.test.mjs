@@ -381,6 +381,24 @@ test('Thin out alone: the animals Auto\'s own run thins out, whatever the specie
     assert.ok(found > 0);
 });
 
+// a few animals' Vitality and Longevity strands made the best there are, the same ones each time
+function withStrongGenes(snap, share) {
+    let x = 12345;
+    const next = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; };
+    for (const a of snap.animals) if (a.genes) for (const k of ['S', 'L']) a.genes[k] = a.genes[k].replace(/^.{6}|.{6}$/g, h => (next() < share ? 'AAAAAA' : h));
+    return snap;
+}
+test('Thin out alone parts no pair a 100% young depends on, as Auto\'s own run doesn\'t', async () => {
+    for (const [seed, share, fill, id, why] of [[1, 0.15, 'balanced', '33', /^held: brings the 6\/6 Vitality strand/], [37, 0.6, 'core', '26', /^the best pair for a 100% young/]]) {
+        const { z, planner, settings, herd } = setup(seed);
+        herd.take(withStrongGenes(clone(z.snap), share));
+        settings.set('Zebra', 'fill', fill);
+        const own = await planner.plan('Zebra', 'auto'), alone = await planner.plan('Zebra', 'thin');
+        assert.deepEqual(alone.run.moves.map(m => m.id), own.run.moves.filter(m => m.stage === 'thin').map(m => m.id), `seed ${seed}`);
+        assert.match(alone.run.held.find(h => h.id === id).why, why);
+    }
+});
+
 test('Thin out alone with nobody to send away says why', async () => {
     const { planner, settings } = setup(2);
     const roomy = await planner.plan('Lion', 'thin');
@@ -389,6 +407,21 @@ test('Thin out alone with nobody to send away says why', async () => {
     const full = await planner.plan('Lion', 'thin');
     assert.equal(full.todo.length, 0);
     assert.match(full.run.notes[0], /^\S.* has 2 adults more than the room kept for them, but none to spare$/);
+    // on Auto, the ones a run moved within the year are why: each adult of the wolves' habitats here
+    const { planner: auto, settings: s, herd } = setup('zbm-3');
+    s.set('Wolf', 'on', true);
+    const model = herd.model();
+    for (const a of model.animals.values()) if (a.species === 'Wolf' && a.hab) noteModMove(s.ledger, model, a.id, '2', a.hab, (71 * 12 + 1.5) / 12 - 0.2);
+    const kept = await auto.plan('Wolf', 'thin');
+    assert.equal(kept.todo.length, 0);
+    const text = kept.run.notes[0].match(/^(.+) has \d+ adults? more than the room kept for them, but none to spare: (\d+) were moved within the year, so Auto leaves them there$/);
+    assert.ok(text, kept.run.notes[0]);
+    assert.ok(Number(text[2]) >= 3);
+    // the trade center is full: its own reason, on the animals' rows
+    const { planner: packed } = setup('zbm-3', { full: true });
+    const r = await packed.plan('Wolf', 'thin');
+    assert.deepEqual([r.todo.length, r.run.held.length, r.run.held[0].why], [0, 4, 'the trade centre is full']);
+    assert.ok(!r.run.notes.some(n => /room kept for them/.test(n)), r.run.notes.join(' / '));
     // the room of the habitats it lives in is what Thin out goes by: not known, the card says so
     const { z, planner: blind } = setup(2);
     z.info.Lion.habitats = {};

@@ -808,6 +808,8 @@ test('Thin out now on a Manual species: its plan to look over, then its moves; P
     const [run] = p.mod.zoo.data().runs;
     assert.deepEqual([run.kind, run.ended, run.moves.every(m => m.state === 'moved' && m.to === 'Trade centre')], ['thin', 'done', true]);
     assert.match(middle(p), /Thin out \d+ moved/);
+    p.mod.main.choose(null);
+    assert.match(middle(p), /No species on Auto No runs yet$/, 'All species is about Auto');
     // nobody to send away: the card says why
     p.mod.main.choose('Lion');
     await settle();

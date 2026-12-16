@@ -277,7 +277,7 @@ Everything else is per species, per zoo.
 | The species is on Auto | It starts at once, as Run now does: first in turn, nothing to look over. The species' next run stays on its date |
 | The species is Manual | The plan first, with Move now and Discard, as a Manual run |
 | Which animals | The ones the species' own run would thin out now, whether or not Thin out first is on. The year's hold counts on Auto (7.7); hands off always does |
-| Nobody to send away | The card says why: no habitat has more adults than the room kept for them, or one has and none to spare |
+| Nobody to send away | The card says why: no habitat has more adults than the room kept for them, or one has and none to spare, with how many there were moved within the year (7.7) |
 | A quit in the middle | The run ends as stopped, and nothing is due: the next run thins out anyway |
 
 

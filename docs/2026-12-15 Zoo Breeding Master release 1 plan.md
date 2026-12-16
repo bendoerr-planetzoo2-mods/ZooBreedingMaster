@@ -193,7 +193,7 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 | 9.23 | Z6 | The moves a run had made when a quit cut it off get their year's hold as the zoo opens again (`runner.js` `settleRuns`) | Holds are noted as a move is made, but saved only at a run's start and end, so a quit lost them and Auto moved the same animals again (found in review) |
 | 9.24 | Z6 | What is kept is held against the zoo's date once it has loaded (`settings.js` `loadedAt`) | It is the player's, not the save's: after loading a save a year older, a species wasn't due for 15 months (found in review) |
 | 9.25 | Z6 | Hands off isn't dropped when the animal is out of the zoo as a run ends, as PZ2QoL does | The player set it, and Auto never asks before it moves an animal |
-| 9.26 | Z7 | No `thin.js`: Thin out alone is a plan of `planner.js` without the search | It is Auto's own two halves (`prepareAutoRun`, `finishAutoRun`) with nothing between them. On 399 cases (seeded zoos and a saved herd) it sends away the same animals as the thin-out in Auto's run |
+| 9.26 | Z7 | No `thin.js`: Thin out alone is a plan of `planner.js` without the search | It is Auto's own two halves (`prepareAutoRun`, `finishAutoRun`) with nothing between them. On 1,700 cases (seeded zoos, some with very strong genes, and a saved herd) it sends away the same animals as the thin-out in Auto's run. The pairs a 100% young depends on come from the search, so they are worked out for it (`perfectStateOf`, found in review) |
 | 9.27 | Z7 | A leader too old to breed stays (`leaderBlockers`), though Auto's run sends it away before the programme | That is the programme's step: it finds the group its next leader |
 
 ## 10. Changes for BEAST's docs
