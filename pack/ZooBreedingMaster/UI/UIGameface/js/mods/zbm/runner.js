@@ -22,6 +22,7 @@ export function createRunner(env) {
     const active = [];      // { run, main: [todo], waits: [todo], stop, tries }
     const queue = [];       // plans whose turn comes: { run, todo, check }
     let made = [];          // moves the herd may not show yet: [{ id, to, seq }]
+    let sent = [];          // moves whose animal may not have arrived: the same, kept while it waits for its keeper
     let hand = null;        // the entry whose move is with the game
     let timer = null;
     let waiting = false;    // only waits are left: a new herd is looked at as it comes
@@ -105,7 +106,11 @@ export function createRunner(env) {
         } else {
             entry.tries = 0;
             setMoveState(run, todo.id, r.moved ? 'moved' : r.skip ? 'skipped' : 'failed', r.moved ? '' : String(r.why || 'The game refused the move').replace(/\.$/, ''));
-            if (r.moved) made.push({ id: todo.id, to: todo.to, seq: env.herd.seq() });
+            if (r.moved) {
+                const m = { id: todo.id, to: todo.to, seq: env.herd.seq() };
+                made.push(m);
+                sent.push(m);
+            }
             env.report(r.moved ? 'info' : 'warn', `${who(run)}: ${name} to ${todo.to}: ${r.moved ? 'moved' : r.why} (${((env.now() - at) / 1000).toFixed(1)} s)`);
             if (entry.stop) finish(entry, 'stopped');
             else if (!entry.main.length && !entry.waits.length) finish(entry, 'done');
@@ -210,8 +215,16 @@ export function createRunner(env) {
             const names = Array.from(new Set(e.waits.reduce((list, t) => list.concat(t.wait.names), [])));
             return names.length ? `${names[0]}${names.length > 1 ? ` +${names.length - 1}` : ''}` : null;
         },
-        // moves made that the herd may not show yet (plancheck.js sent)
-        sent: () => made.filter(m => !shows(m.seq)),
+        // moves made whose animal may not be there yet (plancheck.js sent): until a keeper picks it up, the herd still shows
+        // it in its old habitat, with a transport job (moving)
+        sent() {
+            const model = env.herd.model();
+            sent = sent.filter(m => {
+                const a = model && model.animals.get(String(m.id));
+                return !shows(m.seq) || !!(a && a.moving);
+            });
+            return sent;
+        },
         // the zoo closes: what is left isn't made
         close() {
             queue.length = 0;

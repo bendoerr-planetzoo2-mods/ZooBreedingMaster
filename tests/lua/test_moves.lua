@@ -70,7 +70,7 @@ local APIS = {
 	animals = animals,
 	habitat = { IsAquarium = function() return false end },
 	park = { GetTradeCentreMaxCapacity = function() return G.tcMax end, GetNumberOfAnimalsInTradeCentre = function() return G.tcCount end },
-	facilities = { GetTradeCentres = function() return G.none and {} or { [900] = true } end },
+	facilities = { GetTradeCentres = function() return G.none and {} or { [900] = true } end, IsTradeCentre = function(_, e) return e == 900 end },
 	staff = { CanStaffDeliverAnimalToFacility = function() return G.reach end },
 }
 api = {
@@ -184,6 +184,15 @@ reset()
 A.job, A.target = true, 100
 bOk, sWhy = move("102")
 check(bOk == false and sWhy == "Already being moved", "on its way elsewhere: not made")
+
+reset()
+A.job, A.target = true, 900
+bOk = move("trade")
+check(bOk == true and #tLog == 0, "on its way to the trade centre already: made")
+reset()
+A.job, A.target = true, 100
+bOk, sWhy = move("trade")
+check(bOk == false and sWhy == "Already being moved", "on its way to a habitat, and sent to the trade centre: not made")
 
 -- accepted, but nothing happens
 reset()

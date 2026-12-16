@@ -225,7 +225,11 @@ Moves.Tick = function()
 			end
 			-- on its way there already: this ask's first try, whose answer the page didn't wait for
 			local bJob, nTarget = transporting(animals, tJob.nEntity)
-			if bJob and tJob.nTo ~= nil and nTarget == tJob.nTo and isStill(animals, tJob.nEntity, tJob.sGuid) then
+			local bThere = nTarget ~= nil and nTarget == tJob.nTo
+			if nTarget ~= nil and tJob.sTo == TRADE then
+				bThere = call(tAPIs.facilities, "IsTradeCentre", nTarget) == true
+			end
+			if bJob and bThere and isStill(animals, tJob.nEntity, tJob.sGuid) then
 				return true, nil
 			end
 			tJob.bBoxed = call(animals, "IsAnimalBoxed", tJob.nEntity) == true

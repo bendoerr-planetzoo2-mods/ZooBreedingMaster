@@ -15,21 +15,27 @@ import { makeRun, placeName } from './run.js';
 export const FACTS_MS = 60000;      // a species' facts are asked again after this (PZ2QoL: its rules 60 s, its places 30 s)
 
 // Where a species may go. With none of its habitats set aside: the ones it lives in and the free ones that suit it (spec
-// 7.3); the carried planner would use every habitat the game allows, and put flamingos in with hyenas (S37). -> the
-// destinations, with the habitats where only other species live refused; the given ones are not changed
-export function placesFor(destinations, model, species, assignments) {
+// 7.3); the carried planner would use every habitat the game allows, and put flamingos in with hyenas (S37). sent: moves
+// made whose animal may not be there yet (runner.js), [{ id, to }]: the habitat it goes to isn't free. -> the destinations,
+// with the habitats where only other species live refused; the given ones are not changed
+export function placesFor(destinations, model, species, assignments, sent = []) {
     const all = destinations.bySpecies && destinations.bySpecies[species];
     if (!all || assignedHabitatsOf(assignments, species).length) return destinations;
     const own = new Set(), others = new Set();
     for (const a of model.animals.values()) if (a.hab && a.alive !== false) (a.species === species ? own : others).add(String(a.hab));
+    for (const { id, to } of sent) {
+        const a = model.animals.get(String(id));
+        if (a) (a.species === species ? own : others).add(String(to));
+    }
     const mine = Object.fromEntries(Object.entries(all).map(([h, d]) => [h, d.ok && others.has(h) && !own.has(h) ? { ok: false, reason: 'Another species lives there' } : d]));
     return Object.assign({}, destinations, { bySpecies: Object.assign({}, destinations.bySpecies, { [species]: mine }) });
 }
 
 // env: { asks (asks.js), herd (herd.js), settings() (settings.js), now(), search (kinprogramme.js planProgrammeAsync when left
-// out; a test sees what it is given) }
+// out; a test sees what it is given), sent() (runner.js: the moves whose animals may not have arrived) }
 export function createPlanner(env) {
     const search = env.search || planProgrammeAsync;
+    const sent = env.sent || (() => []);
     const facts = new Map();        // species -> { at, habitats, value }
     let zoo = null;                 // the last answer about the zoo: { mode, year, month, monthProp, tcMax, tcCount }
     let job = null;                 // the plan being made: { species, kind, progress, deep, stop, cancelled }
@@ -73,7 +79,7 @@ export function createPlanner(env) {
             const model = env.herd.model(set.kin);
             if (!model || !env.herd.of(species)) return { why: 'no animals' };
             const assignments = s.habitats(model);
-            const destinations = placesFor(known.destinations, model, species, assignments);
+            const destinations = placesFor(known.destinations, model, species, assignments, sent());
             const info = known.info || null;
             const tune = runTuning(set.tune, { search: getPref(SEARCH_PREF) });
             const free = zoo && typeof zoo.tcMax === 'number' && typeof zoo.tcCount === 'number' ? Math.max(0, zoo.tcMax - zoo.tcCount) : null;
@@ -103,7 +109,7 @@ export function createPlanner(env) {
             const place = hab => placeName(model, hab, destinations);
             return {
                 run: makeRun({ species, kind, months: months(), startedAt: at, model, info: info || {}, destinations, kinRule: tuningCull(tune).kinRule, plan: done }),
-                todo, uses: usesOf(model, species, todo, s.planPrint(species, model)), estimates: estimatesOf(info, (r.habitats || []).map(String), place), place,
+                todo, uses: usesOf(model, species, todo, s.planPrint(species, model), sent()), estimates: estimatesOf(info, (r.habitats || []).map(String), place), place,
             };
         } finally {
             if (job === j) job = null;

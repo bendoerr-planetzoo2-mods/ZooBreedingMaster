@@ -55,13 +55,14 @@ export function install(env) {
     const asks = createAsks({ trigger: (event, text) => env.engine.trigger(event, text), setTimeout: env.setTimeout, clearTimeout: env.clearTimeout, report });
     env.engine.on('ZBM_Answer', asks.onAnswer);
     const herd = createHerd();
-    const planner = createPlanner({ asks, herd, settings: () => settings, now: env.now });
+    let runner = null;
+    const planner = createPlanner({ asks, herd, settings: () => settings, now: env.now, sent: () => runner.sent() });
     const species = createSpeciesNamer({ loc: env.loc, onFail: e => report('warn', `species names: ${(e && e.message) || e}`) });
     const moves = createMoves({ trigger: (event, text) => env.engine.trigger(event, text), setTimeout: env.setTimeout, clearTimeout: env.clearTimeout });
     env.engine.on('ZBM_Moved', moves.onAnswer);
     let onRun = () => {};
     const save = () => zoo.save().catch(e => report('error', `the run isn't saved: ${(e && e.message) || e}`));
-    const runner = createRunner({
+    runner = createRunner({
         move: moves.move, herd, months: planner.months,
         watch: fn => env.subscribe(HERD_FIELDS, ({ snapshot }) => {
             herd.take(snapshot);

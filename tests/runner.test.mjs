@@ -9,6 +9,7 @@ const load = name => import(new URL(`../pack/ZooBreedingMaster/UI/UIGameface/js/
 const { AGAIN_MS, LOOK_MS, TRIES, createRunner, settleRuns } = await load('runner.js');
 const { SILENT_MS, createMoves } = await load('moves.js');
 const { estimatesOf, staleWhy, usesOf } = await load('plancheck.js');
+const { placesFor } = await load('planner.js');
 const { explainMoves, tooYoungUntil } = await load('explain.js');
 const { packRun, unpackRun } = await load('run.js');
 
@@ -156,6 +157,46 @@ test('a second run waits its turn and is checked again; a run that only waits le
     await d.answer();
     await d.tick();
     assert.deepEqual([d.asked, later.run.going], [['a>2'], undefined]);
+});
+
+test('a habitat stays taken while its animal waits for a keeper, however many herds are read', async () => {
+    const names = { species: s => s, place: h => `Habitat ${h}` };
+    const list = [animal('a', '1'), ...[1, 2, 3, 4, 5].map(n => animal(`l${n}`, '1')), animal('z', '3', { species: 'Zebra' })];
+    const z = zoo(list);
+    const uses = usesOf(modelOf(list), 'Zebra', [{ id: 'z', to: '4' }]);
+    const lion = planOf([['a', '4'], ...[1, 2, 3, 4, 5].map(n => [`l${n}`, '2'])]);
+    const zebra = planOf([['z', '4']], { check: () => staleWhy(uses, modelOf(list), '', names, z.runner.sent()) });
+    zebra.run.species = 'Zebra';
+    z.runner.start(lion);
+    z.runner.start(zebra);
+    // the game took the move: a transport job, but the animal still stands in its old habitat
+    await z.answer();
+    for (let i = 0; i < 5; i++) {
+        await z.herd(h => { h.a.moving = true; });
+        await z.tick();
+        await z.answer();
+    }
+    await z.tick();
+    assert.equal(lion.run.ended, 'done');
+    assert.deepEqual([z.asked.includes('z>4'), zebra.run.going, zebra.check()], [false, undefined, 'Lion moved into Habitat 4']);
+    // a plan made meanwhile doesn't have it as free either
+    const dest = { bySpecies: { Zebra: { 3: { ok: true }, 4: { ok: true } }, Lion: { 4: { ok: true } } }, habitats: [] };
+    const free = sp => Object.entries(placesFor(dest, modelOf(list), sp, new Map(), z.runner.sent()).bySpecies[sp]).filter(([, d]) => d.ok).map(([h]) => h);
+    assert.deepEqual([free('Zebra'), free('Lion')], [['3'], ['4']]);
+    // arrived: the herd says it
+    await z.herd(h => { h.a.moving = false; h.a.hab = '4'; });
+    await z.herd();
+    assert.equal(z.runner.sent().some(m => m.id === 'a'), false);
+    assert.equal(zebra.check(), 'Lion moved into Habitat 4');
+    // turned back instead: the habitat is free again
+    const b = zoo([animal('a', '1')]);
+    b.runner.start(planOf([['a', '4']]));
+    await b.answer();
+    await b.herd(h => { h.a.moving = true; });
+    await b.herd();
+    assert.equal(b.runner.sent().length, 1);
+    await b.herd(h => { h.a.moving = false; });
+    assert.deepEqual(b.runner.sent(), []);
 });
 
 test('Move now pressed twice runs the plan once; a run that only waits doesn\'t hold it up', async () => {

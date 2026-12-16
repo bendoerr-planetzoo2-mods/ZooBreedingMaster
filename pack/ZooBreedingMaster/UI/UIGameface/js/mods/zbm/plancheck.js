@@ -6,8 +6,8 @@ import { TRADE } from './kinboardcore.js';
 const homeOf = a => a.hab || (a.lt === 'trade' ? TRADE : '');
 const living = a => a && a.alive !== false;
 
-// who is in a habitat: this species' adults and young, and the other species there. sent: moves made that the herd may not
-// show yet, [{ id, to }]
+// who is in a habitat: this species' adults and young, and the other species there. sent: moves made whose animal may not be
+// there yet (runner.js), [{ id, to }]: it counts as where it is going
 function groupOf(model, species, hab, sent) {
     const adults = new Map(), young = new Set(), others = new Set();
     const to = new Map((sent || []).map(s => [String(s.id), String(s.to)]));
@@ -22,11 +22,11 @@ function groupOf(model, species, hab, sent) {
 }
 
 // moves: [{ id, to }]; settings: the species' settings as one text (settings.js planPrint)
-export function usesOf(model, species, moves, settings = '') {
+export function usesOf(model, species, moves, settings = '', sent = []) {
     const habitats = new Map();
     for (const m of moves) {
         const hab = String(m.to);
-        if (hab !== TRADE && !habitats.has(hab)) habitats.set(hab, groupOf(model, species, hab));
+        if (hab !== TRADE && !habitats.has(hab)) habitats.set(hab, groupOf(model, species, hab, sent));
     }
     const animals = moves.map(m => {
         const a = model.animals.get(String(m.id));
