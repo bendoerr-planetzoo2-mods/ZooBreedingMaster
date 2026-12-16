@@ -200,7 +200,10 @@ export function createPage(env) {
         drawMiddle();
     }
     const cardOptions = over => Object.assign({ seasons: seasons(), now: env.now(), keep: keep('card'), widthRem: middleRem - 1.2, buttons: [] }, over);
-    const stopButton = run => (run && !run.ended ? [ui.button('Stop', { kind: 'negative', disabled: runner.stopping(run), onClick: () => runner.stop(run) })] : []);
+    const stopButton = run => (run && !run.ended ? [ui.button('Stop', { kind: 'negative', disabled: runner.stopping(run), onClick: e => {
+        if (e && e.stopPropagation) e.stopPropagation();       // the card's head, under it, folds the card (S38)
+        runner.stop(run);
+    } })] : []);
 
     // what has changed in the zoo since a plan was made, in words, or null (spec 4.8)
     function changedSince(plan) {

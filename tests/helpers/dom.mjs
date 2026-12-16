@@ -11,7 +11,20 @@ export function node(tag = 'div') {
         appendChild(c) { if (!c || typeof c !== 'object') throw new TypeError('not a node'); if (c.parentNode) c.parentNode.removeChild(c); n.children.push(c); c.parentNode = n; return c; },
         removeChild(c) { const i = n.children.indexOf(c); if (i < 0) throw new Error('not a child'); n.children.splice(i, 1); c.parentNode = null; return c; },
         addEventListener(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); },
-        fire(ev, extra = {}) { for (const fn of listeners[ev] || []) fn({ preventDefault() {}, stopPropagation() {}, ...extra }); return (listeners[ev] || []).length; },
+        // -> how many listeners this element itself has. A press goes on to the elements it is in, as in the game, until one
+        // stops it; which they are is settled before the first listener runs
+        fire(ev, extra = {}) {
+            const path = [n];
+            if (/^(click|mousedown|mouseup)$/.test(ev)) for (let p = n.parentNode; p; p = p.parentNode) path.push(p);
+            let stopped = false;
+            const e = { preventDefault() {}, stopPropagation() { stopped = true; }, ...extra };
+            for (const x of path) {
+                if (stopped) break;
+                for (const fn of x.listenersOf(ev).slice()) fn(e);
+            }
+            return (listeners[ev] || []).length;
+        },
+        listenersOf: ev => listeners[ev] || [],
         blur() { n.blurs += 1; n.fire('blur'); },
         blurs: 0,
         // every element under this one with the class, in page order

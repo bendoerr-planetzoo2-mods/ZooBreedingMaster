@@ -120,12 +120,20 @@ export function createRunner(env) {
         later(env.pauseMs());
     }
 
+    // the waits to look at now: not one that waits for an animal whose own move still waits (S38: Imamu waited for Babafemi,
+    // who waited for Runako; asked all at once, waitsReady took Babafemi to be staying). Should they all wait for one
+    // another, all of them, so the run ends
+    function open(entry) {
+        const own = new Set(entry.waits.map(t => t.id));
+        const list = entry.waits.filter(({ wait }) => !(wait.after || []).concat(wait.arrive || []).some(id => own.has(String(id))));
+        return list.length ? list : entry.waits;
+    }
     // a waiting move that may go now, its run and itself; the dropped ones are told on their rows
     function readyWait() {
         const model = env.herd.model();
         for (const entry of active.slice()) {
             if (!entry.waits.length || !made.every(m => shows(m.seq))) continue;
-            const r = waitsReady(model, entry.waits.map(t => t.wait), env.months());
+            const r = waitsReady(model, open(entry).map(t => t.wait), env.months());
             for (const { wait, why } of r.dropped) {
                 setMoveState(entry.run, wait.id, 'skipped', why.replace(/^./, c => c.toUpperCase()));
                 entry.waits = entry.waits.filter(t => t.wait !== wait);

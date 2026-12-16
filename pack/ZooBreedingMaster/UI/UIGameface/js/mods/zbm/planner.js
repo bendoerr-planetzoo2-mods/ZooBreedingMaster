@@ -41,6 +41,12 @@ export function createPlanner(env) {
     let job = null;                 // the plan being made: { species, kind, progress, deep, stop, cancelled }
 
     const months = () => calendarMonths(zoo);
+    // the habitats a plan's figures rest on: those the programme planned with that the species lives in or goes to. The game
+    // is always "still measuring" a free one nobody asked about (S38)
+    const uses = (r, todo, species) => {
+        const mine = new Set(env.herd.of(species).habitats.map(String).concat(todo.map(t => t.to)));
+        return (r.habitats || []).map(String).filter(h => mine.has(h));
+    };
 
     async function askZoo() {
         const v = await env.asks.ask('zoo');
@@ -109,7 +115,7 @@ export function createPlanner(env) {
             const place = hab => placeName(model, hab, destinations);
             return {
                 run: makeRun({ species, kind, months: months(), startedAt: at, model, info: info || {}, destinations, kinRule: tuningCull(tune).kinRule, plan: done }),
-                todo, uses: usesOf(model, species, todo, s.planPrint(species, model), sent()), estimates: estimatesOf(info, (r.habitats || []).map(String), place), place,
+                todo, uses: usesOf(model, species, todo, s.planPrint(species, model), sent()), estimates: estimatesOf(info, uses(r, todo, species), place), place,
             };
         } finally {
             if (job === j) job = null;

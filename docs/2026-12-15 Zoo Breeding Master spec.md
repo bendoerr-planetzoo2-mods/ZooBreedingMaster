@@ -96,7 +96,7 @@ Status: draft 5: a plan that goes out of date (4.8), no quarantine step (7.6), t
 
 4.9. **Move now while another run is moving animals:** the plan waits its turn, and its card says for which species. When its turn comes it is checked once more (4.8).
 
-4.10. **Estimates:** a plan made without one of the game's facts (the species' rules, its conception table, a habitat's room) says on its card which, as PZ2QoL's panel did.
+4.10. **Estimates:** a plan made without one of the game's facts (the species' rules, its conception table, the room of a habitat the species lives in or goes to) says on its card which, as PZ2QoL's panel did.
 
 4.11. **A move the game refuses** is marked on its row with the game's reason, and the run goes on. A run whose every move was refused ends as refused.
 

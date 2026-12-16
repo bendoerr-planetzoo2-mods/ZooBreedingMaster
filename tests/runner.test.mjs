@@ -128,6 +128,42 @@ test('a move that waits for another to leave goes once a herd read after it show
     assert.deepEqual([states(plan.run)[2], plan.run.ended], ['skipped: B did not leave', 'done']);
 });
 
+test('a chain: each goes once the one before it has left; one that stays ends the rest, told on their rows', async () => {
+    const chain = () => planOf([['a', '4'], ['b', '1', { after: ['a'], names: ['A'], from: '2' }], ['c', '2', { after: ['b'], names: ['B'], from: '3' }]]);
+    const z = zoo([animal('a', '1'), animal('b', '2'), animal('c', '3')]);
+    const plan = chain();
+    z.runner.start(plan);
+    await z.answer();
+    await z.tick();
+    await z.herd(h => { h.a.hab = '4'; });
+    await z.herd();
+    assert.deepEqual([z.asked, states(plan.run)[2]], [['a>4', 'b>1'], 'planned: waits until B has left'], 'B has only just been asked: C waits on');
+    await z.answer();
+    await z.tick();
+    await z.herd(h => { h.b.moving = true; });
+    await z.herd(h => { h.b.moving = false; h.b.hab = '1'; });
+    assert.deepEqual(z.asked, ['a>4', 'b>1', 'c>2']);
+    await z.answer();
+    assert.deepEqual([plan.run.ended, states(plan.run)], ['done', ['moved', 'moved', 'moved']]);
+    // B's move is refused: C can't go either
+    const y = zoo([animal('a', '1'), animal('b', '2'), animal('c', '3')]), other = chain();
+    y.runner.start(other);
+    await y.answer();
+    await y.tick();
+    await y.herd(h => { h.a.hab = '4'; });
+    await y.herd();
+    await y.answer(false, 'It has escaped');
+    await y.tick();
+    await y.herd();
+    assert.deepEqual([other.run.ended, states(other.run)], ['done', ['moved', 'failed: It has escaped', 'skipped: B did not leave']]);
+    // two that wait for each other, which the planner never makes: the run ends all the same
+    const x = zoo([animal('a', '1'), animal('b', '2')]);
+    const knot = planOf([['a', '2', { after: ['b'], names: ['B'], from: '1' }], ['b', '1', { after: ['a'], names: ['A'], from: '2' }]]);
+    x.runner.start(knot);
+    await x.herd();
+    assert.deepEqual([knot.run.ended, x.asked], ['done', []]);
+});
+
 test('a second run waits its turn and is checked again; a run that only waits lets it start', async () => {
     const z = zoo([animal('a', '1'), animal('b', '2'), animal('z', '3', { species: 'Zebra' }), animal('g', '3', { species: 'Gnu' })]);
     const one = planOf([['a', '2'], ['b', '1', { after: ['a'], names: ['A'], from: '2' }]]);

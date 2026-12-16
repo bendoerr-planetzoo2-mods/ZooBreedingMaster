@@ -476,6 +476,7 @@ test('Move now: the moves are asked of the game one by one, the card follows the
     assert.match(middle(p), new RegExp(`1 of ${n}`));
     if (!run.ended) p.press('Stop');
     assert.match(middle(p), n > 2 ? new RegExp(`stopped, 1 of ${n} moved`) : /1 moved/);
+    assert.ok(p.body.one('ZBM_middle').all('ZBM_move').length >= n, 'the card stays open: Stop is in its head, which folds it');
     const stored = JSON.parse(p.disk.slot.zoos.f_hub_1.text).runs;
     assert.deepEqual([stored.length, stored[0].species, stored[0].ended], [1, sp, n > 2 ? 'stopped' : 'done']);
     // back after a restart, on its card
