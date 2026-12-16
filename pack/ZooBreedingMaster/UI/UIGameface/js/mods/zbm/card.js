@@ -78,7 +78,10 @@ function heldRow(ui, h, whyRem) {
         cell(ui, 'why', ui.text('', capital(h.why), whyRem)), cell(ui, 'average', null), cell(ui, 'best', null));
 }
 
-// o: { seasons, now (ms), name (the species', shown with its picture; null: its own view), fill (takes the height left),
+// a line under the card's head: what the player should know of the plan
+const notice = (ui, words, widthRem) => ui.add(ui.el('ZBM_row ZBM_notice'), ui.icon('img/icons/IconWarning.svg', 'ZBM_warn'), ui.text('', words, widthRem - 1.6));
+
+// o: { seasons, now (ms), plan ({ stale, after, estimates }), waits (words.js stateOf), name (the species', shown with its picture; null: its own view), fill (takes the height left),
 // rows (else: at most this many rows tall), keep (the table's scroll), widthRem, buttons: [elements], onFold (the date
 // folds the card away) }
 export function drawCard(ui, run, o) {
@@ -94,11 +97,12 @@ export function drawCard(ui, run, o) {
         ui.add(head, ui.el('BEAST_title', date || kind), date ? ui.el('BEAST_soft', kind) : null);
         if (o.onFold) ui.onClick(head, o.onFold);
     }
-    const s = stateOf(run, o.now);
+    const s = stateOf(run, o.now, o);
     head.appendChild(ui.el(`ZBM_chip${s.tone ? ` ZBM_chip_${s.tone}` : ''}`, s.text));
     head.appendChild(ui.el('ZBM_grow'));
     for (const b of o.buttons || []) head.appendChild(b);
     card.appendChild(head);
+    if (o.plan) for (const t of [o.plan.stale].concat(o.plan.estimates || [])) if (t) card.appendChild(notice(ui, t, o.widthRem));
     if (run.ended === 'nothing') {
         if (run.why) card.appendChild(ui.el('ZBM_note BEAST_soft', capital(run.why)));
         return card;
@@ -116,7 +120,7 @@ export function drawCard(ui, run, o) {
         const head2 = ui.el('BEAST_tableHead ZBM_tableHead');
         for (const [cls, label] of COLUMNS) head2.appendChild(ui.el(`BEAST_cell BEAST_label ZBM_c_${cls}`, label));
         const whyRem = o.widthRem - FIXED_REM - 2.45;     // less the well's, the row's and the cell's own edges
-        const live = !run.ended && run.moves.some(m => m.state !== 'planned');
+        const live = !run.ended && !o.waits && (run.going || run.moves.some(m => m.state !== 'planned'));
         const next = live ? run.moves.find(m => m.state === 'planned') : null;
         const well = ui.scroller('ZBM_well', o.keep);
         for (const m of run.moves) well.content.appendChild(moveRow(ui, m, whyRem, m === next));

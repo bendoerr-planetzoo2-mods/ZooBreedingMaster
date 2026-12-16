@@ -16,19 +16,23 @@ export function movedOf(run) {
     return { moved: run.moved || 0, of: null };
 }
 
-// a run's state as its card and its row say it: { tone: 'plan' | 'run' | '', text }
-export function stateOf(run, now) {
+// a run's state as its card and its row say it: { tone: 'plan' | 'old' | 'run' | '', text }. plan: what only a plan has
+// { stale (what changed since, plancheck.js), after (the species whose run it waits for, by name) }; waits: whom a run's
+// last moves wait for
+export function stateOf(run, now, { plan = null, waits = null } = {}) {
     const { moved, of } = movedOf(run);
     const length = lengthText(run, now);
     if (!run.ended) {
-        if (run.moves.every(m => m.state === 'planned')) {
+        if (!run.going && run.moves.every(m => m.state === 'planned')) {
+            if (plan && plan.stale) return { tone: 'old', text: 'Out of date' };
+            if (plan && plan.after) return { tone: 'plan', text: `Waits for ${plan.after} to finish` };
             return { tone: 'plan', text: of ? `Planned, nothing moved yet · ${of} move${of === 1 ? '' : 's'}` : 'Planned, nothing to move' };
         }
-        return { tone: 'run', text: `${moved} of ${of}${length ? ` · ${length}` : ''}` };
+        return { tone: 'run', text: `${moved} of ${of}${waits ? ` · waits for ${waits}` : length ? ` · ${length}` : ''}` };
     }
     if (run.ended === 'nothing') return { tone: '', text: 'nothing to move' };
     if (run.ended === 'stopped' || run.ended === 'refused') return { tone: '', text: of == null ? `${run.ended}, ${moved} moved` : `${run.ended}, ${moved} of ${of} moved` };
-    return { tone: '', text: `${moved} moved${length ? ` · ${length}` : ''}` };
+    return { tone: '', text: `${moved}${of != null && of !== moved ? ` of ${of}` : ''} moved${length ? ` · ${length}` : ''}` };
 }
 
 // a species' runs, newest first

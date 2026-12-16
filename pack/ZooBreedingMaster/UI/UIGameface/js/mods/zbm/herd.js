@@ -9,12 +9,15 @@ export const HERD_FIELDS = Object.freeze(['genes', 'parents', 'bonds', 'growth']
 
 export function createHerd() {
     let snap = null;
+    let given = null;           // BEAST's object snap was made from
     let models = new Map();     // close-kin line -> the model built with it
     let rows = null;
 
     return {
         // a new snapshot: BEAST's is shared and read-only, normalizeSnapshot copies what it keeps
         take(snapshot) {
+            if (snapshot === given) return;     // the page and a run both watch the herd
+            given = snapshot;
             snap = normalizeSnapshot(snapshot);
             models = new Map();
             rows = null;

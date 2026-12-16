@@ -90,6 +90,14 @@ export function bestPair(animal, mates) {
 
 const nameOf = a => a.name || String(a.id);
 
+// The age an animal breeds from when it is still under it, else null: the plan counts one as a breeder half a year early
+// (spec 5.4, 7.7), and then it makes no pair to name
+export function tooYoungUntil(a, info = {}) {
+    const from = info && info.fertilityAges ? info.fertilityAges.maturity : null;
+    return a && typeof from === 'number' && typeof a.age === 'number' && a.age < from ? from : null;
+}
+const youngText = from => `too young until ${Number(from.toFixed(1))} years`;
+
 // "With Hondo", "With Hondo +2"
 export function mateText(mate, more = 0) {
     return `With ${nameOf(mate)}${more > 0 ? ` +${more}` : ''}`;
@@ -110,7 +118,10 @@ export function explainMoves({ after, info = {}, kinRule = 'pedigree', moves = [
         if (!a || m.to === TRADE) return none;
         const mates = matesIn(after, a, m.to, info, kinRule);
         const best = bestPair(a, mates);
-        if (!best) return none;
+        if (!best) {
+            const from = GENERIC_REASONS.includes(reason) ? tooYoungUntil(a, info) : null;
+            return from == null ? none : Object.assign(none, { why: youngText(from) });
+        }
         return {
             id: String(m.id),
             why: GENERIC_REASONS.includes(reason) ? mateText(best.mate, mates.length - 1) : reason,

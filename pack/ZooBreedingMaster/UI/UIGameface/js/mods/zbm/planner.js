@@ -9,31 +9,44 @@ import { runTuning, tuningCull } from './kinprogtune.js';
 import { CPU_STEPS, deepSettings, getOptimiser } from './kinprogdeep.js';
 import { getPref, SEARCH_PREF } from './globals.js';
 import { assignedHabitatsOf } from './kinboardcore.js';
-import { makeRun } from './run.js';
+import { estimatesOf, usesOf } from './plancheck.js';
+import { makeRun, placeName } from './run.js';
 
 export const FACTS_MS = 60000;      // a species' facts are asked again after this (PZ2QoL: its rules 60 s, its places 30 s)
 
 // Where a species may go. With none of its habitats set aside: the ones it lives in and the free ones that suit it (spec
-// 7.3); the carried planner would use every habitat the game allows, and put flamingos in with hyenas (S37). -> the
-// destinations, with the habitats where only other species live refused; the given ones are not changed
-export function placesFor(destinations, model, species, assignments) {
+// 7.3); the carried planner would use every habitat the game allows, and put flamingos in with hyenas (S37). sent: moves
+// made whose animal may not be there yet (runner.js), [{ id, to }]: the habitat it goes to isn't free. -> the destinations,
+// with the habitats where only other species live refused; the given ones are not changed
+export function placesFor(destinations, model, species, assignments, sent = []) {
     const all = destinations.bySpecies && destinations.bySpecies[species];
     if (!all || assignedHabitatsOf(assignments, species).length) return destinations;
     const own = new Set(), others = new Set();
     for (const a of model.animals.values()) if (a.hab && a.alive !== false) (a.species === species ? own : others).add(String(a.hab));
+    for (const { id, to } of sent) {
+        const a = model.animals.get(String(id));
+        if (a) (a.species === species ? own : others).add(String(to));
+    }
     const mine = Object.fromEntries(Object.entries(all).map(([h, d]) => [h, d.ok && others.has(h) && !own.has(h) ? { ok: false, reason: 'Another species lives there' } : d]));
     return Object.assign({}, destinations, { bySpecies: Object.assign({}, destinations.bySpecies, { [species]: mine }) });
 }
 
 // env: { asks (asks.js), herd (herd.js), settings() (settings.js), now(), search (kinprogramme.js planProgrammeAsync when left
-// out; a test sees what it is given) }
+// out; a test sees what it is given), sent() (runner.js: the moves whose animals may not have arrived) }
 export function createPlanner(env) {
     const search = env.search || planProgrammeAsync;
+    const sent = env.sent || (() => []);
     const facts = new Map();        // species -> { at, habitats, value }
     let zoo = null;                 // the last answer about the zoo: { mode, year, month, monthProp, tcMax, tcCount }
     let job = null;                 // the plan being made: { species, kind, progress, deep, stop, cancelled }
 
     const months = () => calendarMonths(zoo);
+    // the habitats a plan's figures rest on: those the programme planned with that the species lives in or goes to. The game
+    // is always "still measuring" a free one nobody asked about (S38)
+    const uses = (r, todo, species) => {
+        const mine = new Set(env.herd.of(species).habitats.map(String).concat(todo.map(t => t.to)));
+        return (r.habitats || []).map(String).filter(h => mine.has(h));
+    };
 
     async function askZoo() {
         const v = await env.asks.ask('zoo');
@@ -55,7 +68,9 @@ export function createPlanner(env) {
         return value;
     }
 
-    // -> { run } (its record, planned), or { why } when there is none: 'busy', 'no animals', 'no answer', 'stopped'
+    // -> { run (its record, planned), todo (its moves for the game: [{ id, guid, to (a habitat's id or 'trade'), wait (the
+    // planner's, kinautocore.js waitsReady) }], in the record's order), uses (plancheck.js), estimates ([text]), place(habitat
+    // id) -> its name }, or { why } when there is none: 'busy', 'no animals', 'no answer', 'stopped'
     async function plan(species, kind) {
         if (job) return { why: 'busy' };
         const j = { species, kind, progress: 0, deep: false, stop: false, cancelled: false };
@@ -70,7 +85,7 @@ export function createPlanner(env) {
             const model = env.herd.model(set.kin);
             if (!model || !env.herd.of(species)) return { why: 'no animals' };
             const assignments = s.habitats(model);
-            const destinations = placesFor(known.destinations, model, species, assignments);
+            const destinations = placesFor(known.destinations, model, species, assignments, sent());
             const info = known.info || null;
             const tune = runTuning(set.tune, { search: getPref(SEARCH_PREF) });
             const free = zoo && typeof zoo.tcMax === 'number' && typeof zoo.tcCount === 'number' ? Math.max(0, zoo.tcMax - zoo.tcCount) : null;
@@ -92,7 +107,16 @@ export function createPlanner(env) {
                 sliceMs: cpu.sliceMs, restMs: cpu.restMs, onProgress: p => { j.progress = p; }, isCancelled: () => j.cancelled || (j.stop && !j.deep) });
             if (j.cancelled || !r) return { why: 'stopped' };
             const done = finishAutoRun(input, prep, r);
-            return { run: makeRun({ species, kind, months: months(), startedAt: at, model, info: info || {}, destinations, kinRule: tuningCull(tune).kinRule, plan: done }) };
+            const waits = new Set(done.waits || []);
+            const todo = (done.moves || []).concat(done.waits || []).map(m => {
+                const a = model.animals.get(String(m.id));
+                return Object.assign({ id: String(m.id), guid: (a && a.guid) || '', to: String(m.to) }, waits.has(m) ? { wait: m } : {});
+            });
+            const place = hab => placeName(model, hab, destinations);
+            return {
+                run: makeRun({ species, kind, months: months(), startedAt: at, model, info: info || {}, destinations, kinRule: tuningCull(tune).kinRule, plan: done }),
+                todo, uses: usesOf(model, species, todo, s.planPrint(species, model), sent()), estimates: estimatesOf(info, uses(r, todo, species), place), place,
+            };
         } finally {
             if (job === j) job = null;
         }

@@ -1,4 +1,4 @@
-// Zoo Breeding Master: the species on the page's left (spec 3.2): Species Search, All species, then Auto running, On
+// Zoo Breeding Master: the species on the page's left (spec 3.2): Species Search, All species, then Moving animals, On
 // Auto and Manual. A row is the game's Zoopedia list's (AnimalListButton), as Trade Center Master's Market Insights draws
 // it: a white pill, the species' picture at its left end, the name bold, its status under it, its animals at the right.
 // No game imports, so Node tests it.
@@ -12,7 +12,7 @@ const WORDS_REM = 8.6;              // the row's width less its picture, its end
 export function groupsOf(rows, query = '') {
     const q = query.trim().toLowerCase();
     const list = rows.filter(r => !q || r.name.toLowerCase().includes(q)).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
-    return [['Auto running', 'running'], ['On Auto', 'auto'], ['Manual', 'manual']]
+    return [['Moving animals', 'running'], ['On Auto', 'auto'], ['Manual', 'manual']]
         .map(([title, group]) => ({ title, rows: list.filter(r => r.group === group) })).filter(g => g.rows.length);
 }
 
