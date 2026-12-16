@@ -113,7 +113,7 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 | # | Step | Files | Verify |
 |---|---|---|---|
 | Z7 | Thin out now (spec 9): a run of its own, Auto's choices | `js/mods/zbm/thin.js` | Node: a Thin out run's record and reasons |
-| Z8 | Bring to the trade centre (spec 8.2): one species, or all; the hub's Send to Zoo, then the trade centre, one arrival at a time. PZ2QoL's `storagefetch`, `storagesend` and `tradejump` carried over onto BEAST's hub hooks | `Main/zbm.fetch.lua`, `js/mods/zbm/fetch.js` | Lua tests on a fake game; the guards of spec 10.3 |
+| Z8 | Bring to the trade centre (spec 8.2; the panel's storage count today includes the animals already in the trade centre, S38): one species, or all; the hub's Send to Zoo, then the trade centre, one arrival at a time. PZ2QoL's `storagefetch`, `storagesend` and `tradejump` carried over onto BEAST's hub hooks | `Main/zbm.fetch.lua`, `js/mods/zbm/fetch.js` | Lua tests on a fake game; the guards of spec 10.3 |
 | Z9 | Plan with stored animals (spec 8.4): the global switch, off; stored adults read in an online Franchise, at most 150 a species; a picked stored adult fetched as Z8 during the run | `js/mods/zbm/stored.js` | Node: off plans without them; on, a stored pick fetched before its move |
 | S39 | Bring to the trade centre for one species and all; Thin out now; Plan with stored animals on, a run that picks a stored adult; quits on every path; A-B timing. Release 1 whole | | The report. Retirement follows |
 
@@ -168,6 +168,8 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 | 9.11 | Z4 | With no habitats set aside, a species keeps to the ones it lives in and the free ones that suit it, as spec 7.3 says; the carried planner would use every habitat the game allows. `planner.js` refuses the others before the planner sees them (`placesFor`); the carried files are unchanged, so parity holds | S37: the first real plans put flamingos in with hyenas. On that zoo's saved herd, planned offline, 74 of 188 moves went in with other species; with this, none. The seeded zoos and the rosters never let a species into another's habitat, so no test showed it |
 | 9.12 | Z4 | On the timeline the seasons drop the words all four share ("Dry Season 1" is "Dry 1"), and the trade centre is "Trade centre", not the game's "Animal Trade Centre" | S37: both were cut |
 | 9.13 | B10, Z5 | Step B10 (E9 in BEAST, with a test mod) is dropped; Z5 has the moves in ZBM (3.11). PZ2QoL's quarantine step isn't carried over (spec 7.6). Manual runs get their own session, S38, before Auto is built; Auto's is S38b | ZBM is the only mod that moves animals. Sick animals are rare, and the step needs a keeper where a plain send needs none |
+| 9.14 | Z5 | A move that waits for an animal whose own move still waits isn't looked at until that one has gone (`runner.js` `open`). PZ2QoL's `waitsReady` looks at every wait at once and takes the animal in the middle to be staying, so the last of a chain was dropped; the carried file is unchanged | S38: Imamu waited for Babafemi, who waited for Runako |
+| 9.15 | Z5 | The estimates' line names only the habitats the species lives in or goes to, not every one the programme looked at | S38: the game says it is "still measuring" every free habitat for a species that doesn't live there, so the line was on every plan |
 
 ## 10. Changes for BEAST's docs
 
