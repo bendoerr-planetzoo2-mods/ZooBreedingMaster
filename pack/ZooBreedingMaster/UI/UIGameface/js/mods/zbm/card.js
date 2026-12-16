@@ -4,6 +4,7 @@ import { Sex } from './kincore.js';
 import { figureTexts, parkDateText, topTexts } from './run.js';
 import { capital, KIND_WORDS, movedOf, stateOf } from './words.js';
 import { portraitOf } from './specieslist.js';
+import { heldWhyOf, whyOf } from './why.js';
 
 const ARROW = 'img/icons/Icon_Arrow_Right.svg', TREND = 'img/icons/Icon_Trend_Arrow.svg';
 const SEX_ICONS = { [Sex.Male]: ['img/icons/IconMale.svg', 'ZBM_male', 'Male'], [Sex.Female]: ['img/icons/IconFemale.svg', 'ZBM_female', 'Female'] };
@@ -37,7 +38,6 @@ export function figuresOf(run) {
 }
 
 const cell = (ui, cls, child) => ui.add(ui.el(`BEAST_cell ZBM_c_${cls}`), child);
-const LEADERS_NOTE = / \(only the leaders breed\)$/;
 const dash = ui => ui.el('BEAST_faint', '–');
 
 // the table's columns: [class, heading, width in rem (null: the rest)]
@@ -50,32 +50,31 @@ function sexIcon(ui, sex) {
     return s ? ui.addTip(ui.icon(s[0], s[1]), s[2]) : null;
 }
 
-// a move's row. live: the run is moving animals, next: this move is the one now
-function moveRow(ui, m, whyRem, next) {
+// a move's row. next: this move is the one now
+function moveRow(ui, run, m, whyRem, next) {
     const state = next ? STATE_ICONS.moving : STATE_ICONS[m.state];
     const row = ui.el(`BEAST_row ZBM_tableRow ZBM_move${next ? ' ZBM_now' : ''}${m.state === 'stopped' || m.state === 'skipped' || m.state === 'failed' ? ' ZBM_unmade' : ''}`);
     const top = topTexts(m.top, m.chance);
-    // the planner's note on why leaders matter goes to the tooltip: the reason itself has to fit
-    const why = capital(m.why.replace(LEADERS_NOTE, ''));
-    const all = m.mates && m.mates.length > 1 ? `With ${m.mates.join(', ')}` : LEADERS_NOTE.test(m.why) ? capital(m.why) : null;
+    const why = whyOf(run, m);
     ui.add(row,
         cell(ui, 'state', state ? ui.icon(state[0], state[1]) : null),
         cell(ui, 'sex', sexIcon(ui, m.sex)),
         cell(ui, 'animal', ui.text('BEAST_strong', m.name, 11.2 - PAD_REM, { weight: 'bold' })),
         cell(ui, 'from', ui.text('BEAST_soft', m.from, 8.2 - PAD_REM)),
         cell(ui, 'to', ui.text('BEAST_strong', m.to, 7.8 - PAD_REM, { weight: 'bold' })),
-        cell(ui, 'why', ui.text('', m.note ? `${capital(m.note)} · ${why}` : why, whyRem, { tipText: all })),
+        cell(ui, 'why', ui.text('', why.row, whyRem, { tipText: why.full })),
         cell(ui, 'average', m.offspring == null ? dash(ui) : ui.el('', `${Math.round(m.offspring * 100)}%`)),
         cell(ui, 'best', m.top == null ? dash(ui) : ui.el('BEAST_strong', top.chance || top.text)));
     return row;
 }
 
 function heldRow(ui, h, whyRem) {
+    const why = heldWhyOf(h);
     return ui.add(ui.el('BEAST_row ZBM_tableRow ZBM_move ZBM_held'),
         cell(ui, 'state', null), cell(ui, 'sex', sexIcon(ui, h.sex)),
         cell(ui, 'animal', ui.text('BEAST_strong', h.name, 11.2 - PAD_REM, { weight: 'bold' })),
         cell(ui, 'from', ui.text('', h.at, 8.2 - PAD_REM)), cell(ui, 'to', ui.el('', 'stays')),
-        cell(ui, 'why', ui.text('', capital(h.why), whyRem)), cell(ui, 'average', null), cell(ui, 'best', null));
+        cell(ui, 'why', ui.text('', why.row, whyRem, { tipText: why.full })), cell(ui, 'average', null), cell(ui, 'best', null));
 }
 
 // a line under the card's head: what the player should know of the plan
@@ -123,7 +122,7 @@ export function drawCard(ui, run, o) {
         const live = !run.ended && !o.waits && (run.going || run.moves.some(m => m.state !== 'planned'));
         const next = live ? run.moves.find(m => m.state === 'planned') : null;
         const well = ui.scroller('ZBM_well', o.keep);
-        for (const m of run.moves) well.content.appendChild(moveRow(ui, m, whyRem, m === next));
+        for (const m of run.moves) well.content.appendChild(moveRow(ui, run, m, whyRem, m === next));
         for (const h of run.held || []) well.content.appendChild(heldRow(ui, h, whyRem));
         if (!o.fill) well.root.classList.add('ZBM_short');
         if (!o.fill) well.root.style.height = `${Math.min(o.rows || ROWS_LEAST, rowsOf(run)) * ROW_REM + 0.5555555556}rem`;

@@ -3,7 +3,8 @@
 // animals it moves, the habitats it moves them into, the species' settings. The rest of the zoo may change as it likes.
 import { TRADE } from './kinboardcore.js';
 
-const homeOf = a => a.hab || (a.lt === 'trade' ? TRADE : '');
+// where an animal is: a habitat's id, 'trade' or ''
+export const homeOf = a => a.hab || (a.lt === 'trade' ? TRADE : '');
 const living = a => a && a.alive !== false;
 
 // who is in a habitat: this species' adults and young, and the other species there. sent: moves made whose animal may not be

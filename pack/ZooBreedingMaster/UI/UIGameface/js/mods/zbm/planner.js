@@ -68,6 +68,9 @@ export function createPlanner(env) {
         return value;
     }
 
+    // the one-year hold on moved animals is Auto's (spec 7.7): the player looks a Manual plan over, so there only hands off counts
+    const viewFor = (kind, view) => (kind === 'manual' ? { pinned: view.pinned } : view);
+
     // -> { run (its record, planned), todo (its moves for the game: [{ id, guid, to (a habitat's id or 'trade'), wait (the
     // planner's, kinautocore.js waitsReady) }], in the record's order), uses (plancheck.js), estimates ([text]), place(habitat
     // id) -> its name }, or { why } when there is none: 'busy', 'no animals', 'no answer', 'stopped'
@@ -91,7 +94,7 @@ export function createPlanner(env) {
             const free = zoo && typeof zoo.tcMax === 'number' && typeof zoo.tcCount === 'number' ? Math.max(0, zoo.tcMax - zoo.tcCount) : null;
             const years = months() == null ? 0 : months() / 12;
             const input = { model, species, info, destinations, assignments, settings: set, ratio: set.ratio,
-                view: ledgerView(s.ledger, model, years, at), tradeFree: free, tune, months: months() };
+                view: viewFor(kind, ledgerView(s.ledger, model, years, at)), tradeFree: free, tune, months: months() };
             const prep = prepareAutoRun(input);
             const options = programmeOptionsFor(prep.settings, set.ratio, prep.pins, tune, prep.waive, prep.waiveGain);
             // Deep is for the runs the player starts by hand (spec 7.5)

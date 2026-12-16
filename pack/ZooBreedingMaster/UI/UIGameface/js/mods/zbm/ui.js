@@ -3,12 +3,13 @@
 // deskparts.js): the on/off toggle, the scrollbar, the search field, tooltips; and a choice from a list. Text is cut to its
 // width here, as Gameface draws no "…": widths are in rem, text in em, and how many em a rem holds depends on the
 // player's Font Size, so it is measured (emPerRem). No game imports, so Node tests it.
-import { fitTextEm, textEm } from './text.js';
+import { fitTextEm, gameSpelling, textEm } from './text.js';
 
 export const RECHECK_MS = Object.freeze([0, 60, 250, 800]);    // when a box measures itself again after a draw
 export const WHEEL_PX = 90;
 export const THUMB_MIN = 0.2;
 export const SEARCH_MS = 250;
+const TIP_REM = 28;                                             // zbm.css .ZBM_tip
 const SPARE_EM = 0.1;                                           // the font's table is within about 1%
 
 // the scrollbar's thumb as shares of its track (the game's ScrollBar.js: never under a fifth)
@@ -25,7 +26,7 @@ export function createUi(env) {
     function el(cls, text) {
         const e = doc.createElement('div');
         if (cls) e.className = cls;
-        if (text != null) e.textContent = text;
+        if (text != null) e.textContent = gameSpelling(text);
         return e;
     }
     function add(parent, ...children) {
@@ -66,7 +67,8 @@ export function createUi(env) {
     // a text's width in rem
     const widthOf = (text, weight = 'regular', size = 1) => (textEm(text, weight) * size) / emPerRem;
 
-    // ----- tooltips: one, under what the mouse is over
+    // ----- tooltips: one, under what the mouse is over; over it in the page's lowest quarter. text: a text, a list of them (a
+    // line each), or a function giving either. A long line wraps at TIP_REM
     let tip = null;
     const hideTip = () => { if (tip) tip.classList.remove('ZBM_tipOn'); };
     function addTip(target, text) {
@@ -77,11 +79,18 @@ export function createUi(env) {
                 tip = el('ZBM_tip');
                 doc.body.appendChild(tip);
             }
-            tip.textContent = words;
+            const lines = Array.isArray(words) ? words : [words];
+            clear(tip);
+            for (const line of lines) tip.appendChild(el('', line));
             const r = target.getBoundingClientRect ? target.getBoundingClientRect() : null;
-            if (r) {
-                tip.style.left = `${Math.round(r.left)}px`;
-                tip.style.top = `${Math.round(r.bottom + 4)}px`;
+            const page = doc.body.getBoundingClientRect ? doc.body.getBoundingClientRect() : null;
+            if (r && page) {
+                const over = r.bottom > page.top + page.height * 0.75;
+                tip.style.top = over ? 'auto' : `${Math.round(r.bottom + 4)}px`;
+                tip.style.bottom = over ? `${Math.round(page.bottom - r.top + 4)}px` : 'auto';
+                // a new tooltip's own box reads 0 (measure, above), so its width comes from its words
+                const widthRem = Math.min(TIP_REM, Math.max(...lines.map(line => widthOf(gameSpelling(line)))) + 1.2);
+                tip.style.left = `${Math.round(Math.max(page.left, Math.min(r.left, page.right - widthRem * remPx)))}px`;
             }
             tip.classList.add('ZBM_tipOn');
         });
@@ -91,7 +100,7 @@ export function createUi(env) {
     }
     // a text in an element, cut to widthRem; the whole text in a tooltip when it is cut, or tipText when given
     function text(cls, words, widthRem, { weight = 'regular', size = 1, tipText = null } = {}) {
-        const full = words == null ? '' : String(words);
+        const full = words == null ? '' : gameSpelling(words);
         const shown = fit(full, widthRem, weight, size);
         const e = el(cls, shown);
         if (tipText || shown !== full) addTip(e, tipText || full);

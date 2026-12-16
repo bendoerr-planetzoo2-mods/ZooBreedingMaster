@@ -18,8 +18,8 @@ export function movedOf(run) {
 
 // a run's state as its card and its row say it: { tone: 'plan' | 'old' | 'run' | '', text }. plan: what only a plan has
 // { stale (what changed since, plancheck.js), after (the species whose run it waits for, by name) }; waits: whom a run's
-// last moves wait for
-export function stateOf(run, now, { plan = null, waits = null } = {}) {
+// last moves wait for; paused: it waits for the zoo to run again
+export function stateOf(run, now, { plan = null, waits = null, paused = false } = {}) {
     const { moved, of } = movedOf(run);
     const length = lengthText(run, now);
     if (!run.ended) {
@@ -28,7 +28,7 @@ export function stateOf(run, now, { plan = null, waits = null } = {}) {
             if (plan && plan.after) return { tone: 'plan', text: `Waits for ${plan.after} to finish` };
             return { tone: 'plan', text: of ? `Planned, nothing moved yet · ${of} move${of === 1 ? '' : 's'}` : 'Planned, nothing to move' };
         }
-        return { tone: 'run', text: `${moved} of ${of}${waits ? ` · waits for ${waits}` : length ? ` · ${length}` : ''}` };
+        return { tone: 'run', text: `${moved} of ${of}${paused ? ' · the zoo is paused' : waits ? ` · waits for ${waits}` : length ? ` · ${length}` : ''}` };
     }
     if (run.ended === 'nothing') return { tone: '', text: 'nothing to move' };
     if (run.ended === 'stopped' || run.ended === 'refused') return { tone: '', text: of == null ? `${run.ended}, ${moved} moved` : `${run.ended}, ${moved} of ${of} moved` };

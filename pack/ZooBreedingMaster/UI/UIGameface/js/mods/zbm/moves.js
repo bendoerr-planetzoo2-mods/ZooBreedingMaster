@@ -8,7 +8,7 @@ export function createMoves(env) {
     const waiting = new Map();      // id -> { resolve, timer }
     let seq = 0;
     return {
-        // todo: { id (entity id), guid, to (a habitat's entity id or 'trade') } -> { moved, why, again: ask later }
+        // todo: { id (entity id), guid, to (a habitat's entity id or 'trade') } -> { moved, why, again: ask later, paused: the zoo is }
         move(todo) {
             seq += 1;
             const id = `m${seq}`;
@@ -21,13 +21,13 @@ export function createMoves(env) {
                 env.trigger('ZBM_Move', [id, todo.id, todo.guid, todo.to].join('\t'));
             });
         },
-        // ZBM_Moved(id, moved, why); "busy", "wait": the zoo isn't ready for it
+        // ZBM_Moved(id, moved, why); "busy", "wait", "paused": the zoo isn't ready for it
         onAnswer(id, moved, why) {
             const w = waiting.get(String(id));
             if (!w) return;
             waiting.delete(String(id));
             env.clearTimeout(w.timer);
-            w.resolve({ moved: moved === true, why: String(why || ''), again: moved !== true && (why === 'busy' || why === 'wait') });
+            w.resolve({ moved: moved === true, why: String(why || ''), again: moved !== true && ['busy', 'wait', 'paused'].includes(why), paused: moved !== true && why === 'paused' });
         },
     };
 }

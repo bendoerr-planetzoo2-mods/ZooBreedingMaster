@@ -11,7 +11,9 @@ const { SILENT_MS, createMoves } = await load('moves.js');
 const { estimatesOf, staleWhy, usesOf } = await load('plancheck.js');
 const { placesFor } = await load('planner.js');
 const { explainMoves, tooYoungUntil } = await load('explain.js');
+const { emptyLedger, noteModMove } = await load('kinautoledger.js');
 const { packRun, unpackRun } = await load('run.js');
+const { stateOf } = await load('words.js');
 
 const settle = () => new Promise(r => setTimeout(r, 0));
 const PAUSE = 1500;
@@ -28,15 +30,15 @@ const planOf = (moves, over = {}) => Object.assign({
 function zoo(list, over = {}) {
     let seq = 1, now = 1000, id = 0, auto = null, watcher = null;
     let model = modelOf(list);
-    const timers = new Map(), asked = [], runs = [], saves = [], reports = [];
+    const timers = new Map(), asked = [], runs = [], saves = [], reports = [], moved = [];
     let give = null;
     const runner = createRunner(Object.assign({
         move: todo => { asked.push(`${todo.id}>${todo.to}`); return auto ? Promise.resolve(auto(todo)) : new Promise(r => { give = r; }); },
         herd: { model: () => model, seq: () => seq }, watch: fn => { watcher = fn; return () => { watcher = null; }; }, refresh() { zooOf.refreshed += 1; },
-        months: () => 852.5, runs: () => runs, save: () => saves.push(JSON.stringify(runs.map(packRun))), pinned: x => x === 'p', pauseMs: () => PAUSE, changed() { zooOf.changes += 1; },
+        months: () => 852.5, runs: () => runs, save: () => saves.push(JSON.stringify(runs.map(packRun))), pinned: x => x === 'p', moved: (...a) => moved.push(a.join(' ')), pauseMs: () => PAUSE, changed() { zooOf.changes += 1; },
         now: () => (now += 100), setTimeout: (fn, ms) => { id += 1; timers.set(id, [fn, ms]); return id; }, clearTimeout: i => timers.delete(i), report: (...a) => reports.push(a.join(' ')),
     }, over));
-    const zooOf = { runner, asked, runs, saves, reports, refreshed: 0, changes: 0, list,
+    const zooOf = { runner, asked, runs, saves, reports, moved, refreshed: 0, changes: 0, list,
         auto(fn) { auto = fn; },
         async answer(moved = true, why = '', again = false) { const g = give; give = null; g({ moved, why, again }); await settle(); },
         async tick(ms = PAUSE) { const due = [...timers].filter(([, t]) => t[1] === ms); for (const [i, [fn]] of due) { timers.delete(i); fn(); } await settle(); return due.length; },
@@ -62,6 +64,7 @@ test('a run: one move at a time with the pause between, a refusal on its row, sa
     await z.tick();
     assert.deepEqual(z.asked, ['a>2', 'b>trade', 'c>3']);
     await z.answer();
+    assert.deepEqual(z.moved, ['a 1 2', 'c 1 3'], 'each move made, from where to where');
     assert.deepEqual(states(plan.run), ['moved', 'failed: The trade centre is full', 'moved']);
     assert.deepEqual([plan.run.ended, 'going' in plan.run, plan.run.end > plan.run.start, z.saves.length, z.runner.going()], ['done', false, true, 2, []]);
     await z.tick();
@@ -224,6 +227,29 @@ test('a habitat stays taken while its animal waits for a keeper, however many he
     await z.herd();
     assert.equal(z.runner.sent().some(m => m.id === 'a'), false);
     assert.equal(zebra.check(), 'Lion moved into Habitat 4');
+    // a move that still waits holds its habitat too: D goes to the free Habitat 4 once N has left
+    const dogs = [animal('n', '1'), animal('d', '2'), animal('z', '3', { species: 'Zebra' })];
+    const w = zoo(dogs);
+    const free4 = usesOf(modelOf(dogs), 'Zebra', [{ id: 'z', to: '4' }]);
+    w.runner.start(planOf([['n', '2'], ['d', '4', { after: ['n'], names: ['N'], from: '2', at: '1' }]]));
+    await w.answer();
+    assert.deepEqual([w.runner.busy(), w.runner.behind()], [false, true], 'only a wait is left: the next plan may start, once the herd shows the move');
+    assert.deepEqual(w.runner.sent(), [{ id: 'n', to: '2', seq: 1 }, { id: 'd', to: '4' }]);
+    assert.equal(staleWhy(free4, modelOf(dogs), '', names, w.runner.sent()), 'Lion moved into Habitat 4');
+    await w.herd(h => { h.n.hab = '2'; });
+    await w.herd();
+    assert.equal(w.runner.behind(), false);
+    // with the game now, not yet made
+    await w.tick();
+    assert.deepEqual([w.asked, w.runner.sent()], [['n>2', 'd>4'], [{ id: 'd', to: '4' }]]);
+    assert.equal(staleWhy(free4, modelOf(dogs), '', names, w.runner.sent()), 'Lion moved into Habitat 4');
+    // refused: it is free, though another move of the run still waits
+    const c = zoo([animal('n', '1', { moving: true }), animal('d', '2'), animal('e', '3')]);
+    c.runner.start(planOf([['d', '4', { after: [], names: [], from: '2', at: '2' }], ['e', '1', { after: ['n'], names: ['N'], from: '3', at: '1' }]]));
+    await c.herd();
+    assert.deepEqual([c.asked, c.runner.sent()], [['d>4'], [{ id: 'e', to: '1' }, { id: 'd', to: '4' }]]);
+    await c.answer(false, 'The game refused the move');
+    assert.deepEqual(c.runner.sent(), [{ id: 'e', to: '1' }]);
     // turned back instead: the habitat is free again
     const b = zoo([animal('a', '1')]);
     b.runner.start(planOf([['a', '4']]));
@@ -258,7 +284,7 @@ test('Move now pressed twice runs the plan once; a run that only waits doesn\'t 
 
 test('asked again after no answer, the first ask had done it: made', async () => {
     const silent = { moved: false, why: 'No answer from the game', again: true };
-    for (const [to, why, state] of [['2', 'It is already there', 'moved'], ['trade', 'No longer in the zoo', 'moved'], ['2', 'No longer in the zoo', 'failed: No longer in the zoo']]) {
+    for (const [to, why, state] of [['2', 'It is already there', 'moved'], ['2', 'Already being moved', 'moved'], ['trade', 'No longer in the zoo', 'moved'], ['2', 'No longer in the zoo', 'failed: No longer in the zoo']]) {
         const z = zoo([animal('a', '1')]);
         const answers = [silent, { moved: false, why }];
         z.auto(() => answers.shift());
@@ -268,12 +294,66 @@ test('asked again after no answer, the first ask had done it: made', async () =>
         await z.tick(AGAIN_MS);
         assert.deepEqual(states(plan.run), [state]);
     }
-    const first = zoo([animal('a', '1')]);
-    first.auto(() => ({ moved: false, why: 'It is already there' }));
-    const plan = planOf([['a', '2']]);
-    first.runner.start(plan);
+    for (const why of ['It is already there', 'Already being moved']) {
+        const first = zoo([animal('a', '1')]);
+        first.auto(() => ({ moved: false, why }));
+        const plan = planOf([['a', '2']]);
+        first.runner.start(plan);
+        await settle();
+        assert.deepEqual(states(plan.run), [`failed: ${why}`], 'not on a first ask');
+    }
+    // a move that waited, taken by the game though it gave no answer: its animal gone from where it was isn't "moved meanwhile"
+    const w = zoo([animal('a', '1')]);
+    const answers = [silent, { moved: true, why: '' }];
+    w.auto(() => answers.shift());
+    const plan = planOf([['a', '2', { after: [], names: [], at: '1' }]]);
+    w.runner.start(plan);
+    await w.herd();
+    assert.deepEqual([w.asked, plan.run.moves[0].state], [['a>2'], 'planned']);
+    await w.herd(h => { h.a.moving = true; h.a.hab = '2'; });
+    await w.tick(AGAIN_MS);
+    assert.deepEqual([w.asked, states(plan.run), plan.run.ended, w.moved], [['a>2', 'a>2'], ['moved'], 'done', ['a 2 2']]);
+});
+
+test('the zoo is paused: the run waits however long that is, and says so', async () => {
+    const z = zoo([animal('a', '1'), animal('b', '1')]);
+    let paused = true;
+    z.auto(todo => (paused ? { moved: false, why: 'paused', again: true, paused: true } : { moved: true, why: '' }));
+    const plan = planOf([['a', 'trade'], ['b', '2']]);
+    z.runner.start(plan);
     await settle();
-    assert.deepEqual(states(plan.run), ['failed: It is already there'], 'not on a first ask');
+    assert.equal(z.runner.paused(plan.run), true);
+    assert.equal(stateOf(plan.run, 1000, { paused: true }).text, '0 of 2 · the zoo is paused');
+    for (let i = 0; i < TRIES * 2; i++) await z.tick(AGAIN_MS);
+    assert.deepEqual([plan.run.ended, states(plan.run), z.asked.length], [null, ['planned', 'planned'], 1 + TRIES * 2]);
+    paused = false;
+    await z.tick(AGAIN_MS);
+    assert.deepEqual([states(plan.run), z.runner.paused(plan.run)], [['moved', 'planned'], false]);
+    await z.tick();
+    assert.deepEqual([states(plan.run), plan.run.ended], [['moved', 'moved'], 'done']);
+    // nothing was begun then: no try, so "already there" isn't this run's doing; and a move that waited is looked at anew
+    const n = zoo([animal('a', '1')]);
+    const answers = [{ moved: false, why: 'paused', again: true, paused: true }, { moved: false, why: 'It is already there' }];
+    n.auto(() => answers.shift());
+    const there = planOf([['a', '2']]);
+    n.runner.start(there);
+    await settle();
+    await n.tick(AGAIN_MS);
+    assert.deepEqual(states(there.run), ['failed: It is already there']);
+    const w = zoo([animal('a', '1')]);
+    w.auto(() => ({ moved: false, why: 'paused', again: true, paused: true }));
+    const waits = planOf([['a', '2', { after: [], names: [], at: '1' }]]);
+    w.runner.start(waits);
+    await w.herd();
+    assert.deepEqual([w.asked, w.runner.busy()], [['a>2'], false]);
+    // Stop works while it waits
+    const s = zoo([animal('a', '1')]);
+    s.auto(() => ({ moved: false, why: 'paused', again: true, paused: true }));
+    const stop = planOf([['a', '2']]);
+    s.runner.start(stop);
+    await settle();
+    s.runner.stop(stop.run);
+    assert.deepEqual([stop.run.ended, states(stop.run)], ['stopped', ['stopped']]);
 });
 
 test('the zoo isn\'t ready: asked again, and the run stops after a while; an error is a refusal', async () => {
@@ -290,6 +370,22 @@ test('the zoo isn\'t ready: asked again, and the run stops after a while; an err
     e.runner.start(bad);
     await settle();
     assert.deepEqual([bad.run.ended, states(bad.run)], ['refused', ['failed: The move failed: boom']]);
+});
+
+test('a run says when it is over, its ending set and before it is saved; not when the zoo closes under it', async () => {
+    const z = zoo([animal('a', '1')]);
+    const over = [];
+    const plan = planOf([['a', '2']], { ended: () => over.push(plan.run.ended, z.saves.length, z.runner.going().length) });
+    z.runner.start(plan);
+    assert.equal(z.runner.busy(), true);
+    await z.answer();
+    assert.deepEqual([over, z.saves.length, z.runner.busy()], [['done', 1, 0], 2, false]);
+    z.runner.start(planOf([['a', '3']]));
+    assert.deepEqual([z.asked.length, z.runner.busy()], [1, true], 'a plan that waits for the pause to be over');
+    const c = zoo([animal('a', '1')]);
+    c.runner.start(planOf([['a', '2']], { ended: () => over.push('closed') }));
+    c.runner.close();
+    assert.equal(over.length, 3);
 });
 
 test('the zoo closes mid-run: it is ended as stopped, and an answer after it changes nothing', async () => {
@@ -319,6 +415,29 @@ test('a run a quit left open is ended by where its animals are, matched by GUID'
     const whole = unpackRun(JSON.parse(JSON.stringify(packRun(planOf([['a', '2']]).run))));
     settleRuns([whole], model);
     assert.equal(whole.ended, 'done', 'every move was made');
+});
+
+test('a run a quit left open: the moves it made get their year\'s hold, as if noted when they were made', () => {
+    const { run } = planOf([['a', '2'], ['b', '3'], ['c', 'trade'], ['d', 'trade'], ['e', '2'], ['f', '4']]);
+    run.moves[1].from = 'Trade centre';
+    run.moves[5].state = 'moved';       // saved as made, with its hold, when another run began
+    const model = modelOf([animal('11', '2', { guid: 'ga' }), animal('12', '1', { guid: 'gb', moving: true }), animal('14', 'trade', { guid: 'gd' }), animal('15', '1', { guid: 'ge' }), animal('16', '4', { guid: 'gf' })]);
+    model.snapshot = { habs: [{ id: '1', hid: 71, name: 'Habitat 1' }] };
+    const ledger = Object.assign(emptyLedger(), { hist: { ga: [['Habitat 3', '73', 69.5]] }, leave: { gb: 1 } });
+    settleRuns([run], model, [], ledger);
+    assert.deepEqual(states(run), ['moved', 'moved', 'moved', 'moved', 'stopped', 'moved']);
+    const at = Math.round(850 / 12 * 1000) / 1000;
+    assert.deepEqual(ledger.hist, { ga: [['Habitat 3', '73', 69.5], ['Habitat 1', '71', at]], gb: [['Trade centre', 'trade', at]], gc: [['Habitat 1', '71', at]], gd: [['Habitat 1', '71', at]] });
+    assert.deepEqual(ledger.leave, { gc: 1, gd: 1 }, 'sent to the trade centre: not brought back; brought from it: no longer');
+    const same = Object.assign(emptyLedger(), {});
+    noteModMove(same, modelOf([animal('14', '1', { guid: 'gd' })]), '14', '1', 'trade', 850 / 12);
+    assert.deepEqual([same.hist.gd[0][0], same.hist.gd[0][2], same.leave.gd], ['Habitat 1', ledger.hist.gd[0][2], 1], 'the same as a move noted as it is made');
+    // with no date a hold can't end, so there is none
+    const undated = planOf([['a', '2']]).run;
+    undated.at = null;
+    const none = emptyLedger();
+    settleRuns([undated], model, [], none);
+    assert.deepEqual([undated.ended, none.hist], ['done', {}]);
 });
 
 test('a plan out of date: what it uses has changed, in words; the rest of the zoo may change', () => {
@@ -380,11 +499,14 @@ test('the ask to the game: one text, one answer; silence and "busy" ask again la
     m.onAnswer('m9', true, '');
     m.onAnswer('m1', true, '');
     m.onAnswer('m1', false, 'late');
-    assert.deepEqual([await one, timers[0]], [{ moved: true, why: '', again: false }, null]);
+    assert.deepEqual([await one, timers[0]], [{ moved: true, why: '', again: false, paused: false }, null]);
     const two = m.move({ id: '7', guid: 'g7', to: 'trade' }), three = m.move({ id: '8', guid: 'g8', to: 'trade' }), four = m.move({ id: '9', guid: 'g9', to: 'trade' });
     m.onAnswer('m2', false, 'busy');
     m.onAnswer('m3', false, 'The trade centre is full');
     assert.equal(timers[3][1], SILENT_MS);
     timers[3][0]();
-    assert.deepEqual([(await two).again, (await three).again, await four], [true, false, { moved: false, why: 'No answer from the game', again: true }]);
+    assert.deepEqual([(await two).again, (await two).paused, (await three).again, await four], [true, false, false, { moved: false, why: 'No answer from the game', again: true }]);
+    const five = m.move({ id: '7', guid: 'g7', to: 'trade' });
+    m.onAnswer('m5', false, 'paused');
+    assert.deepEqual(await five, { moved: false, why: 'paused', again: true, paused: true });
 });

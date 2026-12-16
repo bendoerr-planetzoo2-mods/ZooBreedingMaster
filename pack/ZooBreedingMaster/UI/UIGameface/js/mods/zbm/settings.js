@@ -51,6 +51,7 @@ export const ADVANCED = Object.freeze([
     tuned('moveCost', 'Cost of a move', { default: 'As Moves' }),
 ]);
 
+const DATE_SLACK = 0.02;        // months: dates are kept rounded (a hold's to a thousandth of a year)
 const plain = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const KIN_LINES = ADVANCED.find(s => s.key === 'kin').choices.map(c => c.id);
 
@@ -107,6 +108,18 @@ export function createSettings(data, token) {
         },
         // the species on Auto
         auto: () => speciesOn(data.auto),
+        // the zoo's date once it has loaded. This data is the player's, not the save's: with an older save loaded, what it has
+        // from later never happened here. So a next run further off than one Run every is due, and a hold dated later is none
+        loadedAt(months) {
+            for (const s of Object.values(data.auto.sp)) if (s.next > months + s.every + DATE_SLACK) s.next = 0;
+            for (const [g, list] of Object.entries(data.auto.hist)) {
+                const was = list.filter(h => h[2] * 12 <= months + DATE_SLACK);
+                if (was.length === list.length) continue;
+                if (was.length) data.auto.hist[g] = was;
+                else delete data.auto.hist[g];
+                delete data.auto.leave[g];
+            }
+        },
 
         // ----- habitats set aside: habitat id -> Set(species), as the planner takes it
         habitats: model => assignmentsFromSection(data.habitats, habitatPrints(model), token),

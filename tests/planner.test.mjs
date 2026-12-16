@@ -15,6 +15,7 @@ const { createPlanner, FACTS_MS, placesFor } = await load('planner.js');
 const { getPref, readSettings, OPTIMISER_PREF, SEARCH_PREF } = await load('globals.js');
 const { getOptimiser, deepSettings } = await load('kinprogdeep.js');
 const { planAutoRun } = await load('kinautocore.js');
+const { noteModMove } = await load('kinautoledger.js');
 const { planProgrammeAsync } = await load('kinprogramme.js');
 const { buildKinModel } = await load('kincore.js');
 const { START_TUNING } = await load('kinprogtune.js');
@@ -208,7 +209,7 @@ function setup(seed, over = {}) {
     } };
     const searched = [];        // the options each search was given
     const search = (model, species, info, destinations, o) => { searched.push(o.options); return planProgrammeAsync(model, species, info, destinations, o); };
-    const planner = createPlanner({ asks, herd, settings: () => settings, now: () => (now += 10), search });
+    const planner = createPlanner({ asks, herd, settings: () => settings, now: () => (now += 10), search, sent: over.sent });
     return { z, herd, settings, planner, asked, habitats, searched, later: ms => { now += ms; } };
 }
 
@@ -304,6 +305,46 @@ test('with no habitat set aside a species goes where it lives and to free habita
         }
     }
     assert.ok(moves > 50 && free > 0 && into > 10, `${moves} moves, ${free} to free habitats; the carried planner alone sends ${into} in with others`);
+});
+
+test('where an animal was just sent, or will go once another has left, is taken: no other species is planned into it', async () => {
+    // a plan of one seeded zoo that fills the free habitat; another species' animal on its way there changes it
+    for (let i = 1; i <= 14; i++) {
+        const open = setup(`zbm-${i}`, { open: true });
+        for (const sp of open.z.species) {
+            const first = await open.planner.plan(sp, 'auto');
+            if (!first.todo.some(t => t.to === 'free')) continue;
+            const other = open.z.snap.animals.find(a => a.species !== sp && a.hab);
+            const taken = setup(`zbm-${i}`, { open: true, sent: () => [{ id: String(other.id), to: 'free' }] });
+            const second = await taken.planner.plan(sp, 'auto');
+            assert.equal(second.todo.some(t => t.to === 'free'), false, `zbm-${i} ${sp}`);
+            // one of its own on its way there: not free, but its own; the plan knows who is expected
+            const mine = open.z.snap.animals.find(a => a.species === sp && a.hab && !a.juv && !first.todo.some(t => t.id === String(a.id)));
+            const own = setup(`zbm-${i}`, { open: true, sent: () => [{ id: String(mine.id), to: 'free' }] });
+            const third = await own.planner.plan(sp, 'auto');
+            if (!third.todo.some(t => t.to === 'free')) continue;
+            assert.equal(third.uses.habitats.get('free').adults.has(String(mine.id)), true);
+            return;
+        }
+    }
+    assert.fail('no seeded zoo plans into the free habitat');
+});
+
+test('an animal a run moved stays put for a year in Auto\'s plans; a Manual plan may move it, and neither moves one hands off', async () => {
+    const { z, herd, settings, planner } = setup('zbm-3');
+    const sp = z.species.find(s => s === 'Wolf') || z.species[0];
+    const ids = r => r.todo.map(t => t.id).sort();
+    const before = await planner.plan(sp, 'auto');
+    assert.ok(before.todo.length > 2);
+    const held = before.todo[0].id, model = herd.model();
+    noteModMove(settings.ledger, model, held, model.animals.get(held).hab, 'elsewhere', (71 * 12 + 1.5) / 12 - 0.5);
+    const auto = await planner.plan(sp, 'auto'), now = await planner.plan(sp, 'now'), manual = await planner.plan(sp, 'manual');
+    assert.deepEqual([ids(auto).includes(held), ids(now).includes(held), ids(manual)], [false, false, ids(before)]);
+    // a year on, it may move again
+    for (const h of Object.values(settings.ledger.hist)) for (const x of h) x[2] -= 0.6;
+    assert.deepEqual(ids(await planner.plan(sp, 'auto')), ids(before));
+    settings.togglePin(model, held);
+    for (const kind of ['auto', 'manual']) assert.equal(ids(await planner.plan(sp, kind)).includes(held), false, kind);
 });
 
 test('Classic search, a global setting, reaches the search: how many layouts it may try, and how long', async () => {

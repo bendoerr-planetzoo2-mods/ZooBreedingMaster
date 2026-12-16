@@ -11,9 +11,11 @@ const { stateOf, movedOf, runKey } = await load('words.js');
 const { cardRows, drawCard, drawHistory, figuresOf, trendOf } = await load('card.js');
 const { groupsOf } = await load('specieslist.js');
 const { createUi, thumbOf, RECHECK_MS } = await load('ui.js');
-const { fitTextEm, textEm } = await load('text.js');
+const { fitTextEm, gameSpelling, textEm } = await load('text.js');
 const { install, seasonNames } = await load('park.js');
 const { DATE_MS, PRESS_MS, PROGRESS_MS, SAVE_MS } = await load('page.js');
+const { SETTLE_MS, TICK_MS } = await load('auto.js');
+const { AGAIN_MS } = await load('runner.js');
 const { makeZoo } = await import('./helpers/zoogen.mjs');
 const { fakeDocument, node } = await import('./helpers/dom.mjs');
 
@@ -33,23 +35,23 @@ test('the timeline: the past year and the year ahead by season, each mark in its
     const lanes = [{ species: 'Lion', name: 'Lion', next: now - 5, wait: { from: now - 1, to: now + 2, why: 'mourning' } }];
     const t = timelineOf({ runs, lanes, now, seasons: SEASONS });
     assert.deepEqual(t.axis.map(a => a.text), ['Y70 Spring', 'Summer', 'Autumn', 'Winter', 'Y71 Spring', 'Summer', 'Autumn', 'Winter']);
-    assert.deepEqual(t.lanes[0].marks.map(m => [m.kind, m.count]), [['done', 1], ['none', 0], ['run', 2], ['done', 7], ['next', 0]], 'Manual runs and other species are not on the lane');
+    assert.deepEqual(t.lanes[0].marks.map(m => [m.kind, m.count]), [['next', 0], ['done', 1], ['none', 0], ['run', 2], ['done', 7]], 'Manual runs and other species are not on the lane; the next one first, so the numbers are drawn over it');
     assert.ok(Math.abs(t.now - 13.5 / 24) < 1e-9);
-    assert.equal(t.lanes[0].marks[4].at, t.now, 'a run that is due is next now, never in the past');
-    assert.ok(Math.abs(t.lanes[0].marks[0].at - 1.5 / 24) < 1e-9);
+    assert.equal(t.lanes[0].marks[0].at, t.now, 'a run that is due is next now, never in the past');
+    assert.ok(Math.abs(t.lanes[0].marks[1].at - 1.5 / 24) < 1e-9);
     assert.deepEqual([t.earlier, t.later], [true, false]);
     assert.equal(t.lanes[0].wait.why, 'mourning');
     const back = timelineOf({ runs, lanes, now, back: 41, seasons: SEASONS });
-    assert.equal(back.axis[0].text, 'Y59 Winter');
+    assert.deepEqual(back.axis.slice(0, 2).map(a => a.text), ['Winter', 'Y60 Spring'], 'the year at each spring only: a season\'s name with it is cut');
     assert.deepEqual([back.now, back.earlier, back.later], [null, false, true]);
     assert.deepEqual(back.lanes[0].marks.map(m => m.kind), ['done']);
     // drawn: a click on a mark picks its run, on a name its species; a next mark does nothing
     const picked = [], u = ui();
     const pane = drawTimeline(u, t, { picked: runKey(runs[0]), pick: r => picked.push(r), pickSpecies: s => picked.push(s), shift: n => picked.push(n), keep: { get: () => 0, set() {} }, widthRem: 57 });
     const marks = pane.one('ZBM_track').all('ZBM_mark');
-    assert.ok(marks[0].classList.contains('ZBM_picked') && !marks[1].classList.contains('ZBM_picked'));
-    marks[0].fire('click');
-    assert.equal(marks[4].fire('click'), 0);
+    assert.ok(marks[1].classList.contains('ZBM_picked') && !marks[2].classList.contains('ZBM_picked'));
+    marks[1].fire('click');
+    assert.equal(marks[0].fire('click'), 0);
     pane.one('ZBM_laneName').fire('click');
     pane.all('BEAST_round').forEach(b => b.fire('click'));
     assert.deepEqual(picked, [runs[0], 'Lion', 1], 'Earlier scrolls; Later, at the end, does nothing');
@@ -86,8 +88,17 @@ test('the card: every move with its reason and its best pair, held animals last;
         move('Ama', 'planned', { why: 'to lead a pack (only the leaders breed)' })], held: [{ name: 'Nia', sex: 1, at: 'H3', why: 'young: stays until grown up' }] });
     const card = drawCard(u, run, Object.assign({}, CARD, { name: 'African Lion', fill: true }));
     const rows = card.all('ZBM_move').map(r => r.children.map(c => c.text()));
-    assert.deepEqual(rows, [['', '', 'Zuri', 'H1', 'H2', 'With Hondo', '76%', '1 in 12'], ['', '', 'Kito', 'H1', 'H2', 'Breeding programme', '–', '–'],
-        ['', '', 'Ama', 'H1', 'H2', 'To lead a pack', '76%', '90%'], ['', '', 'Nia', 'H3', 'stays', 'Young: stays until grown up', '', '']]);
+    assert.deepEqual(rows, [['', '', 'Zuri', 'H1', 'H2', 'With Hondo', '76%', '1 in 12'], ['', '', 'Kito', 'H1', 'H2', 'Breeding program', '–', '–'],
+        ['', '', 'Ama', 'H1', 'H2', 'To lead a pack', '76%', '90%'], ['', '', 'Nia', 'H3', 'stays', 'Stays until grown up', '', '']]);
+    // each row's whole reason on hover, the held ones' too
+    const doc = fakeDocument(), tips = createUi({ document: doc, setTimeout: () => 0 });
+    const tip = e => { e.fire('mouseenter'); return doc.body.one('ZBM_tip').children.map(c => c.text()); };
+    const why = drawCard(tips, run, CARD).all('ZBM_c_why').slice(1).map(c => c.children[0]);
+    assert.deepEqual(tip(why[2]), ['Only a pack\'s leaders breed, and she is to lead the one in H2']);
+    assert.deepEqual(tip(why[3]), ['The plan has no place for her in a group, but the young are never sent to the trade center']);
+    assert.equal(why[0].listenersOf('mouseenter').length, 0, 'nothing more to say');
+    const cut = drawCard(tips, run, Object.assign({}, CARD, { widthRem: 48 })).all('ZBM_c_why')[1].children[0];
+    assert.deepEqual([cut.text(), tip(cut)], ['With H…', ['With Hondo']], 'cut: the whole text');
     assert.deepEqual(card.all('ZBM_move').map(r => r.classList.contains('ZBM_now')), [false, true, false, false]);
     assert.match(card.one('ZBM_cardHead').text(), /^African Lion Y71 Spring · Auto 1 of 3/);
     assert.equal(drawCard(u, runAt('Lion', 1, { ended: null, moves: [move('a', 'planned')] }), CARD).all('ZBM_now').length, 0, 'a plan has no move being made');
@@ -135,6 +146,18 @@ test('a text is cut to its room with "…", at the player\'s Font Size; the scro
     assert.deepEqual(thumbOf(100, 1000, 900), { show: true, size: 0.2, at: 0.8 });
 });
 
+test('every text is drawn in the game\'s spelling, tooltips too, and cut after it; a name keeps its own', () => {
+    const doc = fakeDocument(), u = createUi({ document: doc, setTimeout: () => 0 });
+    const full = 'No place in a breeding programme: the trade centre is full, as is the Centre for Programmes';
+    assert.equal(u.el('', full).text(), 'No place in a breeding program: the trade center is full, as is the Centre for Programmes');
+    assert.equal(u.text('', 'Trade centre', 40).text(), 'Trade center');
+    assert.match(u.text('', full, 20).text(), /^No place in a breeding program: .*…$/);
+    u.addTip(node('div'), 'In the trade centre').fire('mouseenter');
+    assert.equal(doc.body.one('ZBM_tip').text(), 'In the trade center');
+    assert.equal(gameSpelling('Trade centre, Breeding programme'), 'Trade center, Breeding program');
+    assert.equal(gameSpelling('Trade Centre Overflow, Programme 2'), 'Trade Centre Overflow, Programme 2', 'names the player typed');
+});
+
 test('the search: Enter and Esc take the caret out and keep the text, as the game\'s search fields', () => {
     const sets = [], keys = [];
     let words = '';
@@ -151,6 +174,27 @@ test('the search: Enter and Esc take the caret out and keep the text, as the gam
     assert.ok(!field.classList.contains('ZBM_focused'));
     key(undefined, 13);
     assert.deepEqual([input.blurs, sets], [2, ['leo']], 'Enter searches at once');
+});
+
+test('a tooltip: a line for each sentence, under what the mouse is over, over it low on the page, never past the right edge', () => {
+    let at = { left: 500, top: 300, width: 100, height: 20 };
+    const doc = fakeDocument(e => probeBox(e) || (e.classList.contains('target') ? at : null));
+    doc.body.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1920, bottom: 1080, width: 1920, height: 1080 });
+    const u = createUi({ document: doc, setTimeout: () => 0 }), root = doc.createElement('div');
+    const target = u.add(root, u.el('target'), u.el('target')).children;
+    u.measure(root);
+    doc.layOut({ children: [root] });
+    u.measure(root);
+    const long = 'A sentence about the trade centre that goes on for much longer than one line of a tooltip can hold';
+    u.addTip(target[0], [long, 'Short']);
+    u.addTip(target[1], () => 'Short');
+    const place = e => { e.fire('mouseenter'); const { left, top, bottom } = doc.body.one('ZBM_tip').style; return [left, top, bottom]; };
+    assert.deepEqual(place(target[0]), ['500px', '324px', 'auto']);
+    assert.deepEqual(doc.body.one('ZBM_tip').children.map(c => c.text()), [long.replace('centre', 'center'), 'Short']);
+    at = { left: 1800, top: 900, width: 100, height: 20 };
+    assert.deepEqual(place(target[0]), [`${1920 - 28 * 18}px`, 'auto', '184px'], 'as wide as a tooltip gets');
+    const [left] = place(target[1]);
+    assert.deepEqual([doc.body.all('ZBM_tip').length, doc.body.one('ZBM_tip').children.length, left], [1, 1, '1800px'], 'one tooltip, its lines new each time');
 });
 
 test('a list opens under its pill, over it with no room below, its size known before the game lays it out', () => {
@@ -212,7 +256,7 @@ function open(over = {}) {
         report: (...a) => reports.push(a.join(' ')) });
     const tick = ms => { for (const [i, [fn, at]] of [...timers]) if (at === ms) { timers.delete(i); fn(); } };
     let seq = 0;
-    return { z, doc, mod, page, moves, refreshed: () => refreshed,
+    return { z, doc, mod, page, moves, refreshed: () => refreshed, later: ms => { now += ms; },
         // the game's answer to the last move asked, and the herd after it
         async moved(ok = true, why = '') { on.ZBM_Moved(moves[moves.length - 1][0], ok, why); await settle(); },
         body: page.body, on, timers: ms => [...timers.values()].filter(t => t[1] === ms).length, disk, store, reports, asked, tick, button: () => button, snapshot: () => { seq += 1; const s = Object.assign(clone(z.snap), { seq }); for (const fn of [...subs]) fn({ seq, snapshot: s }); }, subscribed: () => subs.size > 0,
@@ -235,7 +279,7 @@ test('the page: its button opens it, it reads the zoo, a species is chosen, its 
     const sp = p.z.species[0];
     p.mod.main.choose(sp);
     const right = () => p.body.one('ZBM_right').text();
-    assert.match(right(), /Auto Run programme Breeding goal/);
+    assert.match(right(), /Auto Run program Breeding goal/);
     assert.equal(p.body.all('ZBM_timeline').length, 0, 'a Manual species has no lane');
     p.press('Auto');
     assert.match(right(), /Auto Next run Y71 Spring Run now/);
@@ -256,8 +300,10 @@ test('the page: its button opens it, it reads the zoo, a species is chosen, its 
     await settle();
     assert.equal(again.mod.settings().get(sp, 'every'), 12);
     assert.deepEqual(again.body.one('ZBM_speciesWell').all('ZBM_group').map(g => g.text()), ['On Auto', 'Manual']);
-    // a plan
-    const going = p.mod.main.plan(sp, 'manual');
+    // a plan, with Auto off again
+    p.mod.main.choose(sp);
+    p.press('Auto');
+    const going = p.mod.main.plan(sp);
     assert.match(p.body.one('ZBM_middle').text(), /Planning… 0% Stop/);
     const { run } = await going;
     assert.match(p.body.one('ZBM_middle').text(), run.moves.length ? /Planned, nothing moved yet · \d+ move.* Discard Move now/ : /nothing to move/);
@@ -368,7 +414,7 @@ test('the page: closed and opened again quickly, one round of date asks goes on;
     assert.equal(p.asked.filter(k => k === 'zoo').length, before + 1);
     const sp = p.z.species[0];
     p.mod.main.choose(sp);
-    const going = p.mod.main.plan(sp, 'manual');
+    const going = p.mod.main.plan(sp);
     p.button().onClick();
     assert.equal(p.timers(PROGRESS_MS), 0);
     p.button().onClick();
@@ -393,7 +439,7 @@ test('the page: the zoo closing drops the plan being made', async () => {
     const p = await opened();
     const sp = p.z.species[0];
     p.mod.main.choose(sp);
-    const going = p.mod.main.plan(sp, 'manual');
+    const going = p.mod.main.plan(sp);
     p.page.hide('world');
     assert.deepEqual(await going, { why: 'stopped' });
     p.page.show();
@@ -405,7 +451,7 @@ test('the page: new data never takes a button from under a press; it is drawn wh
     const p = await opened();
     p.mod.main.choose(p.z.species[0]);
     await settle();
-    const main = p.body.one('ZBM_main'), button = () => p.body.one('ZBM_right').all('BEAST_button').find(b => b.text() === 'Run programme');
+    const main = p.body.one('ZBM_main'), button = () => p.body.one('ZBM_right').all('BEAST_button').find(b => b.text() === 'Run program');
     const first = button();
     main.fire('mousedown');
     p.snapshot();
@@ -437,7 +483,7 @@ test('the page: new data never takes a button from under a press; it is drawn wh
 async function planned(p, least = 2, from = 0) {
     for (const sp of p.z.species.slice(from)) {
         p.mod.main.choose(sp);
-        const r = await p.mod.main.plan(sp, 'manual');
+        const r = await p.mod.main.plan(sp);
         if (r.run && r.todo.filter(t => !t.wait).length >= least) return Object.assign(r, { sp });
         if (r.run) p.mod.main.state().plans.has(sp) && p.press('Discard');
     }
@@ -463,7 +509,7 @@ test('Move now: the moves are asked of the game one by one, the card follows the
     assert.match(middle(p), new RegExp(`Manual 0 of ${n} · under a minute so far Stop`));
     assert.equal(p.body.one('ZBM_middle').all('ZBM_now').length, 1);
     assert.deepEqual(p.body.one('ZBM_speciesWell').all('ZBM_group').map(g => g.text()), ['Moving animals', 'Manual']);
-    assert.equal(p.press('Run programme'), 0, 'not while its animals are moved');
+    assert.equal(p.press('Run program'), 0, 'not while its animals are moved');
     await p.moved(false, 'No keeper can reach that habitat');
     assert.match(middle(p), /No keeper can reach/);
     p.tick(PAUSE_MS);
@@ -547,6 +593,7 @@ test('a run a quit left open is ended as the zoo opens again, and saved', async 
     const p = await ready();
     const { sp } = await planned(p, 1);
     p.press('Move now');
+    await settle();
     const left = clone(p.disk.slot);
     assert.equal(JSON.parse(left.zoos.f_hub_1.text).runs[0].ended, null);
     const again = await ready({ slot: left });
@@ -564,4 +611,209 @@ test('the zoo closes mid-run: the run is ended as stopped', async () => {
     p.page.hide('world');
     await settle();
     assert.equal(JSON.parse(p.disk.slot.zoos.f_hub_1.text).runs[0].ended, 'stopped');
+});
+
+// ----- Auto (Z6), with the real planner
+// the zoo a minute after it loaded, its data there, the page not opened; `on`: the species on Auto
+async function autoZoo(on, over = {}) {
+    const data = Object.assign({ auto: { v: 2, sp: Object.fromEntries(on.map(sp => [sp, { on: true, every: 3 }])) } }, over.data);
+    const p = open({ slot: over.slot || { zoos: { f_hub_1: { saved: 1, text: JSON.stringify(data) } } } });
+    p.on.ZBM_Zoo({ key: 'f_hub_1' });
+    await settle();
+    p.later(SETTLE_MS);
+    p.tick(TICK_MS);
+    await settle();
+    return p;
+}
+const runsOf = p => p.mod.zoo.data().runs || [];
+async function idle(p) {
+    for (let i = 0; i < 200 && p.mod.planner.job(); i++) await settle();
+    await settle();
+}
+// the herd read twice, so every move made shows; then what Auto does next is planned
+async function seen(p) {
+    p.snapshot();
+    await settle();
+    p.snapshot();
+    await settle();
+    await idle(p);
+}
+// the moves of the run going on (at most so many), each made by the game, its animal put where it was sent
+async function play(p, most = 60) {
+    for (let n = 0; n < most; n++) {
+        const m = p.moves[p.moves.length - 1];
+        if (!m || m.done) return;
+        m.done = true;
+        const a = p.z.snap.animals.find(x => String(x.id) === m[1]);
+        a.hab = m[3] === 'trade' ? '' : m[3];
+        a.lt = m[3] === 'trade' ? 'trade' : 'habitat';
+        await p.moved();
+        p.tick(PAUSE_MS);
+        await settle();
+    }
+}
+
+test('Auto: with the page never opened, every species\' run is planned, moved and kept, one after another', async () => {
+    const z = makeZoo('zbm-3');
+    const p = await autoZoo(z.species);
+    assert.equal(p.page.isShown(), false);
+    for (let n = 0; n < 60 && runsOf(p).filter(r => r.ended).length < z.species.length; n++) {
+        await seen(p);
+        await play(p);
+        p.later(TICK_MS);
+        p.tick(TICK_MS);
+        await settle();
+    }
+    const runs = runsOf(p);
+    assert.deepEqual([runs.length, runs.every(r => r.kind === 'auto' && r.ended)], [z.species.length, true]);
+    const made = runs.filter(r => r.moves).flatMap(r => r.moves.filter(m => m.state === 'moved'));
+    assert.ok(made.length > 2, `${made.length} moves`);
+    const { ledger } = p.mod.settings();
+    assert.ok(z.species.every(sp => ledger.sp[sp].next === 853.5 + 3 || ledger.sp[sp].next === 71 * 12 + 1.5 + 3), JSON.stringify(ledger.sp));
+    // what it moved stays put for a year: no next plan of Auto moves it, whatever it would gain
+    assert.deepEqual(new Set(Object.keys(ledger.hist)), new Set(made.map(m => m.guid)));
+    assert.deepEqual(p.reports.filter(r => /error|fail|warn/.test(r)), []);
+    const kept = JSON.parse(p.disk.slot.zoos.f_hub_1.text);
+    assert.deepEqual([kept.runs.length, Object.keys(kept.auto.hist).length], [runs.length, made.length]);
+    // opened afterwards: every run on the timeline, the card of one that moved animals
+    p.button().onClick();
+    await seen(p);
+    const marks = p.body.one('ZBM_lanes').all('ZBM_mark').map(m => m.text());
+    assert.equal(marks.filter(Boolean).reduce((n, t) => n + Number(t), 0), made.length);
+    assert.match(middle(p), /Auto \d+ moved/);
+});
+
+test('Run now: no plan to look over, its moves are asked of the game at once; the card and the panel follow', async () => {
+    const z = makeZoo('zbm-3');
+    const p = await ready();
+    const { sp } = await planned(p, 2);
+    p.press('Auto');
+    assert.equal(p.mod.main.state().plans.has(sp), false, 'turning Auto on drops the plan to look over');
+    await settle();
+    const right = () => p.body.one('ZBM_right').text();
+    p.press('Run now');
+    assert.equal(p.press('Run now'), 0, 'pressed once');
+    assert.match(right(), /Next run Now/);
+    p.snapshot();
+    await settle();
+    assert.match(middle(p), /Run now Planning… \d+% Stop/);
+    assert.equal(p.body.one('ZBM_speciesWell').all('ZBM_spStatus').some(s => s.text() === 'planning'), true);
+    p.mod.main.choose(null);
+    assert.match(right(), new RegExp(`Running ${sp} planning`));
+    p.mod.main.choose(sp);
+    await idle(p);
+    assert.equal(p.moves.length, 1);
+    assert.match(middle(p), /Run now 0 of \d+ · under a minute so far Stop/);
+    assert.match(right(), /Next run Y71 Summer/);
+    p.press('Auto');
+    await p.moved();
+    assert.match(middle(p), /stopped, 1 of \d+ moved/, 'turned off: the run ends after the move in hand');
+    assert.ok(z.species.includes(sp));
+});
+
+test('a run Auto was making when the zoo closed is ended as it comes back, with the page never opened, and made anew', async () => {
+    const p = await autoZoo([makeZoo('zbm-3').species[0]]);
+    const sp = p.z.species[0];
+    p.snapshot();
+    await idle(p);
+    const open = runsOf(p)[0];
+    assert.ok(open && !open.ended, 'a run goes on');
+    // the game ends at once: what was saved as the run began
+    const back = await autoZoo([], { slot: clone(p.disk.slot) });
+    await seen(back);
+    const runs = runsOf(back);
+    assert.deepEqual([runs[0].ended, runs[0].start, runs.length, runs[1].species, back.moves.length], ['stopped', open.start, 2, sp, 1]);
+    // closed properly, the same
+    p.page.hide('world');
+    await settle();
+    assert.deepEqual([JSON.parse(p.disk.slot.zoos.f_hub_1.text).runs[0].ended, p.mod.settings().of(sp).next], ['stopped', 0]);
+});
+
+test('a quit after two moves: those animals keep their year\'s hold, so the run made anew leaves them where they are', async () => {
+    const z = makeZoo('zbm-3');
+    let moved = 0;
+    for (const sp of z.species) {
+        const p = await autoZoo([sp]);
+        p.snapshot();
+        await idle(p);
+        const run = runsOf(p)[0];
+        if (run.ended || run.moves.length < 3) continue;
+        await play(p, 2);
+        const gone = run.moves.filter(m => m.state === 'moved');
+        assert.equal(gone.length, 2);
+        assert.deepEqual(Object.keys(p.mod.settings().ledger.hist).sort(), gone.map(m => m.guid).sort());
+        // the game ends at once: what was saved as the run began, and the animals where they are
+        const back = await autoZoo([], { slot: clone(p.disk.slot) });
+        back.z.snap.animals = clone(p.z.snap.animals);
+        await seen(back);
+        const [was, anew] = runsOf(back);
+        assert.deepEqual([was.ended, was.moves.filter(m => m.state === 'moved').map(m => m.guid), anew.species], ['stopped', gone.map(m => m.guid), sp]);
+        const { hist, leave } = back.mod.settings().ledger;
+        assert.deepEqual(Object.keys(hist).sort(), gone.map(m => m.guid).sort(), 'held, though the quit lost what was noted');
+        assert.deepEqual(Object.keys(leave).sort(), gone.filter(m => m.to === 'Trade centre').map(m => m.guid).sort());
+        assert.deepEqual((anew.moves || []).filter(m => hist[m.guid]).map(m => m.name), [], `${sp}: none moved again`);
+        moved += 1;
+    }
+    assert.ok(moved > 0, 'a run of three moves or more');
+});
+
+test('All species: opened on Auto\'s last run that moved animals; the breeding season it waits for, on its lane and in the panel', async () => {
+    const z = makeZoo('zbm-3');
+    const [a, b] = z.species;
+    const quiet = { v: 1, species: b, kind: 'auto', at: 852, start: 5, end: 6, ended: 'nothing', why: 'its group breeds', until: 858 };
+    const p = await autoZoo([], { data: { auto: { v: 2, sp: { [a]: { on: true, every: 3, next: 856 }, [b]: { on: true, every: 3, next: 855 } } }, runs: [runAt(a, 851), quiet] } });
+    p.button().onClick();
+    await seen(p);
+    assert.match(middle(p), new RegExp(`${a} Y70 Winter · Auto 1 moved`));
+    const right = p.body.one('ZBM_right').text();
+    assert.match(right, new RegExp(`Next ${b} Y71 Summer ${a} Y71 Summer Waiting ${b} breeding season`));
+    assert.equal(p.body.one('ZBM_lanes').all('ZBM_wait').length, 1);
+});
+
+test('a move on its way holds its habitat in the next species\' plan, through the whole page', async () => {
+    const p = await ready();
+    const { todo } = await planned(p, 1);
+    p.press('Move now');
+    await p.moved();
+    const [sent] = p.mod.runner.sent();
+    assert.deepEqual([sent.id, sent.to], [todo[0].id, todo[0].to]);
+    let asked = 0;
+    const real = p.mod.runner.sent;
+    p.mod.runner.sent = () => { asked += 1; return real(); };
+    await p.mod.planner.plan(p.z.species[2], 'auto');
+    assert.equal(asked, 2, 'where it may go, and who is there');
+});
+
+test('Auto turned on while a Manual plan is being made: the plan is dropped, even one kept with the best so far', async () => {
+    const p = await ready();
+    const sp = p.z.species[0];
+    p.mod.main.choose(sp);
+    const { run, todo } = await p.mod.planner.plan(sp, 'manual');
+    let give;
+    const stopped = [];
+    p.mod.planner.plan = () => new Promise(r => { give = r; });
+    p.mod.planner.job = () => (give ? { species: sp, kind: 'manual', progress: 0 } : null);
+    p.mod.planner.stop = () => stopped.push(sp);
+    const going = p.mod.main.plan(sp);
+    p.press('Auto');
+    assert.deepEqual(stopped, [sp]);
+    give({ run, todo });
+    give = null;
+    await going;
+    assert.equal(p.mod.main.state().plans.size, 0);
+});
+
+test('the zoo is paused: the run\'s card says so in both views, and goes on when it runs again', async () => {
+    const p = await ready();
+    const { sp, run } = await planned(p, 2);
+    p.press('Move now');
+    await p.moved(false, 'paused');
+    const told = new RegExp(`0 of ${run.moves.length} · the zoo is paused Stop`);
+    assert.match(middle(p), told);
+    p.mod.main.choose(null);
+    assert.match(middle(p), told);
+    p.tick(AGAIN_MS);
+    await p.moved();
+    assert.match(middle(p), new RegExp(`1 of ${run.moves.length} · under a minute so far Stop`));
+    assert.deepEqual([p.moves.length, run.species], [2, sp]);
 });

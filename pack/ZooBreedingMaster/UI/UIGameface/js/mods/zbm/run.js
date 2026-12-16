@@ -116,9 +116,10 @@ export function animalPlace(model, a, destinations = null) {
 export function makeRun({ species, kind, months = null, startedAt = Date.now(), model, info = {}, destinations = null, kinRule = 'pedigree', plan = {} }) {
     const moves = (plan.moves || []).concat(plan.waits || []);
     const after = simulatePlan(model, moves.map(m => ({ id: m.id, to: m.to })), destinations);
-    const why = explainMoves({ after, info, kinRule, moves });
     const waitIds = new Set((plan.waits || []).map(w => String(w.id)));
     const animal = id => model && model.animals.get(String(id));
+    const homeOf = id => { const a = animal(id); return a && a.hab ? { id: String(a.hab), name: placeName(model, a.hab, destinations) } : null; };
+    const why = explainMoves({ after, info, kinRule, moves, homeOf });
     const rec = {
         v: RUN_VERSION,
         species,
@@ -145,7 +146,7 @@ export function makeRun({ species, kind, months = null, startedAt = Date.now(), 
                 top: round4(w.top),
                 chance: roundChance(w.chance),
                 state: 'planned',
-                mates: w.mates.length > 1 ? w.mates : undefined,
+                mates: w.mates.length > 1 || (w.mates.length && !w.why.includes(w.mates[0])) ? w.mates : undefined,
                 wait: waitIds.has(String(m.id)) || undefined,
             };
         }),
@@ -157,6 +158,8 @@ export function makeRun({ species, kind, months = null, startedAt = Date.now(), 
     };
     const idle = plan.programme && plan.programme.after ? plan.programme.after.idle : null;
     if (typeof idle === 'number') rec.idle = idle;
+    // some groups keep their leaders until the breeding season is over (the planner's season hold), in park months
+    if (typeof plan.seasonUntil === 'number') rec.until = round4(plan.seasonUntil);
     for (const m of rec.moves) for (const k of OPTIONAL) if (m[k] === undefined) delete m[k];
     return rec;
 }
@@ -213,7 +216,8 @@ export function nothingWhy(rec) {
 // its length). About 160 to 180 of the slot's characters; spec 12.3
 // guessed under 100.
 export function runLine(rec) {
-    return { v: rec.v, species: rec.species, kind: rec.kind, at: rec.at, start: rec.start, end: rec.end, ended: 'nothing', why: nothingWhy(rec) };
+    return Object.assign({ v: rec.v, species: rec.species, kind: rec.kind, at: rec.at, start: rec.start, end: rec.end, ended: 'nothing', why: nothingWhy(rec) },
+        rec.until == null ? {} : { until: rec.until }, rec.idle == null ? {} : { idle: rec.idle });
 }
 
 // "took 6 min", "4 min so far", "took under a minute" (spec 4.4: wall
