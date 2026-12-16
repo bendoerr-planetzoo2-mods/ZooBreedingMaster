@@ -116,9 +116,10 @@ export function animalPlace(model, a, destinations = null) {
 export function makeRun({ species, kind, months = null, startedAt = Date.now(), model, info = {}, destinations = null, kinRule = 'pedigree', plan = {} }) {
     const moves = (plan.moves || []).concat(plan.waits || []);
     const after = simulatePlan(model, moves.map(m => ({ id: m.id, to: m.to })), destinations);
-    const why = explainMoves({ after, info, kinRule, moves });
     const waitIds = new Set((plan.waits || []).map(w => String(w.id)));
     const animal = id => model && model.animals.get(String(id));
+    const homeOf = id => { const a = animal(id); return a && a.hab ? { id: String(a.hab), name: placeName(model, a.hab, destinations) } : null; };
+    const why = explainMoves({ after, info, kinRule, moves, homeOf });
     const rec = {
         v: RUN_VERSION,
         species,

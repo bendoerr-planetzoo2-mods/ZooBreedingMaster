@@ -44,3 +44,7 @@ export function fitTextEm(name, maxEm, weight = 'bold') {
     const cut = space >= Math.ceil(((n + 1) * 2) / 3) ? room.slice(0, space) : room;
     return `${cut.replace(/[\s,:;–-]+$/, '')}…`;
 }
+
+// The page's words are the game's, in its US English: "Trade Center", "Breeding Program" (Loc.ovl). The carried planner's
+// reasons are British, and stay so in the runs kept; ui.js draws every text through this
+export const gameSpelling = s => String(s).replace(/(trade cent)re/gi, '$1er').replace(/(program)me\b/gi, '$1');

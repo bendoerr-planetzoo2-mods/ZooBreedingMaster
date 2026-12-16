@@ -3,7 +3,7 @@
 // deskparts.js): the on/off toggle, the scrollbar, the search field, tooltips; and a choice from a list. Text is cut to its
 // width here, as Gameface draws no "…": widths are in rem, text in em, and how many em a rem holds depends on the
 // player's Font Size, so it is measured (emPerRem). No game imports, so Node tests it.
-import { fitTextEm, textEm } from './text.js';
+import { fitTextEm, gameSpelling, textEm } from './text.js';
 
 export const RECHECK_MS = Object.freeze([0, 60, 250, 800]);    // when a box measures itself again after a draw
 export const WHEEL_PX = 90;
@@ -25,7 +25,7 @@ export function createUi(env) {
     function el(cls, text) {
         const e = doc.createElement('div');
         if (cls) e.className = cls;
-        if (text != null) e.textContent = text;
+        if (text != null) e.textContent = gameSpelling(text);
         return e;
     }
     function add(parent, ...children) {
@@ -77,7 +77,7 @@ export function createUi(env) {
                 tip = el('ZBM_tip');
                 doc.body.appendChild(tip);
             }
-            tip.textContent = words;
+            tip.textContent = gameSpelling(words);
             const r = target.getBoundingClientRect ? target.getBoundingClientRect() : null;
             if (r) {
                 tip.style.left = `${Math.round(r.left)}px`;
@@ -91,7 +91,7 @@ export function createUi(env) {
     }
     // a text in an element, cut to widthRem; the whole text in a tooltip when it is cut, or tipText when given
     function text(cls, words, widthRem, { weight = 'regular', size = 1, tipText = null } = {}) {
-        const full = words == null ? '' : String(words);
+        const full = words == null ? '' : gameSpelling(words);
         const shown = fit(full, widthRem, weight, size);
         const e = el(cls, shown);
         if (tipText || shown !== full) addTip(e, tipText || full);

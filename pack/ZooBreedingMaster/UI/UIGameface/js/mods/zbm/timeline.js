@@ -34,6 +34,9 @@ export function timelineOf({ runs, lanes, now, back = 0, seasons }) {
     let first = Infinity;
     const out = lanes.map(l => {
         const marks = [];
+        const next = l.next == null ? null : Math.max(l.next, now);
+        // first, so a run's number is drawn over it
+        if (next != null && inside(next)) marks.push({ at: share(next), kind: 'next', count: 0, key: null, run: null });
         for (const run of mine) {
             if (run.species !== l.species) continue;
             first = Math.min(first, run.at);
@@ -42,8 +45,6 @@ export function timelineOf({ runs, lanes, now, back = 0, seasons }) {
             const live = !run.ended;
             marks.push({ at: share(run.at), kind: live ? 'run' : moved ? 'done' : 'none', count: live ? of : moved, key: runKey(run), run });
         }
-        const next = l.next == null ? null : Math.max(l.next, now);
-        if (next != null && inside(next)) marks.push({ at: share(next), kind: 'next', count: 0, key: null, run: null });
         const w = l.wait;
         const wait = w && w.to > from && w.from < from + SPAN ? { at: Math.max(0, share(w.from)), to: Math.min(1, share(w.to)), why: w.why } : null;
         return { species: l.species, name: l.name, marks, wait };

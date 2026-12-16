@@ -4,11 +4,14 @@
 // Why is the planner's own reason. Where it is only "breeding programme" or
 // "from the trade centre into a breeding group", ZBM names the best mate in
 // the animal's new group and how many more there are, found with the
-// planner's functions on the planned layout ("With Hondo +2"). Explaining
-// never changes a plan: it reads the models and the moves and returns new
-// objects.
+// planner's functions on the planned layout ("With Hondo +2"). A mate that is
+// still too young is named with the age it breeds from; an animal with no mate
+// where it goes makes room where it was, when others of the run come there.
+// Explaining never changes a plan: it reads the models and the moves and
+// returns new objects.
 import { Sex, predictOffspring } from './kincore.js';
 import { TRADE } from './kinboardcore.js';
+import { AUTO_LIMITS, projectGrownUp } from './kinautocore.js';
 import { isBreeder, packLeaderOf, relatedBy } from './kinprogramme.js';
 import { perfectChance } from './kinstrands.js';
 
@@ -97,6 +100,7 @@ export function tooYoungUntil(a, info = {}) {
     return a && typeof from === 'number' && typeof a.age === 'number' && a.age < from ? from : null;
 }
 const youngText = from => `too young until ${Number(from.toFixed(1))} years`;
+const fromText = from => `from ${Number(from.toFixed(1))} years`;
 
 // "With Hondo", "With Hondo +2"
 export function mateText(mate, more = 0) {
@@ -106,25 +110,38 @@ export function mateText(mate, more = 0) {
 // Why each move, and its best pair's figures (spec 5.3, 5.4).
 // args: { after (the model with the plan's moves made, kinboardcore.js
 // simulatePlan), info (the species' info), kinRule ('pedigree' | 'genes'),
-// moves ([{ id, to, reason }]) }.
+// moves ([{ id, to, reason }]), homeOf(id) -> { id, name } of the habitat an
+// animal leaves, or null }.
 // -> [{ id, why, offspring, top, chance (the best pair's, pairFigures;
 // null: no pair or no genes), mates (the names, the best's first) }], in
 // the moves' order. The moves are not changed.
-export function explainMoves({ after, info = {}, kinRule = 'pedigree', moves = [] }) {
+export function explainMoves({ after, info = {}, kinRule = 'pedigree', moves = [], homeOf = () => null }) {
+    const grown = new Map();        // species -> the planned herd with the ones about to breed grown up, as the planner sees it
+    const grownOf = sp => {
+        if (!grown.has(sp)) grown.set(sp, projectGrownUp(after, sp, info, AUTO_LIMITS.growUpYears));
+        return grown.get(sp);
+    };
     return moves.map(m => {
         const a = after && after.animals.get(String(m.id));
         const reason = m.reason || 'breeding programme';
         const none = { id: String(m.id), why: reason, offspring: null, top: null, chance: null, mates: [] };
         if (!a || m.to === TRADE) return none;
-        const mates = matesIn(after, a, m.to, info, kinRule);
-        const best = bestPair(a, mates);
-        if (!best) {
-            const from = GENERIC_REASONS.includes(reason) ? tooYoungUntil(a, info) : null;
-            return from == null ? none : Object.assign(none, { why: youngText(from) });
+        let mates = matesIn(after, a, m.to, info, kinRule), young = '';
+        if (!mates.length) {
+            if (!GENERIC_REASONS.includes(reason)) return none;
+            const from = tooYoungUntil(a, info);
+            if (from != null) return Object.assign(none, { why: youngText(from) });
+            mates = matesIn(grownOf(a.species), a, m.to, info, kinRule);
+            if (!mates.length) {
+                const home = homeOf(a.id);
+                return home && moves.some(x => String(x.to) === home.id) ? Object.assign(none, { why: `makes room in ${home.name}` }) : none;
+            }
+            young = `, ${fromText(info.fertilityAges.maturity)}`;
         }
+        const best = bestPair(a, mates);
         return {
             id: String(m.id),
-            why: GENERIC_REASONS.includes(reason) ? mateText(best.mate, mates.length - 1) : reason,
+            why: GENERIC_REASONS.includes(reason) ? mateText(best.mate, mates.length - 1) + young : reason,
             offspring: best.offspring,
             top: best.top,
             chance: best.chance,

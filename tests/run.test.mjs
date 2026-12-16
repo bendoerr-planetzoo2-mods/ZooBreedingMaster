@@ -98,8 +98,8 @@ test('Why: the planner\'s reason, with the mates named where it names none', () 
     assert.ok(!('mates' in why.e), 'one mate: Why says it all');
     assert.equal(why.e.from, 'Trade centre');
     assert.equal(why.e.to, 'H1');
-    // Kito goes to an empty habitat: no mate to name, the reason stays
-    assert.equal(why.c.why, 'breeding programme');
+    // Kito goes to an empty habitat as Zuri comes to his: no mate to name, but he makes room for her
+    assert.equal(why.c.why, 'makes room in H2');
     assert.deepEqual([why.c.offspring, why.c.top, why.c.chance], [null, null, null]);
     assert.equal(why.d.why, 'Thin out: over the habitat\'s room');
     assert.equal(why.d.stage, 'thin');
@@ -115,6 +115,19 @@ test('Why: the planner\'s reason, with the mates named where it names none', () 
     assert.equal(rec.after.chance, 1);
     assert.equal(parkDateText(rec.at), 'Y70 M5');
     assert.equal(parkDateText(rec.at, ['Spring', 'Summer', 'Autumn', 'Winter']), 'Y70 Summer');
+});
+
+test('Why: a mate that is still too young is named with the age it breeds from, with that pair\'s figures; nobody there, the reason stays', () => {
+    const young = { age: 2.6, fert: { state: 'young' }, infertile: true };
+    const model = buildKinModel(snap([an('a', 'Hondo', M, '1', PERFECT_M), an('e', 'Nia', F, '2', PERFECT_F), an('y', 'Kito', M, '3', PERFECT_M, young), an('z', 'Zola', M, '3', HALF_F, Object.assign({}, young, { age: 2.4 }))]));
+    const run = moves => makeRun({ species: 'Lion', kind: 'auto', startedAt: 0, model, info: INFO, destinations: DEST, plan: { moves } }).moves[0];
+    const reason = 'breeding programme';
+    const m = run([{ id: 'e', to: '3', reason }]);
+    assert.deepEqual([m.why, m.offspring, m.top, m.chance], ['With Kito, from 3 years', 1, 1, 1], 'half a year early, as the plan counts them; Zola is younger');
+    assert.equal(run([{ id: 'y', to: '2', reason }]).why, 'too young until 3 years', 'its own age first');
+    assert.equal(run([{ id: 'e', to: '4', reason }]).why, reason, 'nobody comes to where it was');
+    assert.equal(run([{ id: 'e', to: '4', reason }, { id: 'a', to: '2', reason }]).why, 'makes room in H2');
+    assert.equal(run([{ id: 'e', to: '3', reason: 'to lead a pack (only the leaders breed)' }]).why, 'to lead a pack (only the leaders breed)', 'the planner\'s own reason stays');
 });
 
 test('Why: the best of several mates is named, the figures are that pair\'s; kin and other sexes are not mates', () => {
