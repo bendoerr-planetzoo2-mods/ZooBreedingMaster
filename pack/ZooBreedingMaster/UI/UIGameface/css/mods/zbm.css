@@ -5,7 +5,7 @@
 
 /* a width or height includes its padding and edge: the game's boxes don't by themselves (content-box), and its css gives
    no rule for all of them. Every class here with both, BEAST's rows and headings in our tables too */
-.ZBM_main, .ZBM_left, .ZBM_view, .ZBM_search, .ZBM_searchFrame, .ZBM_group, .ZBM_spPill, .ZBM_season, .ZBM_laneName,
+.ZBM_main, .ZBM_left, .ZBM_room, .ZBM_view, .ZBM_search, .ZBM_searchFrame, .ZBM_group, .ZBM_spPill, .ZBM_season, .ZBM_laneName,
 .ZBM_mark, .ZBM_wait, .ZBM_portrait, .ZBM_chip, .ZBM_tableHead, .ZBM_line, .ZBM_fact, .ZBM_drop, .ZBM_list, .ZBM_listRow,
 .ZBM_tip, .ZBM_tableRow, .ZBM_tableHead > .BEAST_cell, .ZBM_tableRow > .BEAST_cell {
   box-sizing: border-box;
@@ -42,6 +42,45 @@
 .ZBM_right {
   flex-shrink: 0;
   width: 22rem;
+}
+.ZBM_rightPanel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+/* as tall as the search field with its edge, so the panel and the species' list begin at one height */
+.ZBM_room {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: center;
+  height: 2.5rem;
+  padding: 0 0.5555555556rem;
+  margin-bottom: 0.5555555556rem;
+  border-radius: 0.2777777778rem;
+  background-color: var(--whiteBrown10);
+}
+/* the game's ProgressBar.css */
+.ZBM_roomTrack {
+  display: flex;
+  flex: 1;
+  height: 0.5555555556rem;
+  margin: 0 0.7777777778rem;
+  border-radius: 0.2222222222rem;
+  overflow: hidden;
+  background-color: var(--brown20);
+}
+.ZBM_roomFill {
+  width: 0;
+  border-radius: 0.2222222222rem;
+  background-color: rgba(var(--brown-triplet), 0.6);
+}
+.ZBM_roomFull > .BEAST_strong {
+  color: var(--negative);
+}
+.ZBM_roomFull .ZBM_roomFill {
+  background-color: var(--negative);
 }
 .ZBM_row {
   display: flex;

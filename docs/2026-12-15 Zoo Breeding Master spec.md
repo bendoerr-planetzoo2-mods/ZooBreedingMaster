@@ -51,7 +51,7 @@ Status: draft 10: a species keeps to the habitats it lives in, and its habitats 
 
 3.3. All species is the first row: how many are on Auto, and the zoo's animals. The list shows only species with animals in this zoo, and not those kept as one group (shoals).
 
-3.4. **Programme panel:**
+3.4. **Programme panel,** under how much of the storage is used: a bar and "219/250", in every view, red once full, as no run can send an animal away then. Outside Franchise it is the trade centre's. The game is asked every 10 s.
 
 | View | Holds |
 |---|---|
