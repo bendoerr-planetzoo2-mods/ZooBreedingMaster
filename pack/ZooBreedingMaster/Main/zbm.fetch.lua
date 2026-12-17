@@ -402,7 +402,7 @@ end
 Fetch.OnWorld = function(sEvent)
 	local tJob = F.tJob
 	if sEvent == "hub-open" then
-		if tJob == nil then
+		if tJob == nil or tJob.sStage == "ask" then
 			F.tDue = nil    -- the player's own visit: what comes from it is theirs
 		end
 		tellVisit()

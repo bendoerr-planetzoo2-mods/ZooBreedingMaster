@@ -213,6 +213,12 @@ tPending = tLate
 frames(0.1)
 check(selectMode(), "the player went to Storage meanwhile: what they send is theirs")
 tLate = visit("after")
+ask("Lion:g3")
+Fetch.OnWorld("hub-open")
+Fetch.OnWorld("hub-close")
+tPending = tLate
+check(selectMode(), "also while the next ask still waits in the zoo")
+tLate = visit("after")
 Fetch.OnWorld("park-close")
 tPending = tLate
 check(selectMode(), "nor is anything kept for the next zoo")
