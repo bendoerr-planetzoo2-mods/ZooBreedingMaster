@@ -36,6 +36,7 @@ export function onPrefs(fn) {
 // player's words; here they become the planner's values.
 export const SEARCH_PREF = 'search';         // kinprogtune.js, the global tuning key
 export const OPTIMISER_PREF = 'progOpt';     // kinprogdeep.js
+export const STORED_PREF = 'stored';         // planner.js: stored animals count as trade-centre ones (spec 8.4)
 const SEARCH = { Quick: 'quick', Long: 'long', 'Very long': 'max' };
 const number = (v, word) => (v === word ? 0 : Number(v));
 
@@ -43,6 +44,7 @@ const number = (v, word) => (v === word ? 0 : Number(v));
 export function readSettings(get) {
     const word = key => String(get(key) == null ? '' : get(key));
     setPref(SEARCH_PREF, SEARCH[word('search')] || 'default');
+    setPref(STORED_PREF, get('stored') === true);
     setPref(OPTIMISER_PREF, {
         engine: word('optimiser').toLowerCase(),
         preset: word('deep').toLowerCase(),

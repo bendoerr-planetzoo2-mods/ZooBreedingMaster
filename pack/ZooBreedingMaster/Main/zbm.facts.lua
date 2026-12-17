@@ -10,6 +10,9 @@
 --    zoo                          the date, the trade centre's room
 --    stored   <species, comma separated>: the GUIDs of the player's stored
 --             adults of each, the ones ZBM.Fetch could bring here
+--    stock    <species>: those of one species that breed, as the planner
+--             reads animals: name, sex, stage of life, genes, parents, and
+--             their ancestors' parents. The game says no age
 --    species  <species> <animal's entity id> <habitats, comma separated>
 --             the habitats: the species' own and those set aside for it;
 --             those the game allows it into are added
@@ -42,6 +45,10 @@ local Facts = module(...)
 local EVERY_FRAMES = 3
 local AREA_BATCH   = 8
 local STORED_BATCH = 20
+local STOCK_BATCH  = 4        -- stored animals read whole a step
+local STOCK_MOST   = 150      -- of one species, as PZ2QoL
+local ANCESTORS    = 4        -- generations, and how many a step, as BEAST's park fetch
+local ANC_BATCH    = 20
 local CHUNK        = 12000    -- characters a ZBM_Answer event
 local ID_GUID      = 2        -- the id is a GUID (CompareMatesUIUtils.nGUID)
 local ASKS_MAX     = 60       -- asks waiting: more are refused
@@ -830,6 +837,100 @@ local function stepStored(tJob, tAPIs)
 	return tJob.tGuids == nil and tJob.tList[1] == nil
 end
 
+-- the parents' GUIDs, in order; those the game doesn't know are 0
+local function parentsOf(animals, guid)
+	local out = array()
+	local t = call(animals, "GetParents", guid)
+	for _, g in pairs(type(t) == "table" and t or {}) do
+		if g ~= nil and g ~= "" and g ~= 0 and g ~= "0" then
+			out[#out + 1] = idString(g)
+		end
+	end
+	table.sort(out)
+	return out
+end
+
+-- a gene's 12 letters as one text, as BEAST's park data has them
+local function letters(t)
+	if type(t) ~= "table" then
+		return nil
+	end
+	for i = 1, 12 do
+		if t[i] == nil then
+			return nil
+		end
+	end
+	local tParts, bSingle = {}, true
+	for i = 1, 12 do
+		tParts[i] = tostring(t[i])
+		bSingle = bSingle and #tParts[i] == 1
+	end
+	return table.concat(tParts, bSingle and "" or ".")
+end
+
+-- one stored animal as the planner reads it; nil when it can't breed (too young, infertile) or its genes aren't told
+local function stockAnimal(animals, guid)
+	local t = call(animals, "GetMarketAnimalCompareMatesData", guid, ID_GUID)
+	local g = call(animals, "GetMarketAnimalGenes", guid, ID_GUID)
+	if type(t) ~= "table" or type(g) ~= "table" or type(t.nMaturity) ~= "number" or t.nMaturity < 1 or t.nMaturity > 3 then
+		return nil
+	end
+	local tGenes = { F = letters(g.tFertility), I = letters(g.tImmunity), S = letters(g.tSize), L = letters(g.tLongevity) }
+	if tGenes.F == nil or tGenes.I == nil or tGenes.S == nil or tGenes.L == nil then
+		return nil
+	end
+	return { guid = idString(guid), name = type(t.sName) == "string" and t.sName or nil, sex = t.nGender, maturity = t.nMaturity, genes = tGenes, par = parentsOf(animals, guid) }
+end
+
+-- the next STOCK_BATCH of a species' stored adults
+local function stepStock(tJob, tAPIs)
+	local tOut = tJob.tOut
+	if tJob.tGuids == nil then
+		tJob.tGuids, tJob.iGuid = storedAdults(tAPIs, tJob.sSpecies) or {}, 1
+		tOut.animals, tOut.anc = array(), {}
+	end
+	for i = tJob.iGuid, math.min(#tJob.tGuids, tJob.iGuid + STOCK_BATCH - 1) do
+		local tOne = #tOut.animals < STOCK_MOST and bringable(tAPIs.animals, tJob.tGuids[i]) and stockAnimal(tAPIs.animals, tJob.tGuids[i]) or nil
+		if tOne then
+			tOut.animals[#tOut.animals + 1] = tOne
+		end
+	end
+	tJob.iGuid = tJob.iGuid + STOCK_BATCH
+	return tJob.iGuid > #tJob.tGuids
+end
+
+-- the parents of their ancestors, a generation at a time
+local function stepAncestors(tJob, tAPIs)
+	local tAnc = tJob.tOut.anc
+	if tJob.tFront == nil then
+		tJob.tFront, tJob.iFront, tJob.nGeneration = {}, 1, 1
+		for _, a in ipairs(tJob.tOut.animals) do
+			for _, g in ipairs(a.par) do
+				tJob.tFront[#tJob.tFront + 1] = g
+			end
+		end
+	end
+	for _ = 1, ANC_BATCH do
+		local sGuid = tJob.tFront[tJob.iFront]
+		if sGuid == nil then
+			break
+		end
+		tJob.iFront = tJob.iFront + 1
+		if tAnc[sGuid] == nil then
+			tAnc[sGuid] = parentsOf(tAPIs.animals, sGuid)
+			tJob.tNext = tJob.tNext or {}
+			for _, g in ipairs(tAnc[sGuid]) do
+				tJob.tNext[#tJob.tNext + 1] = g
+			end
+		end
+	end
+	if tJob.tFront[tJob.iFront] ~= nil then
+		return false
+	end
+	tJob.tFront, tJob.iFront, tJob.tNext, tJob.nGeneration = tJob.tNext or {}, 1, nil, tJob.nGeneration + 1
+	return #tJob.tFront == 0 or tJob.nGeneration > ANCESTORS
+end
+
 local function stepText(tJob)
 	local tText = {}
 	encode(tJob.tOut, tText)
@@ -848,6 +949,7 @@ end
 
 local KINDS = {
 	stored = { { "stored", stepStored }, { "text", stepText }, { "send", stepSend } },
+	stock = { { "stock", stepStock }, { "ancestors", stepAncestors }, { "text", stepText }, { "send", stepSend } },
 	zoo = { { "zoo", stepZoo }, { "text", stepText }, { "send", stepSend } },
 	species = { { "tables", stepDb }, { "places", stepPlaces }, { "rules", stepRules }, { "conception", stepConception },
 		{ "room", stepAreas }, { "text", stepText }, { "send", stepSend } },
@@ -911,7 +1013,7 @@ Facts.Ask = function(oView, sAsk)
 		for s in string.gmatch(tPart[3] or "", "[^,]+") do
 			tJob.tList[#tJob.tList + 1] = s
 		end
-	elseif sKind == "species" then
+	elseif sKind == "stock" or sKind == "species" then
 		if tPart[3] == nil or tPart[3] == "" then
 			return false
 		end

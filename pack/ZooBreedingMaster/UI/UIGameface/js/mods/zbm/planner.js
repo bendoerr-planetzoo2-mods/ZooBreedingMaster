@@ -8,10 +8,11 @@ import { perfectStateOf, planProgrammeAsync } from './kinprogramme.js';
 import { runTuning, tuningCull } from './kinprogtune.js';
 import { CPU_STEPS, deepSettings, getOptimiser } from './kinprogdeep.js';
 import { perfectSummary } from './kinstrands.js';
-import { getPref, SEARCH_PREF } from './globals.js';
+import { getPref, SEARCH_PREF, STORED_PREF } from './globals.js';
 import { assignedHabitatsOf } from './kinboardcore.js';
 import { estimatesOf, usesOf } from './plancheck.js';
 import { makeRun, placeName } from './run.js';
+import { isStored } from './stored.js';
 
 export const FACTS_MS = 60000;      // a species' facts are asked again after this (PZ2QoL: its rules 60 s, its places 30 s)
 
@@ -47,6 +48,8 @@ export function createPlanner(env) {
     const sent = env.sent || (() => []);
     const facts = new Map();        // species -> { at, habitats, value }
     let zoo = null;                 // the last answer about the zoo: { mode, year, month, monthProp, tcMax, tcCount }
+    const missed = new Set();       // GUIDs a run went to fetch from storage that weren't there any more
+    let shut = null;                // why no visit to storage could be made, or null
     let job = null;                 // the plan being made: { species, kind, progress, deep, stop, cancelled }
 
     const months = () => calendarMonths(zoo);
@@ -96,8 +99,14 @@ export function createPlanner(env) {
             if (!known || !known.destinations) return { why: 'no answer' };
             const s = env.settings();
             const set = s.of(species), thin = kind === 'thin';
-            const model = env.herd.model(set.kin);
-            if (!model || !env.herd.of(species)) return { why: 'no animals' };
+            if (!env.herd.model() || !env.herd.of(species)) return { why: 'no animals' };
+            // the player's stored breeders count as the trade centre's do, so only where those may be used (spec 8.4)
+            // A run that can't fetch what it picked moves nothing, so Auto doesn't plan with what failed before
+            const asks = !thin && set.trade && getPref(STORED_PREF) === true && !(shut && kind !== 'manual');
+            const stock = asks ? await env.asks.ask('stock', species) : null;
+            if (stock && kind !== 'manual') stock.animals = stock.animals.filter(a => !missed.has(String(a.guid)));
+            if (j.cancelled) return { why: 'stopped' };
+            const model = env.herd.modelWith(set.kin, species, stock);
             const assignments = s.habitats(model);
             const destinations = placesFor(known.destinations, model, species, assignments, sent());
             const info = known.info || null;
@@ -129,11 +138,14 @@ export function createPlanner(env) {
                 const a = model.animals.get(String(m.id));
                 return Object.assign({ id: String(m.id), guid: (a && a.guid) || '', to: String(m.to) }, waits.has(m) ? { wait: m } : {});
             });
+            const fetched = todo.some(t => isStored(t.id));
             const place = hab => placeName(model, hab, destinations);
+            const estimates = estimatesOf(info, uses(r, todo, species), place, !thin, fetched);
+            if (asks && !stock) estimates.push('Made without stored animals: the game gave no answer about them');
             if (thin && !todo.length && !done.held.length) done.notes.unshift(thinNote(done.thin, place, id => prep.view.cooled.has(id)));
             return {
                 run: makeRun({ species, kind, months: months(), startedAt: at, model, info: info || {}, destinations, kinRule: tuningCull(tune).kinRule, plan: done }),
-                todo, uses: usesOf(model, species, todo, s.planPrint(species, model), sent(), thin), estimates: estimatesOf(info, uses(r, todo, species), place, !thin), place,
+                todo, uses: usesOf(model, species, todo, s.planPrint(species, env.herd.model()), sent(), thin), estimates, place,
             };
         } finally {
             if (job === j) job = null;
@@ -149,6 +161,15 @@ export function createPlanner(env) {
             const v = await env.asks.ask('stored', list.join(','));
             return v && v.stored ? v.stored : null;
         },
+        // a run went to fetch this one from storage, and it wasn't there any more: Auto's plans leave it out until the zoo is
+        // loaded again
+        missed: guid => missed.add(String(guid)),
+        // no visit to storage could be made (why), so Auto plans without it until one is made (null) or the zoo is loaded again
+        noVisit(why) {
+            shut = why;
+        },
+        // why Auto plans without storage though the setting is on, or null
+        shut: () => (getPref(STORED_PREF) === true ? shut : null),
         months,
         zoo: () => zoo,
         // a species' last facts, or null; never asks

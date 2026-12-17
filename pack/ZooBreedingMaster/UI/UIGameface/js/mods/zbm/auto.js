@@ -11,11 +11,13 @@
 // - The next date is set when a run ends, so one cut off (a quit, no answer from the game) is due again: a Run now too, as
 //   the press makes the species due.
 import { endRun } from './run.js';
+import { AUTO_LIMITS } from './kinautocore.js';
 import { pruneLedger } from './kinautoledger.js';
 
 export const TICK_MS = 10000;       // the park's date is asked this often while a species is on Auto
 export const SETTLE_MS = 60000;     // after the zoo loads the schedule waits this long, as PZ2QoL: the game is still measuring the habitats
 export const HERD_MS = 30000;       // the herd a plan is made from is at most this old
+export const AWAY_MOST = 300;       // animals sent away that are kept in mind once they are out of the zoo: the last ones
 export const RETRY_MS = 600000;     // a species whose plan failed, or with no animals here, is looked at again after this
 
 // env: { planner (planner.js), runner (runner.js), herd (herd.js), settings() (settings.js), runs() (the zoo's history, a live
@@ -63,10 +65,18 @@ export function createAuto(env) {
         forget(sp);
         if (kind === 'thin' || months == null || !ledger.sp[sp]) return;
         ledger.sp[sp].next = Math.round((months + ledger.sp[sp].every) * 10000) / 10000;
-        // the player's own marks stay: an animal hands off may be in storage for a while
-        const pins = Object.assign({}, ledger.pins);
+        // the player's own marks stay: an animal hands off may be in storage for a while. A plan can count stored animals too
+        // (spec 8.4), so of one out of the zoo stays what Auto goes by: that it sent it away, and the year's hold (7.7)
+        const { pins, hist, leave } = ledger;
+        Object.assign(ledger, { pins: Object.assign({}, pins), hist: Object.assign({}, hist), leave: Object.assign({}, leave) });
         pruneLedger(ledger, env.herd.model(), months / 12);
         ledger.pins = pins;
+        const away = Object.keys(leave).filter(g => !ledger.leave[g]).slice(-AWAY_MOST);
+        ledger.leave = Object.assign(Object.fromEntries(away.map(g => [g, 1])), ledger.leave);
+        for (const [g, list] of Object.entries(hist)) {
+            const held = ledger.hist[g] ? [] : list.filter(h => months / 12 - h[2] <= AUTO_LIMITS.cooldownYears);
+            if (held.length) ledger.hist[g] = held;
+        }
     }
 
     async function make(species, kind) {

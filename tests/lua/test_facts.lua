@@ -217,6 +217,40 @@ api.planetHub.GetAdultsOfSpeciesInStorageSplitByGender = function(sSpecies)
 end
 s = ask("t4\tstored\tCrab,Lion,Crab")
 check(#s.stored.Lion == 45 and s.stored.Lion[45] == "m45" and #s.stored.Crab == 0, "many, in steps, and none")
+-- the breeders of one species, as the planner reads animals (plan Z9)
+local function gene(s)
+	local t = {}
+	for i = 1, 12 do t[i] = string.sub(s, i, i) end
+	return t
+end
+local G12 = { tFertility = gene("AAAAAABBBBBB"), tImmunity = gene("CCCCCCCCCCCC"), tSize = gene("ABABABABABAB"), tLongevity = gene("DDDDDDDDDDDD") }
+animals.AnimalGUIDToEntityID = function(_, guid) return guid == "m4" and 9 or 0 end
+animals.GetMarketAnimalCompareMatesData = function(_, guid, nKind)
+	return nKind == 2 and { sName = "N" .. guid, nGender = guid == "m2" and 1 or 0, nMaturity = guid == "m3" and 5 or guid == "m5" and 0 or 2, bForSale = guid == "m6" } or nil
+end
+animals.GetMarketAnimalGenes = function(_, guid, nKind) if guid == "m7" then return nil end return nKind == 2 and G12 or nil end
+local fnParents, nParents = animals.GetParents, 0
+animals.GetParents = function(_, guid)
+	nParents = nParents + 1
+	local tOf = { m1 = { "p2", "p1" }, m2 = { "p1", 0 }, p1 = { "q1" }, q1 = { "r1" }, r1 = { "t1" }, t1 = { "u1" } }
+	return tOf[guid] or {}
+end
+s = ask("t5\tstock\tLion")
+check(#s.animals == 40 and s.animals[1].guid == "m1" and s.animals[2].guid == "m2" and s.animals[3].guid == "m8", "not one that can't breed (too young, infertile), is here, is listed, or has no genes told")
+local a = s.animals[1]
+check(a.name == "Nm1" and a.sex == 0 and a.maturity == 2 and a.genes.F == "AAAAAABBBBBB" and a.genes.S == "ABABABABABAB" and table.concat(a.par, " ") == "p1 p2", "name, sex, stage of life, genes, parents")
+check(table.concat(s.anc.p1, " ") == "q1" and #s.anc.p2 == 0 and table.concat(s.anc.r1, " ") == "t1" and s.anc.t1 ~= nil and s.anc.u1 == nil, "their ancestors' parents, four generations up")
+api.planetHub.GetAdultsOfSpeciesInStorageSplitByGender = function()
+	local tMales = {}
+	for i = 1, 200 do tMales[i] = "x" .. i end
+	return { tMales, {} }
+end
+check(#ask("t6\tstock\tLion").animals == 150, "150 at most")
+bFranchise = false
+check(#ask("t7\tstock\tLion").animals == 0, "none offline")
+bFranchise = true
+check(ask("t8\tstock\t") == nil, "an ask with no species is refused")
+animals.AnimalGUIDToEntityID, animals.GetMarketAnimalCompareMatesData, animals.GetMarketAnimalGenes, animals.GetParents = fnBody, nil, nil, fnParents
 api.planetHub.GetAdultsOfSpeciesInStorageSplitByGender = fnStored
 check(ask("t2\tstored\t") ~= nil, "an empty list is answered")
 
