@@ -6,9 +6,11 @@
 // species: looked over on a Manual one, at once on Auto (spec 9.1). No game imports, so Node tests it.
 import { createUi, RECHECK_MS } from './ui.js';
 import { cardRows, drawCard, drawHistory, drawLast, planCard } from './card.js';
+import { ceilingOf, ceilingRem, drawCeiling } from './ceiling.js';
 import { createRoom, drawAllPanel, drawMorePanel, drawSpeciesPanel } from './panel.js';
 import { visitOf } from './fetch.js';
 import { habRef } from './kinautoledger.js';
+import { tuningCull } from './kinprogtune.js';
 import { placeName } from './run.js';
 import { drawSpeciesList } from './specieslist.js';
 import { drawTimeline, timelineOf } from './timeline.js';
@@ -169,8 +171,8 @@ export function createPage(env) {
         ui.closeList();
         ui.hideTip();
         draw();
-        // the habitats it could go to, for the list on its panel
-        if (sp && ready()) env.planner.askSpecies(sp);
+        // the habitats it could go to, for the list on its panel, and the rules of who breeds, for drawCeiling
+        if (sp && ready()) env.planner.askSpecies(sp).then(() => { if (shown && S.chosen === sp) whenFree(drawMiddle); });
     }
 
     // ----- the middle
@@ -258,6 +260,15 @@ export function createPage(env) {
         }
         const sp = S.chosen;
         if (isAuto(sp)) middle.appendChild(timeline([sp], false));
+        let above = isAuto(sp) ? STRIP_REM : 0;
+        if (env.settings().get(sp, 'tune.goal') === 'ceiling' && row(sp)) {
+            // which of them breed takes the species' rules, which come a moment after it was chosen
+            const facts = env.planner.facts(sp);
+            const { kin, tune } = env.settings().of(sp);
+            const c = facts && facts.info ? ceilingOf(env.herd.model(kin), sp, facts.info, tuningCull(tune).kinRule) : null;
+            middle.appendChild(drawCeiling(ui, c, middleRem - 1.2));
+            above += ceilingRem(c);
+        }
         const job = env.planner.job();
         const plan = plans.get(sp);
         const list = historyOf(runs(), sp);
@@ -282,7 +293,7 @@ export function createPage(env) {
         const run = planning || S.folded ? null : speciesRun();
         const rest = list.filter(r => r !== run);
         if (run) {
-            middle.appendChild(drawCard(ui, run, cardOptions({ fill: !rest.length, rows: cardRows(heightRem - (isAuto(sp) ? STRIP_REM : 0), rest.length), buttons: stopButton(run), waits: runner.waitsFor(run), paused: runner.paused(run),
+            middle.appendChild(drawCard(ui, run, cardOptions({ fill: !rest.length, rows: cardRows(heightRem - above, rest.length), buttons: stopButton(run), waits: runner.waitsFor(run), paused: runner.paused(run),
                 onFold: () => {
                     S.folded = true;
                     drawMiddle();

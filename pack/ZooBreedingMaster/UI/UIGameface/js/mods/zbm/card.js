@@ -22,8 +22,7 @@ export function trendOf(before, after, good) {
     return { way, tone: way === good ? 'good' : 'warn' };
 }
 
-function change(ui, before, after, good) {
-    const t = trendOf(before, after, good);
+function change(ui, before, after, good, t = trendOf(before, after, good)) {
     return ui.add(ui.el('ZBM_change'), ui.el('', before), ui.icon(t.way ? TREND : ARROW, `ZBM_arrow${t.way ? ` ZBM_${t.way} ZBM_${t.tone}` : ''}`), ui.el('', after));
 }
 
@@ -36,6 +35,16 @@ export function figuresOf(run) {
         ['Close-kin pairs', 'Close kin', b.kinPairs, a.kinPairs, 'down', ''],
         ['Breeding pairs', 'Pairs', b.pairs, a.pairs, null, ''],
     ];
+}
+
+// the best young in an earlier run's row: its "1 in N" when it is 100%, as in the moves' rows. -> [before, after, trend]: the
+// better way is up, from 94% to 1 in 64 as from 1 in 64 to 1 in 16
+export function bestOf(run) {
+    const worth = f => (!f || f.top == null ? null : f.chance > 0 ? 1 + f.chance : f.top);
+    const text = f => { const t = topTexts(f && f.top, f && f.chance); return t.chance || t.text; };
+    const [b, a] = [run.before, run.after].map(worth), texts = [text(run.before), text(run.after)];
+    const same = b == null || a == null || texts[0] === texts[1];
+    return texts.concat(same ? { way: '', tone: '' } : a > b ? { way: 'up', tone: 'good' } : { way: 'down', tone: 'warn' });
 }
 
 const cell = (ui, cls, child) => ui.add(ui.el(`BEAST_cell ZBM_c_${cls}`), child);
@@ -160,7 +169,7 @@ export function drawLast(ui, run, o) {
 export function drawHistory(ui, runs, o) {
     const pane = ui.el('BEAST_pane ZBM_card ZBM_fill');
     const head = ui.el('BEAST_tableHead ZBM_tableHead');
-    const labels = [['open', ''], ['date', 'Earlier runs'], ['kind', ''], ['state', ''], ['figure', 'Average young', 'Average young'], ['figure', 'Best young', 'Best young possible'], ['count', 'Close kin', 'Close-kin pairs'], ['count', 'Pairs', 'Breeding pairs']];
+    const labels = [['open', ''], ['date', 'Earlier runs'], ['kind', ''], ['state', ''], ['figure', 'Average young', 'Average young'], ['best', 'Best young', 'Best young possible'], ['count', 'Close kin', 'Close-kin pairs'], ['count', 'Pairs', 'Breeding pairs']];
     for (const [cls, label, figure] of labels) {
         const e = ui.el(`BEAST_cell BEAST_label ZBM_h_${cls}`, label);
         head.appendChild(figure ? ui.addTip(e, FIGURE_TIPS[figure]) : e);
@@ -176,7 +185,8 @@ export function drawHistory(ui, runs, o) {
         ui.add(row, h('open', opens ? ui.icon(ARROW, 'ZBM_caret') : null), h('date', ui.el(quiet ? '' : 'BEAST_strong', date)),
             h('kind', ui.el('BEAST_soft', KIND_WORDS[run.kind] || '')), h('state', ui.el('', stateOf(run, o.now).text.replace('took ', '').replace('under a minute', '<1 min'))));
         if (run.before || run.after) {
-            figuresOf(run).forEach(([, , before, after, good], i) => row.appendChild(h(i < 2 ? 'figure' : 'count', change(ui, before, after, good))));
+            const [b, a, trend] = bestOf(run);
+            figuresOf(run).forEach(([, , before, after, good], i) => row.appendChild(i === 1 ? h('best', change(ui, b, a, good, trend)) : h(i < 1 ? 'figure' : 'count', change(ui, before, after, good))));
         }
         if (quiet && run.why) ui.addTip(row, capital(run.why));
         well.content.appendChild(ui.onClick(row, opens ? () => o.pick(run) : null));

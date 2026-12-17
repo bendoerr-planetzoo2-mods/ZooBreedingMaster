@@ -1,0 +1,97 @@
+// Push the ceiling's figures (spec 6.6): how many of a herd's Vitality and Longevity genes are full, the breeding pairs with a
+// chance of a 100% young, the pane; and an earlier run's best young as "1 in N". On a small herd with genes written out.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { register } from 'node:module';
+register('./gameface-loader.mjs', import.meta.url);
+const load = name => import(new URL(`../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/${name}`, import.meta.url));
+const { TOP_PAIRS, ceilingOf, ceilingRem, drawCeiling } = await load('ceiling.js');
+const { bestOf, drawHistory } = await load('card.js');
+const { buildKinModel, normalizeSnapshot } = await load('kincore.js');
+const { createUi } = await load('ui.js');
+const { fakeDocument } = await import('./helpers/dom.mjs');
+
+// a gene of two strands: full ones are all good letters (A, B). Fertility and Immunity are 100% where the two differ at
+// every place, so X with Y is
+const FULL = 'AAAAAA', FAIR = 'AAAAAC', X = 'ABABAB', Y = 'BABABA';
+const genes = (s, l, f = [X, Y]) => ({ S: s.join(''), L: l.join(''), F: f.join(''), I: f.join('') });
+const BEST = genes([FULL, FULL], [FULL, FULL]);
+const an = (id, sex, hab, g, over = {}) => Object.assign({ id, guid: `g${id}`, name: id.toUpperCase(), species: 'Lion', sex, hab, loc: { 1: 'Den', 2: 'Plain', 3: 'Rock' }[hab] || 'Trade Centre', lt: hab ? 'habitat' : 'trade', age: 5, genes: g, fert: { state: 'fertile' } }, over);
+const INFO = { mating: 'mixed', fertilityAges: { maturity: 2, infertility: 12 } };
+const modelOf = animals => buildKinModel(normalizeSnapshot({ animals }));
+
+test('full genes: both, one or none of each animal\'s two; young ones count, not those past breeding, away or of another species', () => {
+    const herd = [an('a', 0, '1', BEST), an('b', 1, '1', genes([FULL, FAIR], [FAIR, FAIR])), an('c', 1, '1', genes([FAIR, FAIR], [FAIR, FAIR]), { age: 1, juv: true, fert: { state: 'juvenile' } }), an('n', 1, '1', undefined)];
+    const out = [an('old', 0, '1', BEST, { age: 14, fert: { state: 'old' } }), an('sent', 1, '', BEST), an('z', 1, '1', BEST, { species: 'Zebra' })];
+    const c = ceilingOf(modelOf(herd.concat(out)), 'Lion', INFO);
+    assert.deepEqual([c.size, c.longevity], [{ share: 0.5, both: 1, one: 1, none: 1 }, { share: 1 / 3, both: 1, one: 0, none: 2 }]);
+    const none = ceilingOf(modelOf([an('n', 1, '1', undefined)]), 'Lion', INFO);
+    assert.deepEqual([none.size.share, none.pairs, none.able, none.top], [null, 0, 0, []]);
+});
+
+test('the pairs: those sharing a habitat, the best chance first, at most five; the male first', () => {
+    const half = genes([FULL, FAIR], [FULL, FULL]), poor = genes([FAIR, FAIR], [FULL, FULL]);
+    // (the likelier pair is neither the first by name nor by habitat)
+    const c = ceilingOf(modelOf([an('f1', 1, '1', half), an('m1', 0, '1', BEST), an('f2', 1, '2', BEST), an('m2', 0, '2', BEST), an('f3', 1, '3', poor), an('m3', 0, '3', BEST)]), 'Lion', INFO);
+    // Fertility and Immunity: 2 of 4 each; the half one passes its full Vitality gene on every other time
+    assert.deepEqual([c.pairs, c.able, c.top], [3, 2, [{ names: 'M2 × F2', place: 'Plain', chance: 1 / 4 }, { names: 'M1 × F1', place: 'Den', chance: 1 / 8 }]]);
+    const many = ceilingOf(modelOf([an('m', 0, '1', BEST)].concat(Array.from({ length: 8 }, (_, i) => an(`f${i}`, 1, '1', BEST)))), 'Lion', INFO);
+    assert.deepEqual([many.pairs, many.able, many.top.length], [8, 8, TOP_PAIRS]);
+    // where only the leaders breed the others are no pair (the game's rules)
+    const pack = ceilingOf(modelOf([an('m', 0, '1', BEST), an('f', 1, '1', BEST, { age: 8 }), an('g', 1, '1', BEST)]), 'Lion', Object.assign({}, INFO, { leaderMale: true, leaderFemale: true }));
+    assert.deepEqual([pack.pairs, pack.top[0].names], [1, 'M × F']);
+});
+
+test('close kin are no pair, by the species\' own line and rule for them', () => {
+    const family = [an('pa', 0, '1', BEST), an('ma', 1, '1', BEST), an('kid', 1, '1', BEST, { par: ['gpa', 'gma'] })];
+    const names = c => c.top.map(p => p.names);
+    const c = ceilingOf(modelOf(family), 'Lion', INFO);
+    assert.deepEqual([c.pairs, c.able, names(c)], [1, 1, ['PA × MA']], 'not a father with his daughter');
+    // the line decides for the others: an uncle and his niece are 1/8
+    const uncle = [an('gp', 0, '2', BEST), an('gm', 1, '3', BEST), an('un', 0, '1', BEST, { par: ['ggp', 'ggm'] }), an('sis', 1, '2', BEST, { par: ['ggp', 'ggm'] }), an('x', 0, '3', BEST), an('niece', 1, '1', BEST, { par: ['gsis', 'gx'] })];
+    const at = (line, rule) => { const m = buildKinModel(normalizeSnapshot({ animals: uncle }), { closeKinship: line }); return names(ceilingOf(m, 'Lion', INFO, rule)).includes('UN × NIECE'); };
+    assert.deepEqual([at(1 / 16), at(1 / 8), at(1 / 4), at(1 / 16, 'genes')], [false, false, true, true]);
+});
+
+test('bonded mates living together pair only with each other; apart, or in a species without bonds, with the others too', () => {
+    const poor = genes([FAIR, FAIR], [FAIR, FAIR]), MONO = Object.assign({}, INFO, { mating: 'monogamy' });
+    // the two best animals, each with a poor mate
+    const couples = (over = {}) => [an('m1', 0, '1', BEST, { mates: ['f1'] }), an('f1', 1, '1', poor, { mates: ['m1'] }), an('m2', 0, '1', poor, { mates: ['f2'] }), an('f2', 1, '1', BEST, { mates: ['m2'] })].map(a => Object.assign(a, over[a.id]));
+    const of = (animals, info) => { const c = ceilingOf(modelOf(animals), 'Lion', info); return [c.pairs, c.able, c.top.map(p => p.names)]; };
+    assert.deepEqual(of(couples(), MONO), [2, 0, []]);
+    assert.deepEqual(of(couples(), INFO), [4, 1, ['M1 × F2']]);
+    assert.deepEqual(of(couples({ f1: { hab: '2', loc: 'Plain' }, m2: { hab: '3', loc: 'Rock' } }), MONO), [1, 1, ['M1 × F2']], 'their mates live elsewhere');
+    // a couple and a single male, whichever the herd has first
+    const couple = [an('m', 0, '1', BEST, { mates: ['f'] }), an('f', 1, '1', BEST, { mates: ['m'] })], single = an('s', 0, '1', BEST);
+    for (const herd of [couple.concat(single), [single].concat(couple)]) assert.deepEqual(of(herd, MONO), [1, 1, ['M × F']]);
+});
+
+test('the pane: the shares rounded down, how many pairs have a chance, a row a pair, what it is on hover; dashes till the rules are known', () => {
+    const doc = fakeDocument(), ui = createUi({ document: doc, setTimeout: () => 0 });
+    const c = { size: { share: 0.719, both: 5, one: 2, none: 1 }, longevity: { share: 0, both: 0, one: 0, none: 8 }, pairs: 3, able: 2, top: [{ names: 'M1 × F1', place: 'Den', chance: 1 / 4 }, { names: 'M2 × F2', place: 'Plain', chance: 1 / 8 }] };
+    const pane = drawCeiling(ui, c, 57);
+    assert.deepEqual(pane.all('ZBM_full').map(f => f.text()), ['Full Vitality 71%', 'Full Longevity 0%']);
+    assert.equal(pane.one('ZBM_pairsHead').text(), 'Chance of a 100% young 2 of 3 unrelated pairs have one');
+    assert.deepEqual(pane.all('ZBM_pair').map(p => p.text()), ['1 in 4 M1 × F1 Den', '1 in 8 M2 × F2 Plain']);
+    pane.one('ZBM_full').fire('mouseenter');
+    assert.match(doc.body.one('ZBM_tip').text(), /Vitality genes that are full.* Both full \(100%\): 5 · one: 2 · none: 1$/);
+    assert.equal(drawCeiling(ui, null, 57).text(), 'Full Vitality – Full Longevity – Chance of a 100% young –');
+    assert.match(drawCeiling(ui, Object.assign({}, c, { pairs: 1, able: 0, top: [] }), 57).text(), /0 of 1 unrelated pair has one$/);
+    assert.ok(ceilingRem(null) === ceilingRem(Object.assign({}, c, { top: [] })) && ceilingRem(c) > ceilingRem(null));
+});
+
+test('an earlier run\'s best young: its "1 in N" once it is 100%; the likelier way is up', () => {
+    const f = (top, chance = 0) => ({ offspring: 0.8, top, chance, kinPairs: 0, pairs: 5 });
+    const best = (before, after) => bestOf({ before, after });
+    const up = { way: 'up', tone: 'good' }, down = { way: 'down', tone: 'warn' }, flat = { way: '', tone: '' };
+    assert.deepEqual(best(f(1, 1 / 64), f(1, 1 / 16)), ['1 in 64', '1 in 16', up]);
+    assert.deepEqual(best(f(1, 1 / 16), f(1, 1 / 64)), ['1 in 16', '1 in 64', down]);
+    assert.deepEqual(best(f(0.94), f(1, 1 / 256)), ['94%', '1 in 256', up]);
+    assert.deepEqual(best(f(1, 1 / 64), f(0.98)), ['1 in 64', '98%', down]);
+    assert.deepEqual(best(f(1, 1 / 64), f(1, 1 / 64)), ['1 in 64', '1 in 64', flat]);
+    assert.deepEqual(best(null, f(0.9)), ['–', '90%', flat]);
+    const ui = createUi({ document: fakeDocument(), setTimeout: () => 0 });
+    const run = { species: 'Lion', kind: 'auto', at: 852, start: 1, end: 2, ended: 'done', before: f(1, 1 / 64), after: f(1, 1 / 16), moves: [{ state: 'moved' }], held: [] };
+    const cell = drawHistory(ui, [run], { seasons: ['Spring', 'Summer', 'Autumn', 'Winter'], now: 3, keep: { get: () => 0, set() {} }, pick() {} }).one('ZBM_tableRow').one('ZBM_h_best');
+    assert.deepEqual([cell.text(), !!cell.one('ZBM_up')], ['1 in 64 1 in 16', true]);
+});

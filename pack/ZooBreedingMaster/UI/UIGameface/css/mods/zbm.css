@@ -746,6 +746,44 @@
   color: rgba(var(--brown-triplet), 0.72);
 }
 
+/* Push the ceiling: the full genes, and the pairs nearest a 100% young (ceiling.js has the heights too) */
+.ZBM_ceiling {
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: flex-start;
+  margin-bottom: 0.5555555556rem;
+}
+.ZBM_full {
+  width: 8rem;
+  margin-right: 0;
+}
+.ZBM_fullValue {
+  font-size: 1.3333333333em;
+}
+.ZBM_pairs {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.ZBM_pairsHead {
+  align-items: flex-start;
+  height: 1.5rem;
+  font-size: 0.8888888889em;
+}
+.ZBM_pair {
+  height: 1.45rem;
+  white-space: nowrap;
+}
+.ZBM_pairChance {
+  width: 5rem;
+}
+.ZBM_pairNames {
+  flex: 1;
+}
+.ZBM_pairPlace {
+  width: 9rem;
+}
+
 /* the moves, and a species' earlier runs: BEAST's rows on a pale well */
 .ZBM_tableHead {
   padding: 0 1.5555555556rem 0 0.6666666667rem;
@@ -830,7 +868,10 @@
   flex: 1;
 }
 .ZBM_h_figure {
-  width: 8rem;
+  width: 7.4rem;
+}
+.ZBM_h_best {
+  width: 9.7rem;
 }
 .ZBM_h_count {
   width: 5.8rem;

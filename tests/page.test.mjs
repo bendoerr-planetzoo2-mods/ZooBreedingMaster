@@ -16,6 +16,9 @@ const { install, seasonNames } = await load('park.js');
 const { DATE_MS, PRESS_MS, PROGRESS_MS, SAVE_MS } = await load('page.js');
 const { SETTLE_MS, TICK_MS } = await load('auto.js');
 const { AGAIN_MS } = await load('runner.js');
+const { breedingPairsIn } = await load('explain.js');
+const { ceilingOf, ceilingRem } = await load('ceiling.js');
+const { buildKinModel, normalizeSnapshot } = await load('kincore.js');
 const { STORED_PREF, setPref } = await load('globals.js');
 const { makeZoo } = await import('./helpers/zoogen.mjs');
 const { fakeDocument, node } = await import('./helpers/dom.mjs');
@@ -546,6 +549,54 @@ test('a habitat a run empties stays on its species\' list, through the whole pag
     }
     await settle();
     assert.equal(JSON.parse(p.disk.slot.zoos.f_hub_1.text).emptied['77'], undefined, 'and saved');
+});
+
+test('the page: how near the herd is to a 100% young, for a species whose goal is Push the ceiling, once the game has told its rules', async () => {
+    const p = await opened();
+    const sp = p.z.species[0], pane = () => p.body.one('ZBM_middle').one('ZBM_ceiling');
+    assert.equal(pane(), null, 'not with All species');
+    p.mod.main.choose(sp);
+    assert.match(pane().text(), /^Full Vitality – /);
+    await settle();
+    assert.match(pane().text(), /^Full Vitality \d+% Full Longevity \d+% Chance of a 100% young \d+ of \d+ unrelated pairs? ha(s|ve) one/);
+    p.press('Average young');
+    assert.equal(pane(), null);
+    p.press('Push the ceiling');
+    assert.ok(pane());
+});
+
+test('the page: a long run\'s rows leave room for that pane over them', async () => {
+    const z = makeZoo(1), sp = z.species[0], at = 71 * 12 + 1.5, moves = Array.from({ length: 40 }, (_, i) => move(`M${i}`, 'moved'));
+    const runs = [1, 2, 3].map(i => runAt(sp, at - i, { start: i })).concat(runAt(sp, at, { start: 9, moves }));
+    const p = await opened({ slot: { zoos: { k: { saved: 1, text: JSON.stringify({ runs }) } } } });
+    p.mod.main.choose(sp);
+    await settle();
+    const rows = () => parseFloat(p.body.one('ZBM_short').style.height);
+    const under = rows(), { top } = ceilingOf(p.mod.herd.model(), sp, p.z.info[sp]);
+    p.press('Average young');
+    const gap = rows() - under, pane = ceilingRem({ top });
+    assert.ok(gap > pane - 2.1 && gap < pane + 2.1, `${gap.toFixed(1)}rem fewer for a pane of ${pane.toFixed(1)}`);
+});
+
+test('the page: which pairs are close kin there goes by the species\' own settings', async () => {
+    const p = open(), model = buildKinModel(normalizeSnapshot(p.z.snap));
+    const [un, niece] = Array.from(model.groups.keys()).flatMap(h => breedingPairsIn(model, h, 'Wolf', p.z.info.Wolf))[0], sister = p.z.snap.animals.find(a => a.species === 'Wolf' && a.guid !== un.guid && a.guid !== niece.guid);
+    const edit = (a, over) => Object.assign(p.z.snap.animals.find(x => x.guid === a.guid), over);
+    const genes = Object.assign({}, un.genes, { F: 'ABABABBABABA', I: 'ABABABBABABA' });
+    for (const a of p.z.snap.animals) a.par = [];
+    edit(un, { par: ['gA', 'gB'], genes });
+    edit(sister, { par: ['gA', 'gB'] });
+    edit(niece, { par: [sister.guid, 'gC'], genes });
+    p.button().onClick();
+    p.on.ZBM_Zoo({ key: 'k' });
+    p.snapshot();
+    await settle();
+    p.mod.main.choose('Wolf');
+    await settle();
+    const pairs = (key, value) => { p.mod.settings().set('Wolf', key, value); p.mod.main.draw(); return Number(p.body.one('ZBM_pairsHead').text().match(/of (\d+) unrelated/)[1]); };
+    const all = pairs('kin', 0.25);         // an uncle and his niece are 1/8
+    assert.ok(all > 0);
+    assert.deepEqual([pairs('kin', 1 / 16), pairs('tune.kinRule', 'genes')], [all - 1, all]);
 });
 
 test('a habitat unticked on the page while a run goes on: nobody else is moved there', async () => {
@@ -1158,7 +1209,7 @@ test('Thin out now on a Manual species: its plan to look over, then its moves; P
     await settle();
     p.press('Thin out now');
     await settle();
-    assert.match(middle(p), /^Y71 Spring Thin out Planned, nothing moved yet · 4 moves Discard Move now/);
+    assert.match(middle(p), /Y71 Spring Thin out Planned, nothing moved yet · 4 moves Discard Move now/);
     assert.equal(p.moves.length, 0);
     const disabled = words => p.body.all('BEAST_button').find(b => b.text() === words).classList.contains('BEAST_disabled');
     assert.deepEqual([disabled('Thin out now'), disabled('Run program')], [true, true], 'one plan a species');
