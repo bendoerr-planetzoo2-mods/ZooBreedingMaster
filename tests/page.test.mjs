@@ -16,6 +16,8 @@ const { install, seasonNames } = await load('park.js');
 const { DATE_MS, PRESS_MS, PROGRESS_MS, SAVE_MS } = await load('page.js');
 const { SETTLE_MS, TICK_MS } = await load('auto.js');
 const { AGAIN_MS } = await load('runner.js');
+const { breedingPairsIn } = await load('explain.js');
+const { buildKinModel, normalizeSnapshot } = await load('kincore.js');
 const { STORED_PREF, setPref } = await load('globals.js');
 const { makeZoo } = await import('./helpers/zoogen.mjs');
 const { fakeDocument, node } = await import('./helpers/dom.mjs');
@@ -555,11 +557,32 @@ test('the page: how near the herd is to a 100% young, for a species whose goal i
     p.mod.main.choose(sp);
     assert.match(pane().text(), /^Full Vitality – /);
     await settle();
-    assert.match(pane().text(), /^Full Vitality \d+% Full Longevity \d+% Chance of a 100% young \d+ of \d+ breeding pairs? ha(s|ve) one/);
+    assert.match(pane().text(), /^Full Vitality \d+% Full Longevity \d+% Chance of a 100% young \d+ of \d+ unrelated pairs? ha(s|ve) one/);
     p.press('Average young');
     assert.equal(pane(), null);
     p.press('Push the ceiling');
     assert.ok(pane());
+});
+
+test('the page: which pairs are close kin there goes by the species\' own settings', async () => {
+    const p = open(), model = buildKinModel(normalizeSnapshot(p.z.snap));
+    const [un, niece] = Array.from(model.groups.keys()).flatMap(h => breedingPairsIn(model, h, 'Wolf', p.z.info.Wolf))[0], sister = p.z.snap.animals.find(a => a.species === 'Wolf' && a.guid !== un.guid && a.guid !== niece.guid);
+    const edit = (a, over) => Object.assign(p.z.snap.animals.find(x => x.guid === a.guid), over);
+    const genes = Object.assign({}, un.genes, { F: 'ABABABBABABA', I: 'ABABABBABABA' });
+    for (const a of p.z.snap.animals) a.par = [];
+    edit(un, { par: ['gA', 'gB'], genes });
+    edit(sister, { par: ['gA', 'gB'] });
+    edit(niece, { par: [sister.guid, 'gC'], genes });
+    p.button().onClick();
+    p.on.ZBM_Zoo({ key: 'k' });
+    p.snapshot();
+    await settle();
+    p.mod.main.choose('Wolf');
+    await settle();
+    const pairs = (key, value) => { p.mod.settings().set('Wolf', key, value); p.mod.main.draw(); return Number(p.body.one('ZBM_pairsHead').text().match(/of (\d+) unrelated/)[1]); };
+    const all = pairs('kin', 0.25);         // an uncle and his niece are 1/8
+    assert.ok(all > 0);
+    assert.deepEqual([pairs('kin', 1 / 16), pairs('tune.kinRule', 'genes')], [all - 1, all]);
 });
 
 test('a habitat unticked on the page while a run goes on: nobody else is moved there', async () => {

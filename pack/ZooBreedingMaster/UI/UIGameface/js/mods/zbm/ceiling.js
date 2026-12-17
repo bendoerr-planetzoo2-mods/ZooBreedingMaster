@@ -4,6 +4,7 @@
 import { breedingPairsIn } from './explain.js';
 import { Sex, strandGood } from './kincore.js';
 import { TRADE } from './kinboardcore.js';
+import { relatedBy } from './kinprogramme.js';
 import { chanceText, pastBreeding, perfectChance } from './kinstrands.js';
 import { placeName } from './run.js';
 import { CEILING_TIPS } from './tips.js';
@@ -12,9 +13,11 @@ export const TOP_PAIRS = 5;
 
 // One species' figures. A gene is full with all six good letters; an animal has two of each, one from each parent, and shows
 // 100% with both full. Counted: the animals in habitats that can still breed or will, the young too.
+// Close kin are no pair here, as in the planner's perfectState: the next run parts them. model: with the species' own line for
+// them (herd.js model(kinship)); kinRule: its Who counts as related
 // -> { size, longevity: { share (0..1; null: no gene data), both, one, none }, pairs: how many breed now, able: how many of
 // them have a chance, top: [{ names, place, chance }], the best TOP_PAIRS of those }
-export function ceilingOf(model, species, info = {}) {
+export function ceilingOf(model, species, info = {}, kinRule = 'pedigree') {
     const herd = Array.from(model.animals.values()).filter(a => a.species === species && !a.exhibit && a.alive !== false && a.hab && !pastBreeding(a, info));
     const full = key => {
         const n = [0, 0, 0];
@@ -29,6 +32,7 @@ export function ceilingOf(model, species, info = {}) {
     for (const hab of model.groups.keys()) {
         if (!hab || hab === TRADE) continue;
         for (const [a, b] of breedingPairsIn(model, hab, species, info)) {
+            if (relatedBy(model, a, b, kinRule)) continue;
             const [m, f] = b.sex === Sex.Male ? [b, a] : [a, b];
             list.push({ names: `${m.name} × ${f.name}`, place: placeName(model, hab), chance: perfectChance(m, f) || 0 });
         }
@@ -49,7 +53,7 @@ export function drawCeiling(ui, c, widthRem) {
         ui.el('ZBM_fullValue BEAST_strong', c && of.share != null ? `${Math.floor(of.share * 100 + 1e-9)}%` : '–')), () => CEILING_TIPS.full(label, c ? of : null));
     const pairs = ui.el('ZBM_pairs');
     ui.add(pairs, ui.addTip(ui.add(ui.el('ZBM_row ZBM_pairsHead'), ui.el('BEAST_soft', 'Chance of a 100% young'), ui.el('ZBM_grow'),
-        ui.el('BEAST_soft', c ? `${c.able} of ${c.pairs} breeding pair${c.pairs === 1 ? ' has' : 's have'} one` : '–')), CEILING_TIPS.pairs));
+        ui.el('BEAST_soft', c ? `${c.able} of ${c.pairs} unrelated pair${c.pairs === 1 ? ' has' : 's have'} one` : '–')), CEILING_TIPS.pairs));
     // a pair's row: its chance, the two, and where they live
     const names = widthRem - 2 * FULL_REM - CHANCE_REM - PLACE_REM;
     for (const p of c ? c.top : []) {

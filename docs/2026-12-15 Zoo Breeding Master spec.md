@@ -202,7 +202,7 @@ The picked run's mark is ringed in pink (pink means selected).
 | Figure | Meaning |
 |---|---|
 | Full Vitality, Full Longevity | How many of the herd's genes for it are full (6 good letters of 6). Each animal has two and passes one on; with both full it shows 100%. The animals in habitats that can still breed or will, the young too. On hover: how many have both, one, none |
-| Chance of a 100% young | How many of the breeding pairs (those sharing a habitat) have any, and the best five: "1 in 16", the two, their habitat |
+| Chance of a 100% young | How many of the breeding pairs have any, and the best five: "1 in 16", the two, their habitat. Pairs are those sharing a habitat, without close kin by the species' own settings (7.4): the planner doesn't pair them, and the next run parts them |
 
 In Earlier runs, Best young is the best pair's "1 in N" once it is 100%, as in the moves table (5.3): there a run that raises the chance would else show as "100%, 100%".
 

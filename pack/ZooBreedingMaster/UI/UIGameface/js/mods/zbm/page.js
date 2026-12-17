@@ -10,6 +10,7 @@ import { ceilingOf, ceilingRem, drawCeiling } from './ceiling.js';
 import { createRoom, drawAllPanel, drawMorePanel, drawSpeciesPanel } from './panel.js';
 import { visitOf } from './fetch.js';
 import { habRef } from './kinautoledger.js';
+import { tuningCull } from './kinprogtune.js';
 import { placeName } from './run.js';
 import { drawSpeciesList } from './specieslist.js';
 import { drawTimeline, timelineOf } from './timeline.js';
@@ -263,7 +264,8 @@ export function createPage(env) {
         if (env.settings().get(sp, 'tune.goal') === 'ceiling' && row(sp)) {
             // which of them breed takes the species' rules, which come a moment after it was chosen
             const facts = env.planner.facts(sp);
-            const c = facts && facts.info ? ceilingOf(env.herd.model(), sp, facts.info) : null;
+            const { kin, tune } = env.settings().of(sp);
+            const c = facts && facts.info ? ceilingOf(env.herd.model(kin), sp, facts.info, tuningCull(tune).kinRule) : null;
             middle.appendChild(drawCeiling(ui, c, middleRem - 1.2));
             above += ceilingRem(c);
         }

@@ -41,17 +41,28 @@ test('the pairs: those sharing a habitat, the best chance first, at most five; t
     assert.deepEqual([pack.pairs, pack.top[0].names], [1, 'M × F']);
 });
 
+test('close kin are no pair, by the species\' own line and rule for them', () => {
+    const family = [an('pa', 0, '1', BEST), an('ma', 1, '1', BEST), an('kid', 1, '1', BEST, { par: ['gpa', 'gma'] })];
+    const names = c => c.top.map(p => p.names);
+    const c = ceilingOf(modelOf(family), 'Lion', INFO);
+    assert.deepEqual([c.pairs, c.able, names(c)], [1, 1, ['PA × MA']], 'not a father with his daughter');
+    // the line decides for the others: an uncle and his niece are 1/8
+    const uncle = [an('gp', 0, '2', BEST), an('gm', 1, '3', BEST), an('un', 0, '1', BEST, { par: ['ggp', 'ggm'] }), an('sis', 1, '2', BEST, { par: ['ggp', 'ggm'] }), an('x', 0, '3', BEST), an('niece', 1, '1', BEST, { par: ['gsis', 'gx'] })];
+    const at = (line, rule) => { const m = buildKinModel(normalizeSnapshot({ animals: uncle }), { closeKinship: line }); return names(ceilingOf(m, 'Lion', INFO, rule)).includes('UN × NIECE'); };
+    assert.deepEqual([at(1 / 16), at(1 / 8), at(1 / 4), at(1 / 16, 'genes')], [false, false, true, true]);
+});
+
 test('the pane: the shares rounded down, how many pairs have a chance, a row a pair, what it is on hover; dashes till the rules are known', () => {
     const doc = fakeDocument(), ui = createUi({ document: doc, setTimeout: () => 0 });
     const c = { size: { share: 0.719, both: 5, one: 2, none: 1 }, longevity: { share: 0, both: 0, one: 0, none: 8 }, pairs: 3, able: 2, top: [{ names: 'M1 × F1', place: 'Den', chance: 1 / 4 }, { names: 'M2 × F2', place: 'Plain', chance: 1 / 8 }] };
     const pane = drawCeiling(ui, c, 57);
     assert.deepEqual(pane.all('ZBM_full').map(f => f.text()), ['Full Vitality 71%', 'Full Longevity 0%']);
-    assert.equal(pane.one('ZBM_pairsHead').text(), 'Chance of a 100% young 2 of 3 breeding pairs have one');
+    assert.equal(pane.one('ZBM_pairsHead').text(), 'Chance of a 100% young 2 of 3 unrelated pairs have one');
     assert.deepEqual(pane.all('ZBM_pair').map(p => p.text()), ['1 in 4 M1 × F1 Den', '1 in 8 M2 × F2 Plain']);
     pane.one('ZBM_full').fire('mouseenter');
     assert.match(doc.body.one('ZBM_tip').text(), /Vitality genes that are full.* Both full \(100%\): 5 · one: 2 · none: 1$/);
     assert.equal(drawCeiling(ui, null, 57).text(), 'Full Vitality – Full Longevity – Chance of a 100% young –');
-    assert.match(drawCeiling(ui, Object.assign({}, c, { pairs: 1, able: 0, top: [] }), 57).text(), /0 of 1 breeding pair has one$/);
+    assert.match(drawCeiling(ui, Object.assign({}, c, { pairs: 1, able: 0, top: [] }), 57).text(), /0 of 1 unrelated pair has one$/);
     assert.ok(ceilingRem(null) === ceilingRem(Object.assign({}, c, { top: [] })) && ceilingRem(c) > ceilingRem(null));
 });
 

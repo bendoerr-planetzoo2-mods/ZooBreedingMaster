@@ -76,7 +76,7 @@ export const FIGURE_TIPS = Object.freeze({
 export const CEILING_TIPS = Object.freeze({
     full: (label, of) => [`Share of the herd's ${label.replace('Full ', '')} genes that are full; each animal has two`]
         .concat(of ? `Both full (100%): ${of.both} · one: ${of.one} · none: ${of.none}` : []),
-    pairs: '100% in all four genes. The pairs with the best chance, of those that share a habitat',
+    pairs: '100% in all four genes. The best of the pairs that share a habitat',
 });
 export const MOVE_TIPS = Object.freeze({
     average: 'Expected four-gene average in the young with its best mate there',
