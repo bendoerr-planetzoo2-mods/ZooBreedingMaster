@@ -973,6 +973,9 @@
   background-color: var(--white);
   cursor: pointer;
 }
+.ZBM_dropWide {
+  width: 100%;
+}
 .ZBM_drop:hover {
   border-top-color: var(--pink);
   border-right-color: var(--pink);

@@ -368,8 +368,8 @@ function holdMade(ledger, model, run, m) {
 // Runs a quit or a crash left open (spec 4.3), ended by what the herd shows: a move whose animal, by its GUID, is where it
 // was sent or on its way, or gone after a send to the trade centre, was made; the others weren't. going: runs being made
 // now, left alone. ledger (Auto's, kinautoledger.js): the moves made get their year's hold in it, as it is saved only at a
-// run's start and end. -> how many were ended
-export function settleRuns(runs, model, going = [], ledger = null) {
+// run's start and end; ranFrom(species, from): the same for the habitat it left. -> how many were ended
+export function settleRuns(runs, model, going = [], ledger = null, ranFrom = null) {
     const by = new Map();
     for (const a of model.animals.values()) if (a.guid && a.alive !== false) by.set(String(a.guid), a);
     let n = 0;
@@ -382,6 +382,8 @@ export function settleRuns(runs, model, going = [], ledger = null) {
             if (a ? a.moving || animalPlace(model, a) === m.to : m.to === TRADE_PLACE) {
                 m.state = 'moved';
                 if (ledger) holdMade(ledger, model, run, m);
+                const from = resolveHab(model, m.from, '');
+                if (ranFrom && from && from !== TRADE) ranFrom(run.species, from);
             }
         }
         delete run.going;

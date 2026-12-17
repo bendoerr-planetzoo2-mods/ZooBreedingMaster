@@ -1,6 +1,6 @@
 # Zoo Breeding Master: spec (2026-12-15)
 
-Status: draft 9: planning with stored animals in full (8.4). Draft 8 was how stored animals are brought (8.2), draft 7 Thin out now (9.1), draft 6 how Auto runs (4.12), its fixed rules (7.7), what the timeline's waits are (6.3), a reason in full on hover (5.4). Draft 5 was a plan that goes out of date (4.8), no quarantine step (7.6) and the moves in ZBM itself (11.1). Draft 4 was the main page's agreed look (3.4, 5.2 to 5.4, 6.3, 6.5). Every question is answered (section 15). Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and the mock-ups (section 16).
+Status: draft 10: a species keeps to the habitats it lives in, and its habitats are up front (7.2). Draft 9 was planning with stored animals in full (8.4), draft 8 how stored animals are brought (8.2), draft 7 Thin out now (9.1), draft 6 how Auto runs (4.12), its fixed rules (7.7), what the timeline's waits are (6.3), a reason in full on hover (5.4). Draft 5 was a plan that goes out of date (4.8), no quarantine step (7.6) and the moves in ZBM itself (11.1). Draft 4 was the main page's agreed look (3.4, 5.2 to 5.4, 6.3, 6.5). Every question is answered (section 15). Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and the mock-ups (section 16).
 
 ## 1. Bottom line
 
@@ -200,17 +200,29 @@ The picked run's mark is ringed in pink (pink means selected).
 | Setting | Choices (default in bold) | PZ2QoL's |
 |---|---|---|
 | Auto | On, **Off** | Auto mode on/off |
+| Habitats | Any the game allows; **the ones its animals live in** | Habitats set aside (there none meant every habitat the game allows) |
 | Breeding goal | Average young, **Push the ceiling** | Breeding goal, player-wide in PZ2QoL; per species here |
 | Run every | 1 month, **3 months**, 6 months, 1 year | How often |
 | Room kept for adults | Core 0%, Strict 55%, Lean 70%, **Balanced 85%**, Full 100% | Fill level |
 | Use breeders from the trade centre | **On**, Off | Bring breeders from the trade centre (Auto) and Use breeders at the trade centre (Breeding window); one setting here. Off also stops Auto sending a too-old leader away, as in PZ2QoL |
+
+**Habitats:** a run moves a species' animals only into these. The control names them; its list has them ticked and first, the others below.
+
+| Case | What happens |
+|---|---|
+| Nothing picked by the player | They are the habitats the species' animals are in now, or on their way to. It follows the animals |
+| An empty habitat | Never taken by itself: the player ticks it |
+| A run moves the last one out | The habitat stays the species', as the run would otherwise leave it less room each time. Not once another species moves in, nor when it is the player who empties it |
+| The player ticks or unticks one | The others stay as they were, and from then on the list is the player's: it no longer follows the animals |
+| The last one is unticked | Back to where the animals are |
+| It lives nowhere yet (all at the trade centre) | No plan: the card asks to pick one |
+| The player renames one in the game | The list has the new name with the next reading of the herd, and a restart finds the habitat by it |
 
 7.3. **More settings** (per species):
 
 | Setting | Choices (default in bold) | PZ2QoL's |
 |---|---|---|
 | Make-up | **The game's**, 1:1, 1:2, 1:3, 1:4, 1:5, harem, 2:1, 3:1, one female per habitat, mixed | Make-up |
-| Habitats set aside | Any habitats; none = the species' habitats plus free ones that suit it | Habitats set aside |
 | Fewer moves ↔ Best genetics | Fewest moves, Fewer moves, Balanced, **Best genetics** | The slider and Auto's programme step, one setting here |
 | Thin out before the programme | **On**, Off | First thin out habitats over their room |
 | Hands off | Per animal, from the run card's row | Hands off |
@@ -345,7 +357,7 @@ Everything else is per species, per zoo.
 
 ## 12. Stored data
 
-12.1. Per zoo, in ZBM's own BEAST slot, which ZBM splits by zoo: each species' settings (7.2 to 7.4), habitats set aside, hands-off animals, Auto's ledger (next run, the one-year holds) and the run records (4.3).
+12.1. Per zoo, in ZBM's own BEAST slot, which ZBM splits by zoo: each species' settings (7.2 to 7.4), the habitats picked and the ones its runs emptied, hands-off animals, Auto's ledger (next run, the one-year holds) and the run records (4.3).
 
 12.2. **Run history is kept as far back as it fits; the oldest runs go.** Settings and Auto's ledger are never dropped for it.
 - A run that moved nothing is kept as one line: its date, its kind and why nothing moved.

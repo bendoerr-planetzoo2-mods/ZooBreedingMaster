@@ -8,6 +8,8 @@ import { createUi, RECHECK_MS } from './ui.js';
 import { cardRows, drawCard, drawHistory, drawLast, planCard } from './card.js';
 import { drawAllPanel, drawMorePanel, drawSpeciesPanel } from './panel.js';
 import { visitOf } from './fetch.js';
+import { habRef } from './kinautoledger.js';
+import { placeName } from './run.js';
 import { drawSpeciesList } from './specieslist.js';
 import { drawTimeline, timelineOf } from './timeline.js';
 import { capital, historyOf, movedOf, onLane, runKey, seasonOf } from './words.js';
@@ -165,12 +167,8 @@ export function createPage(env) {
         ui.closeList();
         ui.hideTip();
         draw();
-        // its habitats, for More settings: the planner keeps the answer a minute
-        if (sp && ready()) {
-            env.planner.askSpecies(sp).then(v => {
-                if (v && shown && S.chosen === sp && S.more) whenFree(drawRight);
-            });
-        }
+        // the habitats it could go to, for the list on its panel
+        if (sp && ready()) env.planner.askSpecies(sp);
     }
 
     // ----- the middle
@@ -299,20 +297,27 @@ export function createPage(env) {
     function settingOptions(sp) {
         const settings = env.settings();
         const model = env.herd.model();
-        const facts = env.planner.facts(sp);
-        const dest = facts && facts.destinations;
-        const ok = (dest && dest.bySpecies && dest.bySpecies[sp]) || {};
-        const places = (dest ? dest.habitats : []).map(h => ({ id: h.id, name: h.name, ok: ok[h.id] ? ok[h.id].ok : undefined, why: ok[h.id] ? ok[h.id].reason : null }))
-            .sort((a, b) => (a.ok === false) - (b.ok === false) || (a.name < b.name ? -1 : 1));
+        const own = () => settings.placesOf(sp, model, runner.sent()).ids, at = own();
+        // an empty one has its name in the herd's list of habitats only, or not yet there either
+        const nameOf = id => habRef(model, id).n || placeName(model, id, (env.planner.facts(sp) || {}).destinations);
+        // read as the list opens, as the game tells them a moment after the species was chosen: till then its own only. Its own
+        // first, then the others it could go to; the order stays while the list is open
+        const places = () => {
+            const facts = env.planner.facts(sp), dest = facts && facts.destinations;
+            const ok = (dest && dest.bySpecies && dest.bySpecies[sp]) || {};
+            return (dest ? dest.habitats : at.map(id => ({ id, name: nameOf(id) }))).map(h => ({ id: h.id, name: nameOf(h.id), ok: ok[h.id] ? ok[h.id].ok : undefined, why: ok[h.id] ? ok[h.id].reason : null }))
+                .sort((a, b) => at.includes(b.id) - at.includes(a.id) || (a.ok === false) - (b.ok === false) || (a.name < b.name ? -1 : 1));
+        };
         const animals = Array.from(model.animals.values()).filter(a => a.species === sp).sort((a, b) => (a.name < b.name ? -1 : 1));
         return {
             settings, species: sp, name: name(sp), host: root, model, places, animals, keep: keep('panel'),
+            own, ownNames: at.map(nameOf).sort(),
             set: (key, value) => {
                 settings.set(sp, key, value, months());
                 changed();
             },
             toggleHabitat: id => {
-                settings.toggleHabitat(sp, model, id, (places.find(p => p.id === id) || {}).name || '');
+                settings.toggleHabitat(sp, model, id, (places().find(p => p.id === id) || {}).name || '', runner.sent());
                 changed();
             },
             togglePin: id => {
@@ -381,7 +386,7 @@ export function createPage(env) {
     }
 
     // ----- a plan
-    const WHY_WORDS = { 'no answer': 'No answer from the game', 'no animals': 'No animals' };
+    const WHY_WORDS = { 'no answer': 'No answer from the game', 'no animals': 'No animals', 'no habitat': 'It lives in no habitat yet: pick one under Habitats' };
     // the "Planning…" chip's words, while a plan is being made, the player's or Auto's; hide() stops it, show() starts it again
     let telling = false;
     function progress() {

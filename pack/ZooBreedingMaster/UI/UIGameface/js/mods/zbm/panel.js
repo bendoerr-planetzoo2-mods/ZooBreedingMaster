@@ -39,20 +39,21 @@ export function drawAllPanel(ui, o) {
     return pane;
 }
 
-// a setting's control. o: { settings, species, set(key, value), host, model, places: [{ id, name, ok, why }] }
+// a setting's control. o: { settings, species, set(key, value), host, model, places() -> [{ id, name, ok, why }], own() -> the ids
+// of the habitats the species may go to, ownNames }
 export function drawSetting(ui, s, o) {
     const value = s.kind === 'habitats' || s.kind === 'animals' ? null : o.settings.get(o.species, s.key);
     if (s.kind === 'switch') return ui.onOff(s.label, value === true, () => o.set(s.key, !value));
     if (s.kind === 'toggle') return ui.add(ui.el('ZBM_setting'), ui.el('BEAST_label', s.label), ui.toggle(s.choices, value, id => o.set(s.key, id)));
+    if (s.kind === 'habitats') {
+        const box = ui.dropdown({ host: o.host, value: o.ownNames.join(', ') || 'None: pick one', widthRem: ROOM_REM, cls: 'ZBM_dropWide', many: true, pick: id => o.toggleHabitat(id),
+            rows: () => { const own = o.own(); return o.places().map(p => ({ id: p.id, label: p.name, on: own.includes(p.id), off: p.ok === false && !own.includes(p.id) ? p.why || 'Not suitable' : null })); } });
+        return ui.add(ui.el('ZBM_setting'), ui.el('BEAST_label', s.label), o.ownNames.length > 1 ? ui.addTip(box, o.ownNames) : box);
+    }
     const row = ui.add(ui.el('ZBM_inline'), ui.text('BEAST_strong ZBM_inlineName', s.label, ROOM_REM - DROP_REM - 0.4, { weight: 'bold' }));
     const drop = (words, rows, pick, many = false) => ui.add(row, ui.dropdown({ host: o.host, value: words, widthRem: DROP_REM, rows, pick, many }));
     if (s.kind === 'list') {
         return drop(s.choices.find(c => c.id === value).label, s.choices.map(c => ({ id: c.id, label: c.label, on: c.id === value })), id => o.set(s.key, id));
-    }
-    if (s.kind === 'habitats') {
-        const set = () => { const out = new Set(); if (o.model) for (const [hab, list] of o.settings.habitats(o.model)) if (list.has(o.species)) out.add(hab); return out; };
-        const n = set().size;
-        return drop(n ? `${n} set aside` : 'Own and free', () => o.places.map(p => ({ id: p.id, label: p.name, on: set().has(p.id), off: p.ok === false ? p.why || 'Not suitable' : null })), id => o.toggleHabitat(id), true);
     }
     const pins = () => new Set(o.settings.pins(o.species, o.model).map(a => a.id));
     const n = pins().size;

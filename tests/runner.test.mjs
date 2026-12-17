@@ -10,6 +10,7 @@ const { AGAIN_MS, LOOK_MS, TRIES, createRunner, settleRuns } = await load('runne
 const { SILENT_MS, createMoves } = await load('moves.js');
 const { estimatesOf, staleWhy, usesOf } = await load('plancheck.js');
 const { placesFor } = await load('planner.js');
+const { createSettings } = await load('settings.js');
 const { explainMoves, tooYoungUntil } = await load('explain.js');
 const { emptyLedger, noteModMove } = await load('kinautoledger.js');
 const { packRun, unpackRun } = await load('run.js');
@@ -218,9 +219,9 @@ test('a habitat stays taken while its animal waits for a keeper, however many he
     await z.tick();
     assert.equal(lion.run.ended, 'done');
     assert.deepEqual([z.asked.includes('z>4'), zebra.run.going, zebra.check()], [false, undefined, 'Lion moved into Habitat 4']);
-    // a plan made meanwhile doesn't have it as free either
+    // a plan made meanwhile has it as the lions' too
     const dest = { bySpecies: { Zebra: { 3: { ok: true }, 4: { ok: true } }, Lion: { 4: { ok: true } } }, habitats: [] };
-    const free = sp => Object.entries(placesFor(dest, modelOf(list), sp, new Map(), z.runner.sent()).bySpecies[sp]).filter(([, d]) => d.ok).map(([h]) => h);
+    const free = sp => Object.entries(placesFor(dest, sp, createSettings({}, 't').placesOf(sp, modelOf(list), z.runner.sent())).bySpecies[sp]).filter(([, d]) => d.ok).map(([h]) => h);
     assert.deepEqual([free('Zebra'), free('Lion')], [['3'], ['4']]);
     // arrived: the herd says it
     await z.herd(h => { h.a.moving = false; h.a.hab = '4'; });

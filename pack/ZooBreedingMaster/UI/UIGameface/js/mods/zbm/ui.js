@@ -148,7 +148,7 @@ export function createUi(env) {
             const shade = onClick(el('ZBM_shade'), closeList);
             const list = el('ZBM_list');
             open = { box, list, shade };
-            let heightRem = 0;
+            let heightRem = 0, width = `${widthRem}rem`;
             const draw = () => {
                 clear(list);
                 const all = typeof rows === 'function' ? rows() : rows;
@@ -166,7 +166,7 @@ export function createUi(env) {
                     well.content.appendChild(row);
                 }
                 heightRem = Math.min(12, all.length) * 1.7777777778 + 0.7777777778;
-                list.style.width = `${widthRem}rem`;
+                list.style.width = width;
                 list.style.height = `${heightRem}rem`;
                 list.appendChild(well.root);
             };
@@ -178,7 +178,10 @@ export function createUi(env) {
             if (at && page) {
                 const h = heightRem * remPx;
                 const below = at.bottom - page.top + 2;
-                list.style.left = `${Math.round(at.right - page.left - widthRem * remPx)}px`;
+                // as wide as the control, which is narrower than widthRem while its panel scrolls
+                const wide = at.width || widthRem * remPx;
+                list.style.width = width = `${Math.round(wide)}px`;
+                list.style.left = `${Math.round(at.right - page.left - wide)}px`;
                 list.style.top = `${Math.round(below + h > page.height ? Math.max(0, at.top - page.top - h - 2) : below)}px`;
             }
         });

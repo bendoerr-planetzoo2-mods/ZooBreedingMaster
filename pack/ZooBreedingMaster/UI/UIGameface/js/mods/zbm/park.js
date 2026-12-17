@@ -82,8 +82,9 @@ export function install(env) {
             if (!met) {
                 met = true;
                 settings.rekey(herd.model());
-                if (settleRuns(runs(), herd.model(), runner.going(), settings.ledger)) save();
+                if (settleRuns(runs(), herd.model(), runner.going(), settings.ledger, (sp, from) => settings.ranFrom(sp, herd.model(), from, ''))) save();
             }
+            else if (settings.renamed(herd.model())) save();
             fn();
         });
     }, NAME);
@@ -103,8 +104,10 @@ export function install(env) {
     }
     runner = createRunner(Object.assign({}, shared, {
         move: moves.move, bring, missed: planner.missed, noVisit: planner.noVisit, months: planner.months, pinned: id => settings.pinned(herd.model(), id),
-        // an animal a run moved stays put for a year, as far as Auto goes (spec 7.7)
+        // an animal a run moved stays put for a year, as far as Auto goes (spec 7.7); a habitat it emptied stays its species'
         moved(id, from, to) {
+            const animal = herd.model().animals.get(String(id));
+            if (animal) settings.ranFrom(animal.species, herd.model(), from, to, new Set(runner.sent().map(m => String(m.id))));
             if (planner.months() != null) noteModMove(settings.ledger, herd.model(), id, from, to, planner.months() / 12);
         },
         pauseMs: () => Math.max(1, Number(env.pause()) || 1.5) * 1000,

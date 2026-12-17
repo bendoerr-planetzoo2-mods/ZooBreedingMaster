@@ -3,13 +3,14 @@
 //
 // Where each is kept: Auto, Run every, Room kept, Trade centre breeders, Moves and Thin out first are Auto mode's own,
 // in its ledger as PZ2QoL keeps them (data.auto, kinautoledger.js), with the next run and the animals hands off; the
-// rest in data.more[species]: { ratio, kin, tune }; the habitats set aside, as PZ2QoL's board keeps them, in
-// data.habitats (kinboardcore.js: matched to today's habitats by their own id, name and residents, since a habitat's
-// entity id changes with each load). Only what the player changed is kept.
+// rest in data.more[species]: { ratio, kin, tune }; the habitats the player picked, as PZ2QoL's board keeps the ones set
+// aside, in data.habitats (kinboardcore.js: matched to today's habitats by their own id, name and residents, since a
+// habitat's entity id changes with each load). Only what the player changed is kept, and in data.emptied, kept the same way
+// without residents, the habitats a run moved a species' last animal out of.
 import { FILL_STEPS } from './kincull.js';
 import { EVERY_CHOICES, normalizeSpecies } from './kinautocore.js';
 import { isPinnedAnimal, normalizeLedger, setSpeciesSettings, speciesOn, speciesSettings, togglePinAnimal } from './kinautoledger.js';
-import { assignmentsFromSection, fullHabitatList, habitatPrints, printOf, rekeyAssignments } from './kinboardcore.js';
+import { TRADE, assignedHabitatsOf, assignmentsFromSection, fullHabitatList, habitatPrints, printOf, rekeyAssignments } from './kinboardcore.js';
 import { DEFAULT_CLOSE_KINSHIP } from './kincore.js';
 import { PROGRAMME_STEPS, RATIO_CHOICES } from './kinprogramme.js';
 import { PROGRAMME_TUNING, START_TUNING, speciesTuning, tuningChoice } from './kinprogtune.js';
@@ -25,6 +26,7 @@ const tuned = (key, label, words = {}) => setting(`tune.${key}`, label, 'list',
     choices(...PROGRAMME_TUNING.find(t => t.key === key).choices.map(c => [c.id, words[c.id] || c.label])));
 
 export const UP_FRONT = Object.freeze([
+    setting('habitats', 'Habitats', 'habitats'),
     setting('tune.goal', 'Breeding goal', 'toggle', choices(['default', 'Average young'], ['ceiling', 'Push the ceiling'])),
     setting('every', 'Run every', 'toggle', choices(...EVERY_CHOICES.map(n => [n, EVERY_WORDS[n]]))),
     setting('fill', 'Room kept for adults', 'toggle', choices(...FILL_STEPS.map(f => [f.id, f.id === 'core' ? 'Core' : f.label]))),
@@ -32,7 +34,6 @@ export const UP_FRONT = Object.freeze([
 ]);
 export const MORE = Object.freeze([
     setting('ratio', 'Make-up', 'list', choices(...RATIO_CHOICES.map(r => [r, RATIO_WORDS[r] || r]))),
-    setting('habitats', 'Habitats', 'habitats'),
     setting('pins', 'Hands off', 'animals'),
     setting('step', 'Moves', 'toggle', choices(...PROGRAMME_STEPS.map((s, i) => [i, STEP_WORDS[i]]))),
     setting('thin', 'Thin out first', 'switch'),
@@ -60,6 +61,7 @@ export function createSettings(data, token) {
     data.auto = normalizeLedger(data.auto);
     data.more = plain(data.more);
     data.habitats = plain(data.habitats);
+    data.emptied = plain(data.emptied);
     const moreOf = sp => plain(data.more[sp]);
 
     const tuneOf = sp => (moreOf(sp).tune ? speciesTuning(moreOf(sp).tune) : Object.assign({}, START_TUNING));
@@ -71,6 +73,24 @@ export function createSettings(data, token) {
         if (Object.keys(m).length) data.more[sp] = m;
         else delete data.more[sp];
     }
+
+    // a section with a species put on one habitat, or taken off it
+    function mark(section, sp, model, id, on, name = '') {
+        const prints = habitatPrints(model);
+        let print = prints.find(p => p.id === String(id));
+        // a habitat only the game's list knows about (built since the last snapshot)
+        if (!print) prints.push(print = { id: String(id), name, names: new Set(name ? [name.trim().toLowerCase()] : []), hid: null, guids: [] });
+        const out = rekeyAssignments(section, prints, token, { countMisses: false });
+        const entry = Object.assign({ species: [] }, out[print.id] || printOf(print), { seen: token });
+        entry.species = entry.species.filter(x => x !== sp).concat(on ? [sp] : []);
+        if (entry.species.length) out[print.id] = entry;
+        else delete out[print.id];
+        return out;
+    }
+    const inSection = (section, sp, model) => assignedHabitatsOf(assignmentsFromSection(section, habitatPrints(model), token), sp);
+    // an emptied habitat is never found again by who lived there: they live elsewhere now
+    const nobody = section => Object.fromEntries(Object.entries(section).map(([k, e]) => [k, Object.assign({}, e, { guids: [] })]));
+    const setEmptied = (sp, model, id, on) => { data.emptied = nobody(mark(data.emptied, sp, model, id, on)); };
 
     const api = {
         ledger: data.auto,
@@ -121,23 +141,65 @@ export function createSettings(data, token) {
             }
         },
 
-        // ----- habitats set aside: habitat id -> Set(species), as the planner takes it
+        // ----- the habitats the player picked: habitat id -> Set(species), as the planner takes it
         habitats: model => assignmentsFromSection(data.habitats, habitatPrints(model), token),
-        toggleHabitat(sp, model, id, name = '') {
-            const prints = habitatPrints(model);
-            let print = prints.find(p => p.id === String(id));
-            // a habitat only the game's list knows about (built since the last snapshot)
-            if (!print) prints.push(print = { id: String(id), name, names: new Set(name ? [name.trim().toLowerCase()] : []), hid: null, guids: [] });
-            const section = rekeyAssignments(data.habitats, prints, token, { countMisses: false });
-            const entry = Object.assign({ species: [] }, section[print.id] || printOf(print), { seen: token });
-            entry.species = entry.species.includes(sp) ? entry.species.filter(x => x !== sp) : entry.species.concat(sp);
-            if (entry.species.length) section[print.id] = entry;
-            else delete section[print.id];
-            data.habitats = section;
+        // where a species may go -> { ids, picked: by the player }. Till the player picks, they are the ones it lives in or is on
+        // its way to (sent: runner.js), and the ones a run emptied, unless others live there now or are to. Never another empty one
+        placesOf(sp, model, sent = []) {
+            const picks = api.habitats(model), picked = assignedHabitatsOf(picks, sp);
+            if (picked.length) return { ids: picked, picked: true };
+            const own = new Set(), others = new Set();
+            for (const a of model.animals.values()) if (a.hab && a.alive !== false) (a.species === sp ? own : others).add(String(a.hab));
+            for (const { id, to } of sent) {
+                const a = model.animals.get(String(id));
+                if (a && to !== TRADE) (a.species === sp ? own : others).add(String(to));
+            }
+            for (const h of inSection(data.emptied, sp, model)) if (!others.has(h) && !picks.has(h)) own.add(h);
+            return { ids: Array.from(own), picked: false };
         },
-        // once a page, with the zoo's first model: today's ids and fresh fingerprints; a habitat gone for three loads is dropped
+        // one ticked or unticked. The first change keeps the others as they were; with the last one gone it is where the
+        // species lives again
+        toggleHabitat(sp, model, id, name = '', sent = []) {
+            const { ids, picked } = api.placesOf(sp, model, sent);
+            const on = !ids.includes(String(id));
+            const rest = picked ? [] : ids.filter(h => h !== String(id));
+            if (picked || on || rest.length) data.habitats = mark(data.habitats, sp, model, id, on, name);
+            for (const h of rest) data.habitats = mark(data.habitats, sp, model, h, true);
+            for (const h of inSection(data.emptied, sp, model)) setEmptied(sp, model, h, false);
+        },
+        // a run moved an animal, from and to a habitat's id, or 'trade'. gone: the ids of those it has moved or will, which the
+        // herd may still show where they were. The last one out leaves the habitat to its species; one it goes to isn't empty
+        ranFrom(sp, model, from, to, gone = new Set()) {
+            const left = Array.from(model.animals.values()).some(a => a.species === sp && a.alive !== false && String(a.hab) === String(from) && !a.moving && !gone.has(String(a.id)));
+            const kept = inSection(data.emptied, sp, model);
+            if (from && from !== TRADE && !left && !kept.includes(String(from))) setEmptied(sp, model, from, true);
+            if (kept.includes(String(to))) setEmptied(sp, model, to, false);
+        },
+        // a new herd: a habitat renamed since is kept by its new name, as an empty one is found again by that alone after a
+        // restart (the game numbers its habitats anew). -> whether one was, so this is saved
+        renamed(model) {
+            const names = () => [data.habitats, data.emptied].map(s => Object.values(s).map(e => e.name).join('|')).join('||');
+            const was = names();
+            if (was === '||') return false;
+            const prints = habitatPrints(model);
+            data.habitats = rekeyAssignments(data.habitats, prints, token, { countMisses: false });
+            data.emptied = nobody(rekeyAssignments(data.emptied, prints, token, { countMisses: false }));
+            return names() !== was;
+        },
+        // once a page, with the zoo's first model: today's ids and fresh fingerprints; a habitat gone for three loads is
+        // dropped. From then on one found is known by its id, whatever the player calls it (seen)
         rekey(model) {
-            data.habitats = rekeyAssignments(data.habitats, habitatPrints(model), token, { countMisses: fullHabitatList(model) });
+            const prints = habitatPrints(model), here = new Set(prints.map(p => p.id));
+            const again = section => {
+                const out = rekeyAssignments(section, prints, token, { countMisses: fullHabitatList(model) });
+                for (const [id, e] of Object.entries(out)) if (here.has(id)) e.seen = token;
+                return out;
+            };
+            data.habitats = again(data.habitats);
+            data.emptied = nobody(again(data.emptied));
+            // one the species came to live in again isn't empty
+            const lives = new Set(Array.from(model.animals.values()).filter(a => a.hab && a.alive !== false).map(a => `${a.species} ${a.hab}`));
+            for (const [h, list] of assignmentsFromSection(data.emptied, habitatPrints(model), token)) for (const sp of list) if (lives.has(`${sp} ${h}`)) setEmptied(sp, model, h, false);
         },
 
         // ----- hands off, by the animal's GUID (Auto's ledger)

@@ -178,7 +178,7 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 | 9.8 | Z2, Z4 | The card's figures are the average young and the best young possible, with "1 in N" at 100%, not the mean chance of a 100% young and the best pair; a move has its best pair's average and best young, and names one mate and "+N" | Real plans showed the first ones mostly empty: no pair can make a 100% young in 10 of 13 species (spec 1.5, 5.2) |
 | 9.9 | Z4 | What the planner needs besides the herd (a species' rules, the habitats it may go to and their room, the park's date, stored adults) is ZBM's own Lua, `zbm.facts.lua`, in steps of one frame in three; BEAST's park fetch doesn't give it | ZBM is its only user (3.1). PZ2QoL read it in one frame; BEAST switches off a tick that overruns often |
 | 9.10 | Z4 | Plan with stored animals isn't on the settings page before Z9 | It would do nothing |
-| 9.11 | Z4 | With no habitats set aside, a species keeps to the ones it lives in and the free ones that suit it, as spec 7.3 says; the carried planner would use every habitat the game allows. `planner.js` refuses the others before the planner sees them (`placesFor`); the carried files are unchanged, so parity holds | S37: the first real plans put flamingos in with hyenas. On that zoo's saved herd, planned offline, 74 of 188 moves went in with other species; with this, none. The seeded zoos and the rosters never let a species into another's habitat, so no test showed it |
+| 9.11 | Z4 | With no habitats picked, a species keeps to the ones it lives in (until draft 10 of the spec also the free ones that suit it), as spec 7.2 says; the carried planner would use every habitat the game allows. `planner.js` refuses the others before the planner sees them (`placesFor`); the carried files are unchanged, so parity holds | S37: the first real plans put flamingos in with hyenas. On that zoo's saved herd, planned offline, 74 of 188 moves went in with other species; with this, none. The seeded zoos and the rosters never let a species into another's habitat, so no test showed it |
 | 9.12 | Z4 | On the timeline the seasons drop the words all four share ("Dry Season 1" is "Dry 1"), and the trade centre is "Trade centre", not the game's "Animal Trade Centre" | S37: both were cut |
 | 9.13 | B10, Z5 | Step B10 (E9 in BEAST, with a test mod) is dropped; Z5 has the moves in ZBM (3.11). PZ2QoL's quarantine step isn't carried over (spec 7.6). Manual runs get their own session, S38, before Auto is built; Auto's is S38b | ZBM is the only mod that moves animals. Sick animals are rare, and the step needs a keeper where a plain send needs none |
 | 9.14 | Z5 | A move that waits for an animal whose own move still waits isn't looked at until that one has gone (`runner.js` `open`). PZ2QoL's `waitsReady` looks at every wait at once and takes the animal in the middle to be staying, so the last of a chain was dropped; the carried file is unchanged | S38: Imamu waited for Babafemi, who waited for Runako |
@@ -200,6 +200,7 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 | 9.30 | Z9 | A picked animal isn't fetched just before its own move: all of a run's are fetched at its start, in one visit | Each visit takes the player to Animal Storage and back |
 | 9.31 | Z9 | What Auto sent away, and the year's hold, are kept in mind when the animal is out of the zoo (the last 300); PZ2QoL forgets both | On a saved herd of 13 species, 3 of the 8 breeders one run sent away were fetched back by the next one; with this none |
 | 9.32 | Z9 | A picked animal that doesn't come ends the run, though a move the game refuses doesn't | Found in review: of 58 plans on 12 seeded zoos a failed visit left a habitat with one sex in 28; in 12 when every animal comes. Nothing has moved yet at that point |
+| 9.33 | | Habitats is the first setting on a species' panel, and by default the ones its animals are in, ticked. An empty one isn't taken by itself, but the ones a run emptied are kept (`settings.js` `placesOf`, `ranFrom`) | From play. Without the second part a species that lives alone, such as a leopard, would lose a habitat with each one a run sends away |
 
 ## 10. Changes for BEAST's docs
 
@@ -207,7 +208,7 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 
 ## 11. Sources
 
-- Spec: `docs/2026-12-15 Zoo Breeding Master spec.md` (draft 9).
+- Spec: `docs/2026-12-15 Zoo Breeding Master spec.md` (draft 10).
 - BEAST: `docs/2026-12-05 Phase 4 plan.md` (5c, 5d E1, E5, E6, E8, E9, E10; 6.2, 6.3); `packs/BEAST/Main/beast.modpages.lua`, `beast.store.lua`, `beast.tick.lua`.
 - Trade Center Master: `docs/2026-12-08 Trade Center Master release 1 plan.md` (its layout and decisions 3.1, 3.2, 3.10).
 - PZ2QoL fork, `main` `d9e56bf`.
