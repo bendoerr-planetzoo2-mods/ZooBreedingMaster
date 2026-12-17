@@ -313,7 +313,7 @@ export function createPage(env) {
         };
         const animals = Array.from(model.animals.values()).filter(a => a.species === sp).sort((a, b) => (a.name < b.name ? -1 : 1));
         return {
-            settings, species: sp, name: name(sp), host: root, model, places, animals, keep: keep('panel'),
+            settings, species: sp, name: name(sp), host: root, beside: right, model, places, animals, keep: keep('panel'),
             own, ownNames: at.map(nameOf).sort(),
             set: (key, value) => {
                 settings.set(sp, key, value, months());
