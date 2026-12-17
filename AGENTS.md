@@ -84,6 +84,6 @@ Read this first. Updated: 2026-12-16.
 | A GUID is text in Lua. `planetHub.StorageGetIDAndAIDType(slot)` gives a storage row's GUID with kind 2, and an entity id with kind 0 for an animal that still has its body in the zoo; `animals:AnimalGUIDToEntityID` gives 0 for one that has none | proven (S39: 48 animals in four visits) |
 | Animals sent to the zoo from Animal Storage are in its trade centre at once, the zoo paused too, and its count stays the same: it counts the account's whole storage | proven (S39: 197 of 250 before and after each visit) |
 | The game hands them over for its Move Animals screen apart from that (`GetAndClearPendingSendToZooEntityIDs`, asked by its select mode each frame), and it can do so after they are in the zoo | proven (S39: after an Esc on the way back) |
-| Of a stored animal the game tells genes, parents and stage of life, but no age | offline (the game's Compare Mates) |
+| Of a stored animal the game tells genes, parents and stage of life, but no age | proven (S39b: 2 hyenas and 9 giraffes picked by plans, fetched and moved) |
 | New data can redraw a button between its press and its release, and the click is lost. What the page draws by itself goes through `whenFree` (`page.js`) | proven (S37) |
 | While a text box has the caret, Esc doesn't reach BEAST; the box's own `keydown` takes the caret out | proven (S37); the second part offline (`InputFieldBase.js`) |
