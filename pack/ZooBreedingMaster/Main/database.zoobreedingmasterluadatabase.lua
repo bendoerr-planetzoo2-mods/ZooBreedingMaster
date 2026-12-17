@@ -63,13 +63,15 @@ local BEASTEntry = {
 			-- page shows the options as they are written here (js/mods/zbm/globals.js reads them)
 			settings = {
 				{ key = "search", type = "choice", options = { "Quick", "Standard", "Long", "Very long" }, default = "Standard", help = "Classic search" },
-				{ key = "optimiser", type = "choice", options = { "Classic", "Deep" }, default = "Classic", help = "Optimiser for Manual runs" },
+				{ key = "optimiser", type = "choice", options = { "Classic", "Deep" }, default = "Classic", help = "Optimizer for Manual runs" },
 				{ key = "deep", type = "choice", options = { "Quick", "Standard", "Thorough", "Extreme", "Marathon", "Custom" }, default = "Standard", help = "Deep search" },
 				{ key = "deepStarts", type = "choice", options = { "1", "2", "4", "8", "16", "32", "64", "128", "256", "512", "1024", "2048", "4096" }, default = "16", help = "Custom: starts" },
 				{ key = "deepEffort", type = "choice", options = { "0.5", "1", "2", "4", "8" }, default = "1", help = "Custom: effort" },
 				{ key = "deepRepair", type = "choice", options = { "Off", "Light", "Strong" }, default = "Light", help = "Custom: repair" },
 				{ key = "deepMinutes", type = "choice", options = { "1", "2", "5", "10", "30", "60", "180", "480", "No limit" }, default = "30", help = "Custom: minutes" },
 				{ key = "deepPatience", type = "choice", options = { "Off", "1", "2", "4", "8" }, default = "Off", help = "Custom: stop after rounds with no gain" },
+				-- a run may then take the player to Animal Storage and back, Auto's too (spec 8.4)
+				{ key = "stored", type = "boolean", default = false, help = "Advanced: plan with stored animals" },
 			},
 			-- every zoo's data in one slot (zoostore.js BUDGET, the same number)
 			store = { budget = 262144, version = 1 },

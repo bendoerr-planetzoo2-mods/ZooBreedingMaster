@@ -4,6 +4,14 @@
 // Lua begins a visit within 10 s or not at all; it has 20 s to open, hub.js 15 s for the list, 10 s to land
 export const SILENT_MS = 90000;
 
+// how a visit went whose answer is r (bring): 'made': one that didn't come isn't there any more; 'left': the player went back
+// first; 'none': it couldn't be made, or nothing arrived, so the next one would go the same way. The words are zbm.fetch.lua's
+export function visitOf(r) {
+    if (r.why === 'Nothing was sent') return 'left';
+    if (r.why === 'No longer in storage') return 'made';
+    return r.why || !r.here.size ? 'none' : 'made';
+}
+
 // env: { trigger(event, text), setTimeout, clearTimeout }
 export function createFetch(env) {
     let ask = null;         // { id, resolve, timer }

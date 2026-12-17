@@ -3,6 +3,7 @@
 // tests).
 import { buildKinModel, isCollective, normalizeSnapshot, Sex, DEFAULT_CLOSE_KINSHIP } from './kincore.js';
 import { speciesFingerprints } from './kinautocore.js';
+import { withStock } from './stored.js';
 
 // the groups of fields a plan reads (BEAST parkdata.js GROUPS)
 export const HERD_FIELDS = Object.freeze(['genes', 'parents', 'bonds', 'growth']);
@@ -29,6 +30,11 @@ export function createHerd() {
             if (!snap) return null;
             if (!models.has(kinship)) models.set(kinship, buildKinModel(snap, { closeKinship: kinship }));
             return models.get(kinship);
+        },
+        // the same with a species' stored breeders waiting at the trade centre (stored.js), for one plan: not kept
+        modelWith(kinship, species, stock) {
+            const all = snap && withStock(snap, species, stock);
+            return all === snap ? this.model(kinship) : buildKinModel(all, { closeKinship: kinship });
         },
         // what a species' plan depends on, as one string ('' when it has no animals)
         print(species) {

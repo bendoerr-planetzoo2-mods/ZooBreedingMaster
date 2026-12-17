@@ -2,6 +2,7 @@
 // Z5. Pure (Node tests). What a plan uses is noted as it is made (usesOf) and compared with each new herd (staleWhy): the
 // animals it moves, the habitats it moves them into, the species' settings. The rest of the zoo may change as it likes.
 import { TRADE } from './kinboardcore.js';
+import { isStored } from './stored.js';
 
 // where an animal is: a habitat's id, 'trade' or ''
 export const homeOf = a => a.hab || (a.lt === 'trade' ? TRADE : '');
@@ -43,6 +44,7 @@ export function staleWhy(uses, model, settings, names, sent = []) {
     if (!model) return null;
     if (settings !== uses.settings) return 'Its settings have changed';
     for (const x of uses.animals) {
+        if (isStored(x.id)) continue;       // not in the herd: the visit to storage tells whether it is still there
         const a = model.animals.get(x.id);
         if (!living(a)) return `${x.name} is no longer in the zoo`;
         if (a.moving) return `${x.name} is being moved`;
@@ -61,8 +63,8 @@ export function staleWhy(uses, model, settings, names, sent = []) {
 
 // What the game didn't say when the plan was made, so the planner used its estimates (PZ2QoL's programmeWarnings,
 // kinboard.js), as at most two lines. info: the species' facts (null: none), habitats: the ids the programme planned with,
-// place(id) -> its name; breeds: the breeding chances count too (not for Thin out alone)
-export function estimatesOf(info, habitats, place, breeds = true) {
+// place(id) -> its name; breeds: the breeding chances count too (not for Thin out alone); stored: it fetches an animal from storage
+export function estimatesOf(info, habitats, place, breeds = true, stored = false) {
     if (!info) return ['Uses estimates: the game gave no rules for this species'];
     const missing = [], out = [];
     if (breeds && (!Array.isArray(info.conception) || !info.conception.length)) missing.push('breeding chances');
@@ -70,6 +72,7 @@ export function estimatesOf(info, habitats, place, breeds = true) {
     const measuring = habitats.filter(h => room[h] && room[h].calculating);
     const unknown = habitats.filter(h => !measuring.includes(h) && !(room[h] && room[h].available));
     if (unknown.length) missing.push(`space figures for ${unknown.map(place).join(', ')}`);
+    if (stored) missing.push('ages for stored animals');
     if (missing.length) out.push(`Uses estimates: the game gave no ${missing.join(' and no ')}`);
     if (measuring.length) out.push(`The game is still measuring ${measuring.map(place).join(', ')}`);
     return out;

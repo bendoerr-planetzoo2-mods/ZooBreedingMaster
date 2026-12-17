@@ -16,6 +16,7 @@ const { install, seasonNames } = await load('park.js');
 const { DATE_MS, PRESS_MS, PROGRESS_MS, SAVE_MS } = await load('page.js');
 const { SETTLE_MS, TICK_MS } = await load('auto.js');
 const { AGAIN_MS } = await load('runner.js');
+const { STORED_PREF, setPref } = await load('globals.js');
 const { makeZoo } = await import('./helpers/zoogen.mjs');
 const { fakeDocument, node } = await import('./helpers/dom.mjs');
 
@@ -246,7 +247,7 @@ function open(over = {}) {
         if (n !== 'ZBM_Ask') return;
         const [i, kind, sp] = v.split('\t');
         asked.push(kind);
-        const answer = kind === 'zoo' ? { mode: 'franchise', year: 71, month: 2, monthProp: 0.5, tcMax: 150, tcCount: 10 } : kind === 'stored' ? { stored: Object.fromEntries(sp.split(',').map(s => [s, storage[s] || []])) }
+        const answer = kind === 'zoo' ? { mode: 'franchise', year: 71, month: 2, monthProp: 0.5, tcMax: 150, tcCount: 10 } : kind === 'stock' ? (over.stock || {})[sp] || { animals: [], anc: {} } : kind === 'stored' ? { stored: Object.fromEntries(sp.split(',').map(s => [s, storage[s] || []])) }
             : { destinations: z.dest, info: z.info[sp] };
         queueMicrotask(() => on.ZBM_Answer(i, 1, 1, JSON.stringify(answer)));
     } };
@@ -548,10 +549,14 @@ test('Bring from storage: one visit for a species or for all, the counts after i
     assert.equal(off('Bring all from storage'), true, 'one visit at a time');
     p.storage.Lion = [];
     p.storage.Wolf = ['w2'];
+    const { leave, hist } = p.mod.settings().ledger;
+    Object.assign(leave, { l1: 1, w2: 1 });
+    Object.assign(hist, { l1: [['Habitat 1', '', 71]], w2: [['Habitat 1', '', 71]] });
     const before = p.refreshed();
     p.on.ZBM_Fetched('f1', 'l1=900,w1=901', '');
     await settle();
     assert.ok(p.refreshed() > before, 'the herd is read again');
+    assert.deepEqual([leave, Object.keys(hist)], [{ w2: 1 }, ['w2']], 'Auto had sent it away, within the year: the player brought it, so Auto may use it again');
     assert.match(p.body.one('ZBM_right').text(), /In storage Adults 1 Species 1 Bring all from storage/);
     assert.equal(off('Bring all from storage'), false);
     assert.match(p.body.one('ZBM_right').text(), /2 of 3 came$/);
@@ -568,6 +573,100 @@ test('Bring from storage: one visit for a species or for all, the counts after i
     p.mod.main.choose('Lion');
     assert.ok(!p.body.all('BEAST_button').some(b => /^Bring/.test(b.text())));
     assert.ok(!/didn't open/.test(p.body.one('ZBM_right').text()));
+});
+
+// a zoo with four very good wolves in storage, and a Manual plan that picked some (mine)
+async function plannedWithStored() {
+    setPref(STORED_PREF, true);
+    const genes = { F: 'ABCDEFGHIJAB', I: 'CDEFGHIJABCD', S: 'A'.repeat(12), L: 'A'.repeat(12) };
+    const p = open({ storage: { Wolf: ['u0', 'u1', 'u2', 'u3'] }, stock: { Wolf: { animals: [0, 1, 0, 1].map((sex, i) => ({ guid: `u${i}`, name: `Stored${i}`, sex, maturity: 2, genes, par: [] })), anc: {} } } });
+    await settle();
+    p.on.ZBM_Zoo({ key: 'f_hub_1' });
+    p.page.show();
+    p.snapshot();
+    await settle();
+    p.mod.main.choose('Wolf');
+    const r = await p.mod.main.plan('Wolf');
+    setPref(STORED_PREF, false);
+    const mine = r.todo.filter(t => t.id.startsWith('stored:'));
+    assert.ok(mine.length);
+    return { p, r, mine };
+}
+
+test('Plan with stored animals: the visit fails, so nothing moves and the card says why', async () => {
+    const { p, r, mine } = await plannedWithStored();
+    assert.ok(r.todo.length > mine.length, 'others were to move too');
+    p.press('Move now');
+    p.on.ZBM_Fetched(p.fetches[0][0], '', 'This zoo has no trade centre');
+    await settle();
+    p.tick(1500);
+    await settle();
+    assert.deepEqual([p.moves.length, p.fetches.length, p.mod.runner.going().length], [0, 1, 0]);
+    assert.match(p.body.one('ZBM_middle').text(), new RegExp(`refused, 0 of ${r.todo.length} moved`));
+    assert.match(p.body.one('ZBM_middle').text(), /Storage Habitat \d This zoo has no trade/, 'on the row of each');
+    // a species on Auto says that storage is left out now, until a visit works: here the player's own
+    setPref(STORED_PREF, true);
+    const line = /Auto leaves storage out$/;
+    assert.ok(!line.test(p.body.one('ZBM_right').text()), 'it is on Manual');
+    p.mod.settings().set('Wolf', 'on', true);
+    p.mod.main.choose('Lion');
+    assert.ok(!line.test(p.body.one('ZBM_right').text()));
+    p.mod.main.choose('Wolf');
+    assert.match(p.body.one('ZBM_right').text(), line);
+    assert.ok((await p.mod.planner.plan('Wolf', 'auto')).todo.every(t => !t.id.startsWith('stored:')));
+    p.press('Bring 4 from storage');
+    p.storage.Wolf = ['u1', 'u2', 'u3'];
+    p.on.ZBM_Fetched(p.fetches[1][0], 'u0=900', '');
+    await settle();
+    assert.equal(p.mod.planner.shut(), null);
+    p.mod.main.choose('Lion');
+    p.mod.main.choose('Wolf');
+    assert.ok(!line.test(p.body.one('ZBM_right').text()));
+    setPref(STORED_PREF, false);
+});
+
+test('Plan with stored animals: one of them isn\'t there any more, so Auto\'s next plan leaves it out', async () => {
+    const { p, mine } = await plannedWithStored();
+    const [gone, ...rest] = mine.map(t => t.guid);
+    p.press('Move now');
+    p.on.ZBM_Fetched(p.fetches[0][0], rest.map((g, i) => `${g}=${900 + i}`).join(','), rest.length ? '' : 'No longer in storage');
+    await settle();
+    setPref(STORED_PREF, true);
+    const has = async kind => (await p.mod.planner.plan('Wolf', kind)).todo.some(t => t.guid === gone);
+    assert.deepEqual([await has('auto'), await has('manual')], [false, true]);
+    setPref(STORED_PREF, false);
+});
+
+test('Plan with stored animals: a Manual plan names Storage, Move now fetches first, and the moves go on', async () => {
+    const { p, r, mine } = await plannedWithStored();
+    const row = p.body.all('ZBM_tableRow').find(x => /^Stored/.test(x.text()));
+    assert.match(row.text(), /Stored\d Storage Habitat \d/);
+    assert.match(p.body.one('ZBM_middle').text(), /ages for stored animals/);
+    p.press('Move now');
+    assert.deepEqual([p.moves.length, p.fetches.length, p.fetches[0][1]], [0, 1, '1'], 'a run\'s visit: not while the zoo is paused');
+    assert.deepEqual(p.fetches[0][2].split(',').sort(), mine.map(t => `Wolf:${t.guid}`).sort());
+    const here = mine.map((t, i) => [t.guid, String(900 + i)]);
+    p.mod.planner.noVisit('Animal Storage didn\'t open');
+    assert.match(p.body.one('ZBM_right').text(), /In storage 4/);
+    p.storage.Wolf = p.storage.Wolf.filter(g => !here.some(([guid]) => guid === g));
+    p.on.ZBM_Fetched(p.fetches[0][0], here.map(x => x.join('=')).join(','), '');
+    await settle();
+    assert.match(p.body.one('ZBM_right').text(), new RegExp(`In storage ${4 - here.length}`), 'the count is asked anew');
+    setPref(STORED_PREF, true);
+    assert.equal(p.mod.planner.shut(), null, 'a visit works again, so Auto may plan with storage');
+    setPref(STORED_PREF, false);
+    for (const [guid, id] of here) p.z.snap.animals.push(Object.assign(clone(p.z.snap.animals.find(a => a.species === 'Wolf')), { id, key: `animal_${id}`, guid, name: guid, hab: '', lt: 'trade', par: [], mates: [] }));
+    p.snapshot();
+    await settle();
+    p.tick(1500);
+    await settle();
+    for (let i = 0; i < r.todo.length + 2; i++) {
+        if (p.moves.length) await p.moved();
+        p.tick(1500);
+        await settle();
+    }
+    for (const [guid, id] of here) assert.ok(p.moves.some(m => m[1] === id && m[2] === guid), `${guid} moved by its entity id`);
+    assert.equal(p.disk.slot.zoos.f_hub_1.text.includes('stored:'), false, 'nothing of the plan\'s own ids is kept');
 });
 
 test('a plan out of date: the card says what changed, and Plan again takes the place of Move now', async () => {
