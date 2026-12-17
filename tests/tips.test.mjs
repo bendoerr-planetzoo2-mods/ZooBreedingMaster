@@ -7,9 +7,10 @@ register('./gameface-loader.mjs', import.meta.url);
 const load = name => import(new URL(`../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/${name}`, import.meta.url));
 const { CHOICE_TIPS, FIGURE_TIPS, MOVE_TIPS, PARTNER_TIP, SETTING_TIPS, THIN_TIP } = await load('tips.js');
 const { ADVANCED, MORE, UP_FRONT, createSettings } = await load('settings.js');
-const { drawMorePanel, drawSetting, drawSpeciesPanel } = await load('panel.js');
+const { drawAllPanel, drawMorePanel, drawSetting, drawSpeciesPanel } = await load('panel.js');
 const { createUi } = await load('ui.js');
-const { figuresOf } = await load('card.js');
+const { drawCard, drawHistory, figuresOf } = await load('card.js');
+const { perfectState } = await load('kinstrands.js');
 const { Pedigree, buildKinModel, normalizeSnapshot } = await load('kincore.js');
 const { PROGRAMME_DEFAULTS, PROGRAMME_STEPS } = await load('kinprogramme.js');
 const { PROGRAMME_TUNING } = await load('kinprogtune.js');
@@ -67,6 +68,30 @@ test('whom Thin out sends from a habitat with room to spare: the ones its toolti
     const old = { f: { age: 11.2, alpha: true }, i: { age: 11 } };
     assert.deepEqual(sent(herd(old), pack), ['i'], 'a pack member with a year of breeding left, not the leader');
     for (const t of [THIN_TIP, SETTING_TIPS.thin]) assert.equal(t[1], 'Even with room: 0% Fertility, too many of a sex, pack members soon too old to breed');
+});
+
+test('Push the ceiling while no pair can have a 100% young: a needed gene\'s only carrier is kept with a mate', () => {
+    const g = s => ({ F: 'ABABABBABABA', I: 'ABABABBABABA', S: s, L: 'AAAAAAAAAAAA' }), fair = 'AAAAACAAAAAC';
+    const an = (id, sex, s) => ({ id, name: id, sex, genes: g(s) });
+    const herd = [an('m', 0, 'AAAAAAAAAAAC'), an('n', 0, fair), an('f', 1, fair), an('h', 1, fair)];
+    const { state, hold } = perfectState(herd, null, { best: { S: 6, L: 6 }, past: new Set() });
+    assert.deepEqual([state, hold.map(x => x.m.id)], ['blocked', ['m']]);
+    assert.match(CHOICE_TIPS['tune.goal'].ceiling[1], /While no pair can have one, .* keeps a needed gene's only carriers with a mate/);
+});
+
+test('the figures: on the run card, over its moves, and over the earlier runs', () => {
+    const doc = fakeDocument(), ui = createUi({ document: doc, setTimeout: () => 0 }), f = { offspring: 0.8, top: 0.9, chance: 0, kinPairs: 0, pairs: 5 };
+    const tip = e => { e.fire('mouseenter'); return doc.body.one('ZBM_tip').children.map(c => c.text()); };
+    const run = { species: 'Lion', kind: 'auto', at: 852, start: 1, end: 2, ended: 'done', before: f, after: f, moves: [{ id: 'a', name: 'A', sex: 0, from: 'H1', to: 'H2', why: 'x', state: 'moved' }], held: [], notes: [] };
+    const o = { seasons: ['Spring', 'Summer', 'Autumn', 'Winter'], now: 3, keep: { get: () => 0, set() {} }, widthRem: 60, pick() {} };
+    const card = drawCard(ui, run, o);
+    const all = ['Average young', 'Best young possible', 'Close-kin pairs', 'Breeding pairs'].map(k => lines(FIGURE_TIPS[k]));
+    assert.deepEqual(card.all('ZBM_figure').map(tip), all);
+    assert.deepEqual(['average', 'best'].map(c => tip(card.one(`ZBM_c_${c}`))), [lines(MOVE_TIPS.average), lines(MOVE_TIPS.best)]);
+    const head = drawHistory(ui, [run], o).one('ZBM_tableHead').children;
+    assert.deepEqual(head.slice(4).map(e => [e.text(), tip(e)]), [['Average young', all[0]], ['Best young', all[1]], ['Close kin', all[2]], ['Pairs', all[3]]]);
+    const panel = drawAllPanel(ui, { keep: o.keep, pick() {}, next: [], waiting: [], partners: [{ species: 'Lion', name: 'Lion', count: 2 }] });
+    assert.deepEqual(tip(panel.all('ZBM_section').find(e => e.text() === 'Breeders with no unrelated partner')), [PARTNER_TIP]);
 });
 
 test('on the panel: on a setting\'s name, its switch, and each choice, in a list too; beside the panel', () => {

@@ -35,7 +35,7 @@ export const SETTING_TIPS = Object.freeze({
 export const CHOICE_TIPS = Object.freeze({
     'tune.goal': {
         default: 'Pairs for the highest four-gene average in the young',
-        ceiling: ['Pairs for the most young with 100% in all four genes', 'While no pair can have one, pairs as Average young does'],
+        ceiling: ['Pairs for the most young with 100% in all four genes', 'While no pair can have one, pairs for the average and keeps a needed gene\'s only carriers with a mate'],
     },
     fill: ROOM,
     ratio: {

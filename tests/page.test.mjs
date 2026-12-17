@@ -564,6 +564,23 @@ test('a habitat unticked on the page while a run goes on: nobody else is moved t
     assert.deepEqual([p.moves.length, run.ended, run.moves.map(m => m.note || m.state)], [1, 'done', ['moved', 'You unticked that habitat']]);
 });
 
+test('the page: a list that is open when the panel is drawn anew keeps its tooltips beside the panel', async () => {
+    // a box no longer on the page reads 0, as in a browser
+    const here = e => { while (e && !e.isBody) e = e.parentNode; return !!e; };
+    const p = await opened({ boxOf: e => (!here(e) ? null : e.classList.contains('ZBM_rightPanel') || e.classList.contains('ZBM_panel') ? { left: 1400, top: 100, width: 400, height: 900 } : null) });
+    p.body.isBody = true;
+    p.doc.body.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1920, bottom: 1080, width: 1920, height: 1080 });
+    p.mod.main.choose(p.z.species[0]);
+    await settle();
+    p.press('More settings');
+    p.body.one('ZBM_right').all('ZBM_inline').find(r => r.text().startsWith('Make-up')).one('ZBM_drop').fire('click');
+    const right = () => { p.doc.layOut({ children: [p.body] }); p.body.one('ZBM_list').all('ZBM_listRow')[0].fire('mouseenter'); return p.doc.body.one('ZBM_tip').style.right; };
+    assert.equal(right(), '524px');
+    p.snapshot();
+    await settle();
+    assert.equal(right(), '524px', 'after a new herd');
+});
+
 test('a species that lives in no habitat: the card asks to pick one, on Auto too, and a pick sets Auto going at once', async () => {
     const p = open({ slot: { zoos: { f_hub_1: { saved: 1, text: JSON.stringify({ auto: { v: 2, sp: { Wolf: { on: true, every: 3 } } } }) } } } });
     for (const a of p.z.snap.animals) if (a.species === 'Wolf') Object.assign(a, { hab: '', lt: 'trade' });

@@ -87,7 +87,7 @@ export function drawSetting(ui, s, o) {
     return drop(n ? String(n) : 'None', () => o.animals.map(a => ({ id: a.id, label: a.name, on: pins().has(a.id) })), id => o.togglePin(id), true);
 }
 
-// o: { species, name, on, next ("Y71 Summer"), run and thin: { label, disabled, onClick }, herd: { adults, young, habitats, trade },
+// o: { beside (where the settings' tooltips stand: what the panel is in, as an open list outlives the panel drawn under it), species, name, on, next ("Y71 Summer"), run and thin: { label, disabled, onClick }, herd: { adults, young, habitats, trade },
 // stored, partners, unsaved, more(), flipAuto(), bring, ... (drawSetting) }
 export function drawSpeciesPanel(ui, o) {
     const pane = ui.el('BEAST_pane ZBM_panel');
@@ -98,7 +98,7 @@ export function drawSpeciesPanel(ui, o) {
     ui.add(list, ui.add(ui.el('ZBM_row ZBM_panelHead'), art, ui.text('BEAST_title', o.name, ROOM_REM - 2.6, { weight: 'bold', size: 1.1111 })), tipped(ui, ui.onOff('Auto', o.on, o.flipAuto), SETTING_TIPS.on, pane));
     if (o.on) list.appendChild(fact(ui, 'Next run', o.next));
     ui.add(list, ui.add(ui.el('ZBM_buttons'), ui.button(o.run.label, { kind: '', disabled: o.run.disabled, onClick: o.run.onClick })));
-    const inPane = Object.assign({}, o, { pane });
+    const inPane = Object.assign({}, o, { pane: o.beside || pane });
     for (const s of UP_FRONT) list.appendChild(drawSetting(ui, s, inPane));
     list.appendChild(heading(ui, 'Herd'));
     const facts = [['Adults', o.herd.adults], ['Growing up', o.herd.young], ['Habitats', o.herd.habitats], ['In the trade centre', o.herd.trade], ['In storage', o.stored], ['No unrelated partner', o.partners, PARTNER_TIP]];
@@ -111,7 +111,7 @@ export function drawSpeciesPanel(ui, o) {
 
 // More settings, then Advanced under its own heading, which folds
 export function drawMorePanel(ui, o) {
-    const pane = ui.el('BEAST_pane ZBM_panel'), inPane = Object.assign({}, o, { pane });
+    const pane = ui.el('BEAST_pane ZBM_panel'), inPane = Object.assign({}, o, { pane: o.beside || pane });
     const back = ui.onClick(ui.addTip(ui.add(ui.el('BEAST_round ZBM_small'), ui.icon('img/icons/Icon_Arrow_Left.svg')), o.name), o.back);
     const well = ui.scroller('ZBM_panelWell', o.keep);
     const list = well.content;
