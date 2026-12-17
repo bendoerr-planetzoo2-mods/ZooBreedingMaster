@@ -31,9 +31,10 @@ test('full genes: both, one or none of each animal\'s two; young ones count, not
 
 test('the pairs: those sharing a habitat, the best chance first, at most five; the male first', () => {
     const half = genes([FULL, FAIR], [FULL, FULL]), poor = genes([FAIR, FAIR], [FULL, FULL]);
-    const c = ceilingOf(modelOf([an('f1', 1, '1', BEST), an('m1', 0, '1', BEST), an('f2', 1, '2', half), an('m2', 0, '2', BEST), an('f3', 1, '3', poor), an('m3', 0, '3', BEST)]), 'Lion', INFO);
+    // (the likelier pair is neither the first by name nor by habitat)
+    const c = ceilingOf(modelOf([an('f1', 1, '1', half), an('m1', 0, '1', BEST), an('f2', 1, '2', BEST), an('m2', 0, '2', BEST), an('f3', 1, '3', poor), an('m3', 0, '3', BEST)]), 'Lion', INFO);
     // Fertility and Immunity: 2 of 4 each; the half one passes its full Vitality gene on every other time
-    assert.deepEqual([c.pairs, c.able, c.top], [3, 2, [{ names: 'M1 × F1', place: 'Den', chance: 1 / 4 }, { names: 'M2 × F2', place: 'Plain', chance: 1 / 8 }]]);
+    assert.deepEqual([c.pairs, c.able, c.top], [3, 2, [{ names: 'M2 × F2', place: 'Plain', chance: 1 / 4 }, { names: 'M1 × F1', place: 'Den', chance: 1 / 8 }]]);
     const many = ceilingOf(modelOf([an('m', 0, '1', BEST)].concat(Array.from({ length: 8 }, (_, i) => an(`f${i}`, 1, '1', BEST)))), 'Lion', INFO);
     assert.deepEqual([many.pairs, many.able, many.top.length], [8, 8, TOP_PAIRS]);
     // where only the leaders breed the others are no pair (the game's rules)
@@ -50,6 +51,19 @@ test('close kin are no pair, by the species\' own line and rule for them', () =>
     const uncle = [an('gp', 0, '2', BEST), an('gm', 1, '3', BEST), an('un', 0, '1', BEST, { par: ['ggp', 'ggm'] }), an('sis', 1, '2', BEST, { par: ['ggp', 'ggm'] }), an('x', 0, '3', BEST), an('niece', 1, '1', BEST, { par: ['gsis', 'gx'] })];
     const at = (line, rule) => { const m = buildKinModel(normalizeSnapshot({ animals: uncle }), { closeKinship: line }); return names(ceilingOf(m, 'Lion', INFO, rule)).includes('UN × NIECE'); };
     assert.deepEqual([at(1 / 16), at(1 / 8), at(1 / 4), at(1 / 16, 'genes')], [false, false, true, true]);
+});
+
+test('bonded mates living together pair only with each other; apart, or in a species without bonds, with the others too', () => {
+    const poor = genes([FAIR, FAIR], [FAIR, FAIR]), MONO = Object.assign({}, INFO, { mating: 'monogamy' });
+    // the two best animals, each with a poor mate
+    const couples = (over = {}) => [an('m1', 0, '1', BEST, { mates: ['f1'] }), an('f1', 1, '1', poor, { mates: ['m1'] }), an('m2', 0, '1', poor, { mates: ['f2'] }), an('f2', 1, '1', BEST, { mates: ['m2'] })].map(a => Object.assign(a, over[a.id]));
+    const of = (animals, info) => { const c = ceilingOf(modelOf(animals), 'Lion', info); return [c.pairs, c.able, c.top.map(p => p.names)]; };
+    assert.deepEqual(of(couples(), MONO), [2, 0, []]);
+    assert.deepEqual(of(couples(), INFO), [4, 1, ['M1 × F2']]);
+    assert.deepEqual(of(couples({ f1: { hab: '2', loc: 'Plain' }, m2: { hab: '3', loc: 'Rock' } }), MONO), [1, 1, ['M1 × F2']], 'their mates live elsewhere');
+    // a couple and a single male, whichever the herd has first
+    const couple = [an('m', 0, '1', BEST, { mates: ['f'] }), an('f', 1, '1', BEST, { mates: ['m'] })], single = an('s', 0, '1', BEST);
+    for (const herd of [couple.concat(single), [single].concat(couple)]) assert.deepEqual(of(herd, MONO), [1, 1, ['M × F']]);
 });
 
 test('the pane: the shares rounded down, how many pairs have a chance, a row a pair, what it is on hover; dashes till the rules are known', () => {

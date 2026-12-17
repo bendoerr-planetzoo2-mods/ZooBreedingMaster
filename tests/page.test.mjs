@@ -17,6 +17,7 @@ const { DATE_MS, PRESS_MS, PROGRESS_MS, SAVE_MS } = await load('page.js');
 const { SETTLE_MS, TICK_MS } = await load('auto.js');
 const { AGAIN_MS } = await load('runner.js');
 const { breedingPairsIn } = await load('explain.js');
+const { ceilingOf, ceilingRem } = await load('ceiling.js');
 const { buildKinModel, normalizeSnapshot } = await load('kincore.js');
 const { STORED_PREF, setPref } = await load('globals.js');
 const { makeZoo } = await import('./helpers/zoogen.mjs');
@@ -562,6 +563,19 @@ test('the page: how near the herd is to a 100% young, for a species whose goal i
     assert.equal(pane(), null);
     p.press('Push the ceiling');
     assert.ok(pane());
+});
+
+test('the page: a long run\'s rows leave room for that pane over them', async () => {
+    const z = makeZoo(1), sp = z.species[0], at = 71 * 12 + 1.5, moves = Array.from({ length: 40 }, (_, i) => move(`M${i}`, 'moved'));
+    const runs = [1, 2, 3].map(i => runAt(sp, at - i, { start: i })).concat(runAt(sp, at, { start: 9, moves }));
+    const p = await opened({ slot: { zoos: { k: { saved: 1, text: JSON.stringify({ runs }) } } } });
+    p.mod.main.choose(sp);
+    await settle();
+    const rows = () => parseFloat(p.body.one('ZBM_short').style.height);
+    const under = rows(), { top } = ceilingOf(p.mod.herd.model(), sp, p.z.info[sp]);
+    p.press('Average young');
+    const gap = rows() - under, pane = ceilingRem({ top });
+    assert.ok(gap > pane - 2.1 && gap < pane + 2.1, `${gap.toFixed(1)}rem fewer for a pane of ${pane.toFixed(1)}`);
 });
 
 test('the page: which pairs are close kin there goes by the species\' own settings', async () => {

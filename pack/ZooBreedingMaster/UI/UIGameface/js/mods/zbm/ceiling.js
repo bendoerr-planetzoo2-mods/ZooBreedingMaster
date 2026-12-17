@@ -4,6 +4,7 @@
 import { breedingPairsIn } from './explain.js';
 import { Sex, strandGood } from './kincore.js';
 import { TRADE } from './kinboardcore.js';
+import { bondedMate } from './kincull.js';
 import { relatedBy } from './kinprogramme.js';
 import { chanceText, pastBreeding, perfectChance } from './kinstrands.js';
 import { placeName } from './run.js';
@@ -13,7 +14,8 @@ export const TOP_PAIRS = 5;
 
 // One species' figures. A gene is full with all six good letters; an animal has two of each, one from each parent, and shows
 // 100% with both full. Counted: the animals in habitats that can still breed or will, the young too.
-// Close kin are no pair here, as in the planner's perfectState: the next run parts them. model: with the species' own line for
+// Close kin are no pair here, as in the planner's perfectState: the next run parts them. Nor is an animal with any but its
+// bonded mate while the two live together: the game pairs each with no one else (kinprogramme.js). model: with the species' own line for
 // them (herd.js model(kinship)); kinRule: its Who counts as related
 // -> { size, longevity: { share (0..1; null: no gene data), both, one, none }, pairs: how many breed now, able: how many of
 // them have a chance, top: [{ names, place, chance }], the best TOP_PAIRS of those }
@@ -31,7 +33,9 @@ export function ceilingOf(model, species, info = {}, kinRule = 'pedigree') {
     const list = [];
     for (const hab of model.groups.keys()) {
         if (!hab || hab === TRADE) continue;
+        const group = model.groups.get(hab).get(species) || [], mate = x => bondedMate(x, group, info.mating === 'monogamy');
         for (const [a, b] of breedingPairsIn(model, hab, species, info)) {
+            if ((mate(a) || b) !== b || (mate(b) || a) !== a) continue;
             if (relatedBy(model, a, b, kinRule)) continue;
             const [m, f] = b.sex === Sex.Male ? [b, a] : [a, b];
             list.push({ names: `${m.name} × ${f.name}`, place: placeName(model, hab), chance: perfectChance(m, f) || 0 });
