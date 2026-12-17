@@ -8,10 +8,11 @@ import { perfectStateOf, planProgrammeAsync } from './kinprogramme.js';
 import { runTuning, tuningCull } from './kinprogtune.js';
 import { CPU_STEPS, deepSettings, getOptimiser } from './kinprogdeep.js';
 import { perfectSummary } from './kinstrands.js';
-import { getPref, SEARCH_PREF } from './globals.js';
+import { getPref, SEARCH_PREF, STORED_PREF } from './globals.js';
 import { assignedHabitatsOf } from './kinboardcore.js';
 import { estimatesOf, usesOf } from './plancheck.js';
 import { makeRun, placeName } from './run.js';
+import { isStored } from './stored.js';
 
 export const FACTS_MS = 60000;      // a species' facts are asked again after this (PZ2QoL: its rules 60 s, its places 30 s)
 
@@ -96,8 +97,11 @@ export function createPlanner(env) {
             if (!known || !known.destinations) return { why: 'no answer' };
             const s = env.settings();
             const set = s.of(species), thin = kind === 'thin';
-            const model = env.herd.model(set.kin);
-            if (!model || !env.herd.of(species)) return { why: 'no animals' };
+            if (!env.herd.model() || !env.herd.of(species)) return { why: 'no animals' };
+            // the player's stored breeders count as the trade centre's do, so only where those may be used (spec 8.4)
+            const stock = !thin && set.trade && getPref(STORED_PREF) === true ? await env.asks.ask('stock', species) : null;
+            if (j.cancelled) return { why: 'stopped' };
+            const model = env.herd.modelWith(set.kin, species, stock);
             const assignments = s.habitats(model);
             const destinations = placesFor(known.destinations, model, species, assignments, sent());
             const info = known.info || null;
@@ -129,11 +133,12 @@ export function createPlanner(env) {
                 const a = model.animals.get(String(m.id));
                 return Object.assign({ id: String(m.id), guid: (a && a.guid) || '', to: String(m.to) }, waits.has(m) ? { wait: m } : {});
             });
+            const fetched = todo.some(t => isStored(t.id));
             const place = hab => placeName(model, hab, destinations);
             if (thin && !todo.length && !done.held.length) done.notes.unshift(thinNote(done.thin, place, id => prep.view.cooled.has(id)));
             return {
                 run: makeRun({ species, kind, months: months(), startedAt: at, model, info: info || {}, destinations, kinRule: tuningCull(tune).kinRule, plan: done }),
-                todo, uses: usesOf(model, species, todo, s.planPrint(species, model), sent(), thin), estimates: estimatesOf(info, uses(r, todo, species), place, !thin), place,
+                todo, uses: usesOf(model, species, todo, s.planPrint(species, model), sent(), thin), estimates: estimatesOf(info, uses(r, todo, species), place, !thin, fetched), place,
             };
         } finally {
             if (job === j) job = null;

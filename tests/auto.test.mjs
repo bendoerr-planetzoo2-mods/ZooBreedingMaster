@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { register } from 'node:module';
 register('./gameface-loader.mjs', import.meta.url);
 const load = name => import(new URL(`../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/${name}`, import.meta.url));
-const { HERD_MS, RETRY_MS, SETTLE_MS, TICK_MS, createAuto } = await load('auto.js');
+const { AWAY_MOST, HERD_MS, RETRY_MS, SETTLE_MS, TICK_MS, createAuto } = await load('auto.js');
 const { AGAIN_MS, TRIES, createRunner } = await load('runner.js');
 const { createSettings } = await load('settings.js');
 
@@ -142,9 +142,9 @@ test('Run now: at once, ahead of the schedule, and the next date counts from it'
     assert.deepEqual([z.log.slice(3), z.auto.wanted('Zebra'), z.auto.wanted('Lion'), z.auto.due()], [['plan Zebra now', 'plan Lion now'], false, false, []]);
 });
 
-test('what the ledger holds of animals gone, and of moves over a year ago, goes with each run', async () => {
+test('what the ledger holds of moves over a year ago goes with each run', async () => {
     const z = zoo({ Lion: 0 }, two());
-    z.settings.ledger.hist = { gl: [['Habitat 2', '', NOW / 12 - 0.5]], gz: [['Habitat 2', '', NOW / 12 - 1.5]], gone: [['Habitat 2', '', NOW / 12]] };
+    z.settings.ledger.hist = { gl: [['Habitat 2', '', NOW / 12 - 0.5]], gz: [['Habitat 2', '', NOW / 12 - 1.5]] };
     z.auto.open();
     await z.pass(SETTLE_MS + TICK_MS);
     await z.herd();
@@ -212,6 +212,27 @@ test('hands off stays with an animal that is out of the zoo when a run ends: in 
     await z.pass(SETTLE_MS + TICK_MS);
     await z.herd();
     assert.deepEqual([z.next('Lion'), z.settings.ledger.pins], [NOW + 3, { gl: 1, stored: 1 }]);
+});
+
+test('the year\'s hold stays with an animal that is out of the zoo: a plan may count it from storage', async () => {
+    const z = zoo({ Lion: 0 }, two());
+    const years = NOW / 12;
+    z.settings.ledger.hist = { gone: [['Habitat 3', '', years - 2], ['Habitat 3', '', years - 0.5]], old: [['Habitat 3', '', years - 1.2]], gl: [['Habitat 3', '', years - 0.5]] };
+    z.auto.open();
+    await z.pass(SETTLE_MS + TICK_MS);
+    await z.herd();
+    const { hist } = z.settings.ledger;
+    assert.deepEqual([Object.keys(hist).sort(), hist.gone.length], [['gl', 'gone'], 1], 'for a year, no longer');
+});
+
+test('an animal Auto sent away stays sent away when it is in storage: the last ones are kept in mind', async () => {
+    const z = zoo({ Lion: 0 }, two());
+    z.settings.ledger.leave = Object.assign(Object.fromEntries(Array.from({ length: AWAY_MOST + 5 }, (_, i) => [`s${i}`, 1])), { gl: 1 });
+    z.auto.open();
+    await z.pass(SETTLE_MS + TICK_MS);
+    await z.herd();
+    const { leave } = z.settings.ledger;
+    assert.deepEqual([Object.keys(leave).length, leave.s4, leave.s5, leave[`s${AWAY_MOST + 4}`], leave.gl], [AWAY_MOST + 1, undefined, 1, 1, 1]);
 });
 
 test('an older save loaded: a next run further off than one Run every is due, and what was moved after that date isn\'t held', async () => {

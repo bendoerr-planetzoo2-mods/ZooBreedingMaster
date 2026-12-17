@@ -127,7 +127,7 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 |---|---|---|---|
 | Z7 | Thin out now (spec 9): a run of its own, Auto's choices | `planner.js` (kind `thin`), `auto.js`, `page.js`, `plancheck.js` | Node: the animals Auto's own run thins out, on every seeded zoo tried; on Auto at once with its next date kept, on Manual looked over; nobody to send away; out of date; pictures |
 | Z8 | Bring from storage (spec 8.2): one species, or all; the hub's Send to Zoo. The count leaves out the animals already in the zoo (S38) and those listed on the Market | `Main/zbm.fetch.lua`, `zbm.facts.lua` (`stored`), `js/mods/zbm/fetch.js` (the zoo page), `hub.js` (the hub page) | Lua: the visit on a fake game, every way it can end, and through BEAST's own hooks. Node: both pages. Pictures |
-| Z9 | Plan with stored animals (spec 8.4): the global switch, off; stored adults read in an online Franchise, at most 150 a species; a picked stored adult fetched as Z8 during the run | `js/mods/zbm/stored.js` | Node: off plans without them; on, a stored pick fetched before its move |
+| Z9 | Plan with stored animals (spec 8.4): the global switch, off; stored breeders read in an online Franchise, at most 150 a species; the picked ones fetched as Z8 before the run's moves | `zbm.facts.lua` (`stock`), `js/mods/zbm/stored.js`, `planner.js`, `runner.js`, `auto.js` | Node: off, storage isn't read; on, a stored breeder is planned with as the same animal at the trade centre, on every seeded zoo tried; fetched before the moves, and every way that can fail. Lua: what is read of each |
 | S39 | Bring from storage for one species and all; Thin out now; Plan with stored animals on, a run that picks a stored adult; quits on every path; A-B timing. Release 1 whole | | The report. Retirement follows |
 
 5.6. **Retirement** (phase 4 plan 5c, spec 14.2): a stretch of the owner's daily play on BEAST, ZBM, Trade Center Master, Gene Lens Master, SearchFix and PZ2Guardian 1.3.0; then PZ2QoL is removed. Review point C.
@@ -177,7 +177,7 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 | 9.7 | Z2, Z4a | A run's size counts as the slot does: ASCII, with quotes and backslashes twice (`slottext.js`). The sizes in 9.4 are plain JSON; the slot takes about 10% more | One measure for the room and for what fills it: a Cyrillic letter is 1 character in JSON and 7 in the slot |
 | 9.8 | Z2, Z4 | The card's figures are the average young and the best young possible, with "1 in N" at 100%, not the mean chance of a 100% young and the best pair; a move has its best pair's average and best young, and names one mate and "+N" | Real plans showed the first ones mostly empty: no pair can make a 100% young in 10 of 13 species (spec 1.5, 5.2) |
 | 9.9 | Z4 | What the planner needs besides the herd (a species' rules, the habitats it may go to and their room, the park's date, stored adults) is ZBM's own Lua, `zbm.facts.lua`, in steps of one frame in three; BEAST's park fetch doesn't give it | ZBM is its only user (3.1). PZ2QoL read it in one frame; BEAST switches off a tick that overruns often |
-| 9.10 | Z4 | Plan with stored animals isn't on the settings page yet | It does nothing before Z9, which adds it |
+| 9.10 | Z4 | Plan with stored animals isn't on the settings page before Z9 | It would do nothing |
 | 9.11 | Z4 | With no habitats set aside, a species keeps to the ones it lives in and the free ones that suit it, as spec 7.3 says; the carried planner would use every habitat the game allows. `planner.js` refuses the others before the planner sees them (`placesFor`); the carried files are unchanged, so parity holds | S37: the first real plans put flamingos in with hyenas. On that zoo's saved herd, planned offline, 74 of 188 moves went in with other species; with this, none. The seeded zoos and the rosters never let a species into another's habitat, so no test showed it |
 | 9.12 | Z4 | On the timeline the seasons drop the words all four share ("Dry Season 1" is "Dry 1"), and the trade centre is "Trade centre", not the game's "Animal Trade Centre" | S37: both were cut |
 | 9.13 | B10, Z5 | Step B10 (E9 in BEAST, with a test mod) is dropped; Z5 has the moves in ZBM (3.11). PZ2QoL's quarantine step isn't carried over (spec 7.6). Manual runs get their own session, S38, before Auto is built; Auto's is S38b | ZBM is the only mod that moves animals. Sick animals are rare, and the step needs a keeper where a plain send needs none |
@@ -197,6 +197,8 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 | 9.27 | Z7 | A leader too old to breed stays (`leaderBlockers`), though Auto's run sends it away before the programme | That is the programme's step: it finds the group its next leader |
 | 9.28 | Z8 | Not PZ2QoL's code (`storagefetch`, `storagesend`, `tradejump`), only its way through the game's calls: a wanted animal's row is found by its GUID (`StorageGetIDAndAIDType`) and sent from Lua in the same frame. No rows are ticked and there is no 3 s countdown. The player's filters aren't loaded for a visit, through BEAST's hooks on Animal Storage | PZ2QoL took the GUIDs for unreadable, as it expected numbers, and matched by name and sex instead. Nothing is asked of the player (spec 4.12) |
 | 9.29 | Z8 | Back in the zoo the arrivals aren't sent to the trade centre one at a time | They arrive in it (S39, 48 of 48) |
+| 9.30 | Z9 | A picked animal isn't fetched just before its own move: all of a run's are fetched at its start, in one visit | Each visit takes the player to Animal Storage and back |
+| 9.31 | Z9 | What Auto sent away, and the year's hold, are kept in mind when the animal is out of the zoo (the last 300); PZ2QoL forgets both | On a saved herd of 13 species, 3 of the 8 breeders one run sent away were fetched back by the next one; with this none |
 
 ## 10. Changes for BEAST's docs
 
@@ -204,7 +206,7 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 
 ## 11. Sources
 
-- Spec: `docs/2026-12-15 Zoo Breeding Master spec.md` (draft 8).
+- Spec: `docs/2026-12-15 Zoo Breeding Master spec.md` (draft 9).
 - BEAST: `docs/2026-12-05 Phase 4 plan.md` (5c, 5d E1, E5, E6, E8, E9, E10; 6.2, 6.3); `packs/BEAST/Main/beast.modpages.lua`, `beast.store.lua`, `beast.tick.lua`.
 - Trade Center Master: `docs/2026-12-08 Trade Center Master release 1 plan.md` (its layout and decisions 3.1, 3.2, 3.10).
 - PZ2QoL fork, `main` `d9e56bf`.

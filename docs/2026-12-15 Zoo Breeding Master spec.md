@@ -1,6 +1,6 @@
 # Zoo Breeding Master: spec (2026-12-15)
 
-Status: draft 8: how stored animals are brought (8.2). Draft 7 was Thin out now (9.1), draft 6 how Auto runs (4.12), its fixed rules (7.7), what the timeline's waits are (6.3), a reason in full on hover (5.4). Draft 5 was a plan that goes out of date (4.8), no quarantine step (7.6) and the moves in ZBM itself (11.1). Draft 4 was the main page's agreed look (3.4, 5.2 to 5.4, 6.3, 6.5). Every question is answered (section 15). Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and the mock-ups (section 16).
+Status: draft 9: planning with stored animals in full (8.4). Draft 8 was how stored animals are brought (8.2), draft 7 Thin out now (9.1), draft 6 how Auto runs (4.12), its fixed rules (7.7), what the timeline's waits are (6.3), a reason in full on hover (5.4). Draft 5 was a plan that goes out of date (4.8), no quarantine step (7.6) and the moves in ZBM itself (11.1). Draft 4 was the main page's agreed look (3.4, 5.2 to 5.4, 6.3, 6.5). Every question is answered (section 15). Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and the mock-ups (section 16).
 
 ## 1. Bottom line
 
@@ -99,7 +99,7 @@ Status: draft 8: how stored animals are brought (8.2). Draft 7 was Thin out now 
 
 4.9. **Move now while another run is moving animals:** the plan waits its turn, and its card says for which species. When its turn comes it is checked once more (4.8).
 
-4.10. **Estimates:** a plan made without one of the game's facts (the species' rules, its conception table, the room of a habitat the species lives in or goes to) says on its card which, as PZ2QoL's panel did.
+4.10. **Estimates:** a plan made without one of the game's facts (the species' rules, its conception table, the room of a habitat the species lives in or goes to, the age of a stored animal it fetches) says on its card which, as PZ2QoL's panel did.
 
 4.11. **A move the game refuses** is marked on its row with the game's reason, and the run goes on. A run whose every move was refused ends as refused.
 
@@ -237,7 +237,7 @@ These are player-wide in PZ2QoL; ZBM keeps them per species, per zoo.
 
 | Setting | Choices (default in bold) | Note |
 |---|---|---|
-| Plan with stored animals | On, **Off** | Lets a run open the storage window (Animal Trading & Storage) to send a stored animal it picked to the trade centre (8.4). The player's own Bring from storage buttons (8.2) work either way |
+| Plan with stored animals | On, **Off** | "Advanced: plan with stored animals", the last on the page. Lets a run go to Animal Storage and back for a stored animal it picked, Auto's too (8.4). The player's own Bring from storage buttons (8.2) work either way |
 | Classic search | Quick, **Standard**, Long, Very long | How hard the planner searches: about the computer, not the animals. Auto always plans with Classic |
 | Optimiser, Deep search and its custom numbers | **Classic**, Deep | For Manual runs only; Auto never uses Deep |
 
@@ -273,7 +273,18 @@ Everything else is per species, per zoo.
 
 8.3. **Listed animals:** just before each move, ZBM asks the game whether the animal is listed on the Market; if it is, the move isn't made and its row says "Listed on the Market". The call is the one the zoo's own animal list uses (`GetRelocatePreventers`, its `bListed`). Trade Center Master needs no change, and the two mods never talk to each other. PZ2QoL never checked this. A listed animal can be in the zoo: one sent to the trade centre since the zoo was opened (8.1).
 
-8.4. **Plan with stored animals** (global, off by default): on, a run may also pick stored adults. The zoo reads them with genes and parents (`GetAdultsOfSpeciesInStorageSplitByGender`, `GetMarketAnimalCompareMatesData`, `GetParents`), in an online Franchise only, at most 150 a species. A plan that picks one fetches it as in 8.2, which switches the player to Animal Trading & Storage and back during the run. Off, stored animals are counted in the panel but never planned with.
+8.4. **Plan with stored animals** (global, off by default): on, a stored breeder is planned with exactly as one waiting at the trade centre. Off, stored animals are counted in the panel but never planned with.
+
+| Rule | What happens |
+|---|---|
+| Which runs | Those that may use breeders from the trade centre: Auto's, Run now and Run programme, with the species' setting on (7.2). Not Thin out alone |
+| Which animals | The species' stored adults that breed and could be brought (8.2), at most 150, read from the zoo with their genes and parents, in an online Franchise only |
+| Their age | The game tells a stage of life, not an age: a young adult counts as a quarter through the years its species breeds, an adult as half, an elderly one as 85% (4.10) |
+| On the card | From says "Storage" |
+| When the run's moves begin | All it picked are fetched first, in one visit (8.2), then it goes on as ever. Auto does it by itself: the player's screen goes to Animal Storage and back, whatever they were doing. As with a move, not while the zoo is paused (4.13) |
+| One doesn't come | Its row says why, and the run goes on |
+| Stop | During the visit: nothing is moved; what was fetched stays in the trade centre |
+| What Auto sent away | Stays away, as at the trade centre, and a year's hold holds there too (7.7). An animal the player brings (8.2) Auto may use again |
 
 ## 9. Thin out
 

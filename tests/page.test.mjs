@@ -16,6 +16,7 @@ const { install, seasonNames } = await load('park.js');
 const { DATE_MS, PRESS_MS, PROGRESS_MS, SAVE_MS } = await load('page.js');
 const { SETTLE_MS, TICK_MS } = await load('auto.js');
 const { AGAIN_MS } = await load('runner.js');
+const { STORED_PREF, setPref } = await load('globals.js');
 const { makeZoo } = await import('./helpers/zoogen.mjs');
 const { fakeDocument, node } = await import('./helpers/dom.mjs');
 
@@ -246,7 +247,7 @@ function open(over = {}) {
         if (n !== 'ZBM_Ask') return;
         const [i, kind, sp] = v.split('\t');
         asked.push(kind);
-        const answer = kind === 'zoo' ? { mode: 'franchise', year: 71, month: 2, monthProp: 0.5, tcMax: 150, tcCount: 10 } : kind === 'stored' ? { stored: Object.fromEntries(sp.split(',').map(s => [s, storage[s] || []])) }
+        const answer = kind === 'zoo' ? { mode: 'franchise', year: 71, month: 2, monthProp: 0.5, tcMax: 150, tcCount: 10 } : kind === 'stock' ? (over.stock || {})[sp] || { animals: [], anc: {} } : kind === 'stored' ? { stored: Object.fromEntries(sp.split(',').map(s => [s, storage[s] || []])) }
             : { destinations: z.dest, info: z.info[sp] };
         queueMicrotask(() => on.ZBM_Answer(i, 1, 1, JSON.stringify(answer)));
     } };
@@ -548,10 +549,13 @@ test('Bring from storage: one visit for a species or for all, the counts after i
     assert.equal(off('Bring all from storage'), true, 'one visit at a time');
     p.storage.Lion = [];
     p.storage.Wolf = ['w2'];
+    const { leave } = p.mod.settings().ledger;
+    Object.assign(leave, { l1: 1, w2: 1 });
     const before = p.refreshed();
     p.on.ZBM_Fetched('f1', 'l1=900,w1=901', '');
     await settle();
     assert.ok(p.refreshed() > before, 'the herd is read again');
+    assert.deepEqual(leave, { w2: 1 }, 'Auto had sent it away: the player brought it, so Auto may use it again');
     assert.match(p.body.one('ZBM_right').text(), /In storage Adults 1 Species 1 Bring all from storage/);
     assert.equal(off('Bring all from storage'), false);
     assert.match(p.body.one('ZBM_right').text(), /2 of 3 came$/);
@@ -568,6 +572,43 @@ test('Bring from storage: one visit for a species or for all, the counts after i
     p.mod.main.choose('Lion');
     assert.ok(!p.body.all('BEAST_button').some(b => /^Bring/.test(b.text())));
     assert.ok(!/didn't open/.test(p.body.one('ZBM_right').text()));
+});
+
+test('Plan with stored animals: a Manual plan names Storage, Move now fetches first, and the moves go on', async () => {
+    setPref(STORED_PREF, true);
+    const genes = { F: 'ABCDEFGHIJAB', I: 'CDEFGHIJABCD', S: 'A'.repeat(12), L: 'A'.repeat(12) };
+    const p = open({ stock: { Wolf: { animals: [0, 1, 0, 1].map((sex, i) => ({ guid: `u${i}`, name: `Stored${i}`, sex, maturity: 2, genes, par: [] })), anc: {} } } });
+    await settle();
+    p.on.ZBM_Zoo({ key: 'f_hub_1' });
+    p.page.show();
+    p.snapshot();
+    await settle();
+    p.mod.main.choose('Wolf');
+    const r = await p.mod.main.plan('Wolf');
+    setPref(STORED_PREF, false);
+    const mine = r.todo.filter(t => t.id.startsWith('stored:'));
+    assert.ok(mine.length);
+    const row = p.body.all('ZBM_tableRow').find(x => /^Stored/.test(x.text()));
+    assert.match(row.text(), /Stored\d Storage Habitat \d/);
+    assert.match(p.body.one('ZBM_middle').text(), /ages for stored animals/);
+    p.press('Move now');
+    assert.deepEqual([p.moves.length, p.fetches.length, p.fetches[0][1]], [0, 1, '1'], 'a run\'s visit: not while the zoo is paused');
+    assert.deepEqual(p.fetches[0][2].split(',').sort(), mine.map(t => `Wolf:${t.guid}`).sort());
+    const here = mine.map((t, i) => [t.guid, String(900 + i)]);
+    p.on.ZBM_Fetched(p.fetches[0][0], here.map(x => x.join('=')).join(','), '');
+    await settle();
+    for (const [guid, id] of here) p.z.snap.animals.push(Object.assign(clone(p.z.snap.animals.find(a => a.species === 'Wolf')), { id, key: `animal_${id}`, guid, name: guid, hab: '', lt: 'trade', par: [], mates: [] }));
+    p.snapshot();
+    await settle();
+    p.tick(1500);
+    await settle();
+    for (let i = 0; i < r.todo.length + 2; i++) {
+        if (p.moves.length) await p.moved();
+        p.tick(1500);
+        await settle();
+    }
+    for (const [guid, id] of here) assert.ok(p.moves.some(m => m[1] === id && m[2] === guid), `${guid} moved by its entity id`);
+    assert.equal(p.disk.slot.zoos.f_hub_1.text.includes('stored:'), false, 'nothing of the plan\'s own ids is kept');
 });
 
 test('a plan out of date: the card says what changed, and Plan again takes the place of Move now', async () => {

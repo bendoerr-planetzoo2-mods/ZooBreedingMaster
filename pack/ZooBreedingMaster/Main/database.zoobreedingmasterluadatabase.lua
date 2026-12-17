@@ -70,6 +70,8 @@ local BEASTEntry = {
 				{ key = "deepRepair", type = "choice", options = { "Off", "Light", "Strong" }, default = "Light", help = "Custom: repair" },
 				{ key = "deepMinutes", type = "choice", options = { "1", "2", "5", "10", "30", "60", "180", "480", "No limit" }, default = "30", help = "Custom: minutes" },
 				{ key = "deepPatience", type = "choice", options = { "Off", "1", "2", "4", "8" }, default = "Off", help = "Custom: stop after rounds with no gain" },
+				-- a run may then take the player to Animal Storage and back, Auto's too (spec 8.4)
+				{ key = "stored", type = "boolean", default = false, help = "Advanced: plan with stored animals" },
 			},
 			-- every zoo's data in one slot (zoostore.js BUDGET, the same number)
 			store = { budget = 262144, version = 1 },
