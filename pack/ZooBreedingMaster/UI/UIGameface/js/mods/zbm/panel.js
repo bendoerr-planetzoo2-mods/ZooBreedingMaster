@@ -1,4 +1,4 @@
-// Zoo Breeding Master: the programme panel on the page's right (spec 3.4): all species (what runs, what's next, what
+// Zoo Breeding Master: the programme panel on the page's right, with the storage's room above it (spec 3.4): all species (what runs, what's next, what
 // waits, which breeders have no unrelated partner, what is in storage), one species (Auto, its settings up front, its
 // herd), and its other settings (7.3, 7.4). No game imports, so Node tests it.
 import { ADVANCED, MORE, UP_FRONT } from './settings.js';
@@ -7,6 +7,28 @@ import { portraitOf } from './specieslist.js';
 const PANEL_REM = 22;
 const ROOM_REM = PANEL_REM - 1.2;
 const DROP_REM = 9;
+
+// how much of the storage is used, above the panel: built once, as it changes while a button is held (spec 3.4).
+// show(zoo): the planner's last answer about the zoo { mode, tcCount, tcMax }, or null
+export function createRoom(ui) {
+    const name = ui.el('BEAST_strong', 'Storage'), fill = ui.el('ZBM_roomFill'), value = ui.el('BEAST_strong', '–');
+    let franchise = true;
+    const root = ui.addTip(ui.add(ui.el('ZBM_room'), name, ui.add(ui.el('ZBM_roomTrack'), fill), value),
+        () => `${franchise ? 'Animals in storage, from all your zoos' : 'Animals at the trade center'}. When it is full, no run can send one away`);
+    return {
+        root,
+        show(zoo) {
+            const { tcCount: n, tcMax: most } = zoo || {};
+            if (zoo) franchise = zoo.mode === 'franchise';
+            name.textContent = franchise ? 'Storage' : 'Trade center';
+            if (typeof n !== 'number' || typeof most !== 'number') return;
+            // 0: a zoo with no trade center
+            value.textContent = most > 0 ? `${n}/${most}` : '–';
+            fill.style.width = `${most > 0 ? Math.min(100, n / most * 100).toFixed(1) : 0}%`;
+            root.classList[most > 0 && n >= most ? 'add' : 'remove']('ZBM_roomFull');
+        },
+    };
+}
 
 const heading = (ui, words) => ui.el('ZBM_section BEAST_label BEAST_soft', words);
 function fact(ui, label, value, onClick = null) {
