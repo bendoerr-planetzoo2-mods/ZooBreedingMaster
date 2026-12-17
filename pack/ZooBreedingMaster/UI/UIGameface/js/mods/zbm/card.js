@@ -5,6 +5,7 @@ import { figureTexts, parkDateText, topTexts } from './run.js';
 import { capital, KIND_WORDS, movedOf, stateOf } from './words.js';
 import { portraitOf } from './specieslist.js';
 import { heldWhyOf, whyOf } from './why.js';
+import { FIGURE_TIPS, MOVE_TIPS } from './tips.js';
 
 const ARROW = 'img/icons/Icon_Arrow_Right.svg', TREND = 'img/icons/Icon_Trend_Arrow.svg';
 const SEX_ICONS = { [Sex.Male]: ['img/icons/IconMale.svg', 'ZBM_male', 'Male'], [Sex.Female]: ['img/icons/IconFemale.svg', 'ZBM_female', 'Female'] };
@@ -111,13 +112,16 @@ export function drawCard(ui, run, o) {
         for (const [label, , before, after, good, small] of figuresOf(run)) {
             const value = change(ui, before, after, good);
             if (small) value.appendChild(ui.el('ZBM_small1', small));
-            ui.add(figures, ui.add(ui.el('ZBM_figure'), ui.el('ZBM_figureName BEAST_soft', label), value));
+            ui.add(figures, ui.addTip(ui.add(ui.el('ZBM_figure'), ui.el('ZBM_figureName BEAST_soft', label), value), FIGURE_TIPS[label]));
         }
         card.appendChild(figures);
     }
     if (run.moves && (run.moves.length || (run.held || []).length)) {
         const head2 = ui.el('BEAST_tableHead ZBM_tableHead');
-        for (const [cls, label] of COLUMNS) head2.appendChild(ui.el(`BEAST_cell BEAST_label ZBM_c_${cls}`, label));
+        for (const [cls, label] of COLUMNS) {
+            const e = ui.el(`BEAST_cell BEAST_label ZBM_c_${cls}`, label);
+            head2.appendChild(MOVE_TIPS[cls] ? ui.addTip(e, MOVE_TIPS[cls]) : e);
+        }
         const whyRem = o.widthRem - FIXED_REM - 2.45;     // less the well's, the row's and the cell's own edges
         const live = !run.ended && !o.waits && (run.going || run.moves.some(m => m.state !== 'planned'));
         const next = live ? run.moves.find(m => m.state === 'planned') : null;
@@ -156,8 +160,11 @@ export function drawLast(ui, run, o) {
 export function drawHistory(ui, runs, o) {
     const pane = ui.el('BEAST_pane ZBM_card ZBM_fill');
     const head = ui.el('BEAST_tableHead ZBM_tableHead');
-    const labels = [['open', ''], ['date', 'Earlier runs'], ['kind', ''], ['state', ''], ['figure', 'Average young'], ['figure', 'Best young'], ['count', 'Close kin'], ['count', 'Pairs']];
-    for (const [cls, label] of labels) head.appendChild(ui.el(`BEAST_cell BEAST_label ZBM_h_${cls}`, label));
+    const labels = [['open', ''], ['date', 'Earlier runs'], ['kind', ''], ['state', ''], ['figure', 'Average young', 'Average young'], ['figure', 'Best young', 'Best young possible'], ['count', 'Close kin', 'Close-kin pairs'], ['count', 'Pairs', 'Breeding pairs']];
+    for (const [cls, label, figure] of labels) {
+        const e = ui.el(`BEAST_cell BEAST_label ZBM_h_${cls}`, label);
+        head.appendChild(figure ? ui.addTip(e, FIGURE_TIPS[figure]) : e);
+    }
     const well = ui.scroller('ZBM_well', o.keep);
     const h = (cls, child) => ui.add(ui.el(`BEAST_cell ZBM_h_${cls}`), child);
     for (const run of runs) {
