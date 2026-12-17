@@ -10,10 +10,10 @@ const { ADVANCED, MORE, UP_FRONT, createSettings } = await load('settings.js');
 const { drawMorePanel, drawSetting, drawSpeciesPanel } = await load('panel.js');
 const { createUi } = await load('ui.js');
 const { figuresOf } = await load('card.js');
-const { Pedigree, normalizeSnapshot } = await load('kincore.js');
+const { Pedigree, buildKinModel, normalizeSnapshot } = await load('kincore.js');
 const { PROGRAMME_DEFAULTS, PROGRAMME_STEPS } = await load('kinprogramme.js');
 const { PROGRAMME_TUNING } = await load('kinprogtune.js');
-const { FILL_STEPS } = await load('kincull.js');
+const { AUTO_CULL, FILL_STEPS, cullPlan } = await load('kincull.js');
 const { fakeDocument } = await import('./helpers/dom.mjs');
 
 const ALL = UP_FRONT.concat(MORE, ADVANCED);
@@ -53,6 +53,22 @@ test('what they say of the planner is so', () => {
     assert.deepEqual(['ma', 'half', 'g1', 'aunt', 'cousin', 'child'].map(least), ['always', 'always', 1 / 8, 1 / 8, 1 / 16, 1 / 32]);
 });
 
+test('whom Thin out sends from a habitat with room to spare: the ones its tooltip names, and no others', () => {
+    // five adults where 20 have room, all of it kept for adults
+    const herd = (over = {}) => ['m', 'f', 'g', 'h', 'i'].map((id, i) => Object.assign({ id, guid: `g${id}`, name: id, species: 'Lion', sex: i ? 1 : 0, hab: '1', lt: 'habitat', age: 5,
+        genes: { F: 'ABABABBABABA', I: 'ABABABBABABA', S: 'AAAAAAAAAAAA', L: 'AAAAAAAAAAAA' }, fert: { state: 'fertile' } }, over[id]));
+    const ages = { maturity: 2, infertility: 12 };
+    const sent = (animals, info) => cullPlan(buildKinModel(normalizeSnapshot({ animals, speciesFacts: { Lion: ages } })), 'Lion', Object.assign({ social: { max: 20 }, fertilityAges: ages }, info), { options: Object.assign({ fill: 1 }, AUTO_CULL) }).moves.map(m => m.id);
+    const mixed = { mating: 'mixed' }, pack = { mating: 'monogamy', leaderMale: true, leaderFemale: true };
+    assert.deepEqual(sent(herd(), mixed), []);
+    assert.deepEqual(sent(herd({ i: { genes: { F: 'AAAAAAAAAAAA', I: 'ABABABBABABA', S: 'AAAAAAAAAAAA', L: 'AAAAAAAAAAAA' } } }), mixed), ['i'], '0% Fertility');
+    assert.equal(sent(herd(), Object.assign({ sexMax: { male: 2, female: 3 } }, mixed)).length, 1, 'one female too many');
+    assert.deepEqual(sent(herd(), pack), []);
+    const old = { f: { age: 11.2, alpha: true }, i: { age: 11 } };
+    assert.deepEqual(sent(herd(old), pack), ['i'], 'a pack member with a year of breeding left, not the leader');
+    for (const t of [THIN_TIP, SETTING_TIPS.thin]) assert.equal(t[1], 'Even with room: 0% Fertility, too many of a sex, pack members soon too old to breed');
+});
+
 test('on the panel: on a setting\'s name, its switch, and each choice, in a list too; beside the panel', () => {
     const doc = fakeDocument(), ui = createUi({ document: doc, setTimeout: () => 0 }), host = ui.el('host');
     const settings = createSettings({}, 't'), keep = { get: () => 0, set() {} };
@@ -65,7 +81,7 @@ test('on the panel: on a setting\'s name, its switch, and each choice, in a list
     assert.deepEqual(tip(named(up, 'BEAST_option', 'Push the ceiling')), CHOICE_TIPS['tune.goal'].ceiling);
     assert.deepEqual(tip(named(up, 'BEAST_option', 'Lean')), ['70% of the room']);
     assert.deepEqual(tip(named(up, 'ZBM_switch', 'Trade center breeders')), [SETTING_TIPS.trade]);
-    assert.deepEqual(tip(named(up, 'BEAST_button', 'Thin out now')), [THIN_TIP]);
+    assert.deepEqual(tip(named(up, 'BEAST_button', 'Thin out now')), THIN_TIP);
     assert.deepEqual(tip(named(up, 'ZBM_fact', 'No unrelated partner 1')), [PARTNER_TIP]);
     const row = more.all('ZBM_inline').find(r => r.text().startsWith('Close kin from'));
     assert.deepEqual(tip(row), [SETTING_TIPS.kin]);

@@ -4,6 +4,9 @@ import { FILL_STEPS } from './kincull.js';
 
 const ROOM = Object.fromEntries(FILL_STEPS.map(f => [f.id, f.fill ? `${Math.round(f.fill * 100)}% of the room` : 'Only each habitat\'s best breeders']));
 
+// whom Thin out sends away from a habitat with room too (kincull.js): on Auto no plan shows it first
+const THIN_ALWAYS = 'Even with room: 0% Fertility, too many of a sex, pack members soon too old to breed';
+
 // a setting, by its key (settings.js); a list: a line each
 export const SETTING_TIPS = Object.freeze({
     on: 'Runs the program by itself, also with this page closed',
@@ -14,7 +17,7 @@ export const SETTING_TIPS = Object.freeze({
     ratio: 'Males to females in each breeding group',
     pins: 'Runs never move the animals ticked here',
     step: 'How much a move must gain to be made',
-    thin: 'Each run first sends adults beyond Room kept for adults to the trade center',
+    thin: ['Each run first sends adults beyond Room kept for adults to the trade center', THIN_ALWAYS],
     'tune.bondBreakCost': 'How much splitting mates who would mourn counts against a plan',
     'tune.kinRule': 'Which pairs a plan keeps apart',
     kin: 'The most distant relation that counts as close kin',
@@ -25,7 +28,7 @@ export const SETTING_TIPS = Object.freeze({
     'tune.structurePenalty': 'Whether a plan may exceed the make-up or the game\'s limit for a sex',
     'tune.lineBonus': 'How much a plan favors several family lines in a habitat, for more unrelated mates later',
     'tune.strandBonus': 'How much a plan favors young with the herd\'s best Vitality and Longevity genes while those are rare',
-    'tune.moveCost': 'How much a move must gain to be made. Replaces Moves',
+    'tune.moveCost': 'How much a move must gain to be made, whatever Moves says',
 });
 
 // a setting's choices, by their ids
@@ -59,7 +62,7 @@ export const CHOICE_TIPS = Object.freeze({
     'tune.structurePenalty': { soft: 'Only for a large gain' },
 });
 
-export const THIN_TIP = 'Sends adults beyond Room kept for adults to the trade center, and moves nobody else';
+export const THIN_TIP = ['Sends adults beyond Room kept for adults to the trade center', THIN_ALWAYS];
 export const PARTNER_TIP = 'Breeders without a mate in the last plan';
 
 // a run's figures (card.js figuresOf), and a move's
