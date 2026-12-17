@@ -231,7 +231,7 @@ test('the seasons as the place has them; ours when the game\'s list isn\'t four'
 
 // ----- the whole page on a seeded zoo
 function open(over = {}) {
-    const z = makeZoo('zbm-3');
+    const z = makeZoo(1);
     const doc = fakeDocument(over.boxOf);
     const timers = new Map();
     let id = 0, now = 1e12;
@@ -314,7 +314,7 @@ test('the page: its button opens it, it reads the zoo, a species is chosen, its 
 });
 
 test('the page: habitats set aside in an earlier load are put under today\'s ids, once', async () => {
-    const z = makeZoo('zbm-3');
+    const z = makeZoo(1);
     const hab = z.snap.habitats[0];
     const guids = z.snap.animals.filter(a => a.hab === hab.id).map(a => a.guid).slice(0, 8);
     const data = { habitats: { 777: { species: [z.species[0]], name: hab.name, guids, seen: 'before' } } };
@@ -392,7 +392,7 @@ test('the page: More settings has the habitats before any plan', async () => {
 });
 
 test('the page: two runs at one park date (the game paused) are told apart', async () => {
-    const z = makeZoo('zbm-3');
+    const z = makeZoo(1);
     const at = 71 * 12 + 1.5, sp = z.species[0];
     const runs = [runAt(sp, at, { kind: 'manual', start: 1000, moves: [move('First', 'moved')] }), runAt(sp, at, { kind: 'manual', start: 2000, moves: [move('Second', 'moved')] })];
     const p = await opened({ slot: { zoos: { k: { saved: 1, text: JSON.stringify({ runs }) } } } });
@@ -654,7 +654,7 @@ async function play(p, most = 60) {
 }
 
 test('Auto: with the page never opened, every species\' run is planned, moved and kept, one after another', async () => {
-    const z = makeZoo('zbm-3');
+    const z = makeZoo(1);
     const p = await autoZoo(z.species);
     assert.equal(p.page.isShown(), false);
     for (let n = 0; n < 60 && runsOf(p).filter(r => r.ended).length < z.species.length; n++) {
@@ -684,7 +684,7 @@ test('Auto: with the page never opened, every species\' run is planned, moved an
 });
 
 test('Run now: no plan to look over, its moves are asked of the game at once; the card and the panel follow', async () => {
-    const z = makeZoo('zbm-3');
+    const z = makeZoo(1);
     const p = await ready();
     const { sp } = await planned(p, 2);
     p.press('Auto');
@@ -712,7 +712,7 @@ test('Run now: no plan to look over, its moves are asked of the game at once; th
 });
 
 test('a run Auto was making when the zoo closed is ended as it comes back, with the page never opened, and made anew', async () => {
-    const p = await autoZoo([makeZoo('zbm-3').species[0]]);
+    const p = await autoZoo([makeZoo(1).species[0]]);
     const sp = p.z.species[0];
     p.snapshot();
     await idle(p);
@@ -730,7 +730,7 @@ test('a run Auto was making when the zoo closed is ended as it comes back, with 
 });
 
 test('a quit after two moves: those animals keep their year\'s hold, so the run made anew leaves them where they are', async () => {
-    const z = makeZoo('zbm-3');
+    const z = makeZoo(1);
     let moved = 0;
     for (const sp of z.species) {
         const p = await autoZoo([sp]);
@@ -758,7 +758,7 @@ test('a quit after two moves: those animals keep their year\'s hold, so the run 
 });
 
 test('All species: opened on Auto\'s last run that moved animals; the breeding season it waits for, on its lane and in the panel', async () => {
-    const z = makeZoo('zbm-3');
+    const z = makeZoo(1);
     const [a, b] = z.species;
     const quiet = { v: 1, species: b, kind: 'auto', at: 852, start: 5, end: 6, ended: 'nothing', why: 'its group breeds', until: 858 };
     const p = await autoZoo([], { data: { auto: { v: 2, sp: { [a]: { on: true, every: 3, next: 856 }, [b]: { on: true, every: 3, next: 855 } } }, runs: [runAt(a, 851), quiet] } });
