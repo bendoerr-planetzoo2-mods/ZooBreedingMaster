@@ -63,7 +63,7 @@ local BEASTEntry = {
 			-- page shows the options as they are written here (js/mods/zbm/globals.js reads them)
 			settings = {
 				{ key = "search", type = "choice", options = { "Quick", "Standard", "Long", "Very long" }, default = "Standard", help = "Classic search" },
-				{ key = "optimiser", type = "choice", options = { "Classic", "Deep" }, default = "Classic", help = "Optimiser for Manual runs" },
+				{ key = "optimiser", type = "choice", options = { "Classic", "Deep" }, default = "Classic", help = "Optimizer for Manual runs" },
 				{ key = "deep", type = "choice", options = { "Quick", "Standard", "Thorough", "Extreme", "Marathon", "Custom" }, default = "Standard", help = "Deep search" },
 				{ key = "deepStarts", type = "choice", options = { "1", "2", "4", "8", "16", "32", "64", "128", "256", "512", "1024", "2048", "4096" }, default = "16", help = "Custom: starts" },
 				{ key = "deepEffort", type = "choice", options = { "0.5", "1", "2", "4", "8" }, default = "1", help = "Custom: effort" },

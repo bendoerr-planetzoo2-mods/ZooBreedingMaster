@@ -579,7 +579,7 @@ test('Bring from storage: one visit for a species or for all, the counts after i
 async function plannedWithStored() {
     setPref(STORED_PREF, true);
     const genes = { F: 'ABCDEFGHIJAB', I: 'CDEFGHIJABCD', S: 'A'.repeat(12), L: 'A'.repeat(12) };
-    const p = open({ stock: { Wolf: { animals: [0, 1, 0, 1].map((sex, i) => ({ guid: `u${i}`, name: `Stored${i}`, sex, maturity: 2, genes, par: [] })), anc: {} } } });
+    const p = open({ storage: { Wolf: ['u0', 'u1', 'u2', 'u3'] }, stock: { Wolf: { animals: [0, 1, 0, 1].map((sex, i) => ({ guid: `u${i}`, name: `Stored${i}`, sex, maturity: 2, genes, par: [] })), anc: {} } } });
     await settle();
     p.on.ZBM_Zoo({ key: 'f_hub_1' });
     p.page.show();
@@ -615,8 +615,11 @@ test('Plan with stored animals: a Manual plan names Storage, Move now fetches fi
     assert.deepEqual([p.moves.length, p.fetches.length, p.fetches[0][1]], [0, 1, '1'], 'a run\'s visit: not while the zoo is paused');
     assert.deepEqual(p.fetches[0][2].split(',').sort(), mine.map(t => `Wolf:${t.guid}`).sort());
     const here = mine.map((t, i) => [t.guid, String(900 + i)]);
+    assert.match(p.body.one('ZBM_right').text(), /In storage 4/);
+    p.storage.Wolf = p.storage.Wolf.filter(g => !here.some(([guid]) => guid === g));
     p.on.ZBM_Fetched(p.fetches[0][0], here.map(x => x.join('=')).join(','), '');
     await settle();
+    assert.match(p.body.one('ZBM_right').text(), new RegExp(`In storage ${4 - here.length}`), 'the count is asked anew');
     for (const [guid, id] of here) p.z.snap.animals.push(Object.assign(clone(p.z.snap.animals.find(a => a.species === 'Wolf')), { id, key: `animal_${id}`, guid, name: guid, hab: '', lt: 'trade', par: [], mates: [] }));
     p.snapshot();
     await settle();

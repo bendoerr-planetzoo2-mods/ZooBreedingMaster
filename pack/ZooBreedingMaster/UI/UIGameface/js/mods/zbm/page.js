@@ -461,6 +461,10 @@ export function createPage(env) {
     const bringing = list => (list.some(sp => (stored.get(sp) || []).length) && !env.fetch.busy() ? () => bring(list) : null);
 
     return {
+        // a run fetched some from storage
+        brought() {
+            if (shown) askStored();
+        },
         show() {
             shown = true;
             showing += 1;
