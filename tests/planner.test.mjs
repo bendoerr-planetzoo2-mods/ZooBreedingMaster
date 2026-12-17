@@ -311,26 +311,29 @@ test('with no habitat set aside a species goes where it lives and to free habita
 });
 
 test('where an animal was just sent, or will go once another has left, is taken: no other species is planned into it', async () => {
-    // a plan of one seeded zoo that fills the free habitat; another species' animal on its way there changes it
+    // each plan of the seeded zoos that fills the free habitat; another species' animal on its way there changes it
+    let taken = 0, own = 0;
     for (let i = 1; i <= 14; i++) {
         const open = setup(i, { open: true });
         for (const sp of open.z.species) {
             const first = await open.planner.plan(sp, 'auto');
             if (!first.todo.some(t => t.to === 'free')) continue;
             const other = open.z.snap.animals.find(a => a.species !== sp && a.hab);
-            const taken = setup(i, { open: true, sent: () => [{ id: String(other.id), to: 'free' }] });
-            const second = await taken.planner.plan(sp, 'auto');
+            if (!other) continue;
+            const theirs = setup(i, { open: true, sent: () => [{ id: String(other.id), to: 'free' }] });
+            const second = await theirs.planner.plan(sp, 'auto');
             assert.equal(second.todo.some(t => t.to === 'free'), false, `zoo ${i} ${sp}`);
+            taken += 1;
             // one of its own on its way there: not free, but its own; the plan knows who is expected
             const mine = open.z.snap.animals.find(a => a.species === sp && a.hab && !a.juv && !first.todo.some(t => t.id === String(a.id)));
-            const own = setup(i, { open: true, sent: () => [{ id: String(mine.id), to: 'free' }] });
-            const third = await own.planner.plan(sp, 'auto');
+            const its = setup(i, { open: true, sent: () => [{ id: String(mine.id), to: 'free' }] });
+            const third = await its.planner.plan(sp, 'auto');
             if (!third.todo.some(t => t.to === 'free')) continue;
-            assert.equal(third.uses.habitats.get('free').adults.has(String(mine.id)), true);
-            return;
+            assert.equal(third.uses.habitats.get('free').adults.has(String(mine.id)), true, `zoo ${i} ${sp}`);
+            own += 1;
         }
     }
-    assert.fail('no seeded zoo plans into the free habitat');
+    assert.ok(taken > 5 && own > 2, `${taken} plans with the habitat taken, ${own} with one of its own on its way there`);
 });
 
 test('an animal a run moved stays put for a year in Auto\'s plans; a Manual plan may move it, and neither moves one hands off', async () => {
