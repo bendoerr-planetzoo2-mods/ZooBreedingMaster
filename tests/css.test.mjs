@@ -20,7 +20,7 @@ test('no var() fallback, no variable inside a shorthand, no selector the game ne
 
 test('every ZBM class the page uses has a style, and every style a use', () => {
     const styled = new Set(css.match(/\.ZBM_\w+/g).map(c => c.slice(1)));
-    const used = new Set((js.match(/ZBM_[A-Za-z]\w*/g) || []).filter(c => !/^ZBM_(Zoo|Ask|Answer|ZooAsk|StoreReset|Move|Moved)$/.test(c)));
+    const used = new Set((js.match(/ZBM_[A-Za-z]\w*/g) || []).filter(c => !/^ZBM_(Zoo|Ask|Answer|ZooAsk|StoreReset|Move|Moved|Fetch|Fetched|Visit|VisitAgain|VisitEnd|VisitHello|VisitOver|VisitRows)$/.test(c)));
     // classes put together from a part: `ZBM_mark_${kind}` and the like
     const parts = ['ZBM_mark_', 'ZBM_chip_', 'ZBM_c_', 'ZBM_h_'];
     const built = { ZBM_mark_: ['done', 'none', 'run', 'next'], ZBM_chip_: ['plan', 'old', 'run'], ZBM_c_: ['state', 'sex', 'animal', 'from', 'to', 'why', 'average', 'best'], ZBM_h_: ['open', 'date', 'kind', 'state', 'figure', 'count'] };

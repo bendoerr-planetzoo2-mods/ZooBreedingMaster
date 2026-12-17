@@ -3,8 +3,7 @@
 // (specieslist.js, timeline.js, card.js, panel.js); park.js gives it BEAST's page and data. Each of the three columns is
 // drawn again on its own, so typing in the search, or a list left open, survives new data.
 // Manual runs are planned here and moved by runner.js; Auto's are auto.js's, and shown here. Thin out now goes the way of the
-// species: looked over on a Manual one, at once on Auto (spec 9.1). Storage comes with Z8 (actions: null until then, and its
-// buttons disabled). No game imports, so Node tests it.
+// species: looked over on a Manual one, at once on Auto (spec 9.1). No game imports, so Node tests it.
 import { createUi, RECHECK_MS } from './ui.js';
 import { cardRows, drawCard, drawHistory, drawLast, planCard } from './card.js';
 import { drawAllPanel, drawMorePanel, drawSpeciesPanel } from './panel.js';
@@ -21,16 +20,16 @@ const SIDES_REM = 15 + 22 + 4 * 0.5555555556;
 
 // env: { document, body (the page's), store (zoostore.js), herd, planner, settings() (null before the zoo's data is there),
 // names: { species(id), seasons() }, watch(fn) -> off (fn on each new herd), stale(plan) -> why it no longer fits the zoo, or
-// null; runner (runner.js), auto (auto.js), onRun(fn) (fn on each change of a run or of Auto), now(), setTimeout, clearTimeout, report(status, text), actions: { bring } }
+// null; runner (runner.js), auto (auto.js), onRun(fn) (fn on each change of a run or of Auto), fetch (fetch.js), refresh() (a fresh read of the herd), now(), setTimeout,
+// clearTimeout, report(status, text) }
 export function createPage(env) {
     const ui = createUi(env);
-    const actions = Object.assign({ bring: null }, env.actions);
     const S = { chosen: null, picked: null, more: false, advanced: false, back: 0, query: '', folded: false };
     const tops = {};                                // each scrolling box's place, by name
     const keep = name => ({ get: () => tops[name] || 0, set: t => { tops[name] = t; } });
     const plans = new Map();                        // species -> its plan (planner.js plan), until it is moved or discarded
     const whys = new Map();                         // species -> why its last plan gave none
-    const stored = new Map();                       // species -> adults in storage
+    const stored = new Map();                       // species -> its adults in storage, as GUIDs
     let shown = false, off = null, timers = new Set(), saving = null, unsaved = false;
     let middleRem = 58, heightRem = 46;
 
@@ -334,11 +333,11 @@ export function createPage(env) {
             const waiting = byName(list).map(sp => ({ species: sp, name: name(sp), why: (auto.stateOf(sp) || {}).held || (seasonWait(sp) && 'breeding season') })).filter(x => x.why);
             const partners = env.herd.species().map(s => ({ species: s.species, name: name(s.species), count: partnersOf(s.species) })).filter(x => x.count > 0)
                 .sort((a, b) => b.count - a.count || (a.name < b.name ? -1 : 1));
-            const some = Array.from(stored.values()).filter(n => n > 0);
-            right.appendChild(drawAllPanel(ui, { keep: keep('panel'), pick: choose, partners, waiting, bring: actions.bring,
+            const some = Array.from(stored.keys()).filter(sp => stored.get(sp).length);
+            right.appendChild(drawAllPanel(ui, { keep: keep('panel'), pick: choose, partners, waiting, bring: bringing(some),
                 running: live ? Object.assign({ species: live.species, name: name(live.species) }, movedOf(live)) : planning ? { species: planning, name: name(planning) } : null,
                 next: next.map(sp => ({ species: sp, name: name(sp), when: turn.includes(sp) ? 'Now' : dateWord(nextOf(sp)) })),
-                stored: stored.size ? { adults: some.reduce((a, b) => a + b, 0), species: some.length } : null }));
+                stored: stored.size ? { adults: animalsOf(some).length, species: some.length } : null }));
         } else {
             const sp = S.chosen;
             const o = settingOptions(sp);
@@ -352,7 +351,7 @@ export function createPage(env) {
                 const now = on ? auto.stateOf(sp) : null;
                 const busy = !!goingOf(sp) || (on ? auto.wanted(sp) : !!env.planner.job() || plans.has(sp));
                 right.appendChild(drawSpeciesPanel(ui, Object.assign(o, {
-                    on, next: on && months() != null ? (now && !auto.thins(sp) ? 'Now' : dateWord(nextOf(sp))) : null, stored: stored.has(sp) ? stored.get(sp) : null, partners: partnersOf(sp),
+                    on, next: on && months() != null ? (now && !auto.thins(sp) ? 'Now' : dateWord(nextOf(sp))) : null, stored: stored.has(sp) ? stored.get(sp).length : null, partners: partnersOf(sp),
                     herd: s ? { adults: s.adults, young: s.young, habitats: s.habitats.length, trade: s.trade } : { adults: 0, young: 0, habitats: 0, trade: 0 },
                     run: { label: on ? 'Run now' : 'Run programme', disabled: busy || !s, onClick: () => (on ? auto.now(sp) : plan(sp)) },
                     thin: { label: 'Thin out now', disabled: busy || !s, onClick: () => (on ? auto.now(sp, 'thin') : plan(sp, 'thin')) },
@@ -363,7 +362,7 @@ export function createPage(env) {
                         o.set('on', !on);
                         auto.turned(sp);
                     },
-                    bring: actions.bring,
+                    bring: bringing([sp]),
                     more: () => { S.more = true; tops.panel = 0; drawRight(); },
                 })));
             }
@@ -431,9 +430,23 @@ export function createPage(env) {
         const t = list.length ? await env.planner.askStored(list) : null;
         if (!t) return;
         stored.clear();
-        for (const [sp, n] of Object.entries(t)) stored.set(sp, n);
+        for (const [sp, guids] of Object.entries(t)) stored.set(sp, guids);
         if (shown) whenFree(drawRight);
     }
+    // the stored adults of these species, to the trade centre: there and back to Animal Storage (spec 8.2)
+    const animalsOf = list => list.flatMap(species => stored.get(species).map(guid => ({ guid, species })));
+    async function bring(list) {
+        const animals = animalsOf(list), at = env.now();
+        const going = env.fetch.bring(animals);
+        drawRight();
+        const r = await going;
+        env.report(r.why ? 'warn' : 'info', `from storage: ${r.here.size} of ${animals.length} in ${((env.now() - at) / 1000).toFixed(1)} s${r.why ? `: ${r.why}` : ''}`);
+        env.refresh();
+        await askStored();
+        if (shown) whenFree(drawRight);
+    }
+    // the button's press, or null: nothing to bring, or a visit is being made
+    const bringing = list => (list.some(sp => (stored.get(sp) || []).length) && !env.fetch.busy() ? () => bring(list) : null);
 
     return {
         show() {

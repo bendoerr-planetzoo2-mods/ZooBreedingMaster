@@ -1,0 +1,294 @@
+-----------------------------------------------------------------------
+--  ZBM.Fetch (zbm.fetch.lua; release 1 plan Z8): a visit to Animal
+--  Storage and back: when it may begin, the rows found by GUID, the game's
+--  Send to Zoo, its Move Animals screen kept shut for our animals only,
+--  the player's filters, and one answer whatever happens.
+--  Run from the repo root with Lua 5.3: lua5.3 tests/lua/test_fetch.lua
+--  Grade: offline. The game's calls below are stand-ins.
+-----------------------------------------------------------------------
+local nFailed = 0
+local function check(bOk, sWhat)
+	if bOk then
+		print("ok   " .. sWhat)
+	else
+		nFailed = nFailed + 1
+		print("FAIL " .. sWhat)
+	end
+end
+
+function module(sName)
+	local t = package.loaded[sName] or {}
+	package.loaded[sName] = t
+	return t
+end
+
+-- the game: animals in the zoo by GUID, the storage list's rows by slot, what was called
+local nClock, nZoo, bPaused = 0, 0, false
+local tZoo, tRows, tLog, tPending, G
+local function reset()
+	tZoo, tLog, tPending = { gHere = 70 }, {}, {}
+	tRows = { animal_0 = { 70, 0 }, animal_1 = { "g1", 2 }, animal_2 = { "g2", 2 }, animal_3 = { "g3", 2 }, animal_4 = { "shoal", 4 } }
+	G = { building = true, opens = true, hidden = {}, lands = true }
+	nClock, bPaused = nClock + 1000, false
+	ZBMState.tFetch.tJob, ZBMState.tFetch.tFilters = nil, nil
+end
+ZBMState = { tFetch = { tHub = setmetatable({}, { __mode = "v" }) } }
+local function note(s) tLog[#tLog + 1] = s end
+local function notes(sLike)
+	local n = 0
+	for _, s in ipairs(tLog) do n = n + (string.find(s, sLike, 1, true) and 1 or 0) end
+	return n
+end
+local animals = {
+	AnimalGUIDToEntityID = function(_, guid) return tZoo[guid] or 0 end,
+	EntityIDToAnimalGUID = function(_, e)
+		for guid, x in pairs(tZoo) do if x == e then return guid end end
+		return 0
+	end,
+}
+local APIS = {
+	animals = animals,
+	facilities = { ParkHasBuildingForAnimalStorage = function() return G.building end },
+	park = { GetAndClearPendingSendToZooEntityIDs = function()
+		local t = tPending
+		tPending = {}
+		if #t > 0 then note("pending taken " .. #t) end
+		return t, false
+	end },
+}
+local oTransition = { ShowWorldTransition = function(_, b) note("transition " .. tostring(b)) end }
+local oWorlds = {
+	SetInitialHubScreen = function(_, n, s) note("screen " .. n .. " " .. s) end,
+	GetWorldTransitionScreenUI = function() return oTransition end,
+}
+package.loaded["UI.Controllers.FrontEndUI"] = { HUB_ANIMAL_MARKET = 2, ANIMAL_MARKET_SCREEN_STORAGE = 1 }
+local Mode = {}
+package.loaded["StartScreen.Globe.AnimalStorageHubMode"] = Mode
+package.loaded["BEAST.Log"] = { Append = function(_, _, s) note("log " .. s) end }
+api = {
+	world = { GetWorldAPIs = function() return APIS end, GetActive = function() return 1 end,
+		GetScript = function() return { GetHUD = function() return { OnWorldTransition_OpenHUB = function() if not G.opens then error("no hub") end note("open") end } end } end },
+	game = { GetEnvironment = function() return { RequireInterface = function() return oWorlds end } end },
+	time = { GetTotalTimeUnscaled = function() return nClock end, GetTotalTime = function() return nZoo end },
+	planetHub = {
+		StorageGetIDAndAIDType = function(s) local r = tRows[s] if r == nil then return nil end return r[1], r[2] end,
+		StorageUISetAnimalsToBeSentToZoo = function(t, b)
+			table.sort(t)
+			note("send " .. table.concat(t, ",") .. " " .. tostring(b))
+			if G.lands then
+				for i, s in ipairs(t) do
+					tZoo[tRows[s][1]] = 100 + i
+					tPending[#tPending + 1] = 100 + i
+				end
+			end
+		end,
+		StorageUIGetSortFilterSettings = function() return "mine" end, StorageUIResetFiltersToDefault = function() note("filters off") G.hidden = {} end,
+		StorageUIClearFilterText = function() end, StorageUIRequestData = function() note("request") end,
+	},
+}
+assert(loadfile("pack/ZooBreedingMaster/Main/zbm.fetch.lua"))("ZBM.Fetch")
+local Fetch = package.loaded["ZBM.Fetch"]
+
+-- the pages: the game calls a page's listener with the view, then the page's value
+local function view()
+	local v = { tOn = {}, tSent = {} }
+	v.AddEventListener = function(_, sEvent, _, fn, oSelf) v.tOn[sEvent] = function(x) fn(oSelf, x) end end
+	v.TriggerEventAtNextAdvance = function(_, ...) v.tSent[#v.tSent + 1] = { ... } end
+	v.last = function(sEvent)
+		for i = #v.tSent, 1, -1 do if v.tSent[i][1] == sEvent then return v.tSent[i] end end
+	end
+	return v
+end
+local oZoo, oHub = view(), view()
+Fetch.Attach(oZoo)
+Fetch.AttachHub(oHub)
+local function frames(nSeconds)
+	for _ = 1, math.ceil(nSeconds * 10) do
+		nClock = nClock + 0.1
+		if not bPaused then nZoo = nZoo + 0.1 end
+		Fetch.Tick()
+	end
+end
+local nAsk = 0
+local function ask(sGuids, bWaits)
+	nAsk = nAsk + 1
+	oZoo.tSent, oHub.tSent = {}, {}
+	oZoo.tOn.ZBM_Fetch("f" .. nAsk .. "\t" .. (bWaits and 1 or 0) .. "\t" .. sGuids)
+	return "f" .. nAsk
+end
+local function answer() return oZoo.last("ZBM_Fetched") end
+local function here(a)
+	local t = {}
+	for s in string.gmatch(a[3], "[^,]+") do t[#t + 1] = s end
+	table.sort(t)
+	return table.concat(t, ",")
+end
+-- the list's rows, but the hidden ones
+local function rows(id)
+	local t = {}
+	for s in pairs(tRows) do if not G.hidden[s] then t[#t + 1] = s end end
+	table.sort(t)
+	oHub.tOn.ZBM_VisitRows(id .. "\t" .. table.concat(t, ","))
+end
+local function setNewMode(sMode, tParams)
+	local bOpened = false
+	Fetch.SetNewMode(function(s) bOpened = s == sMode end, sMode, tParams)
+	return bOpened
+end
+
+-- two of three wanted, one of another species
+reset()
+local id = ask("Lion:g1,Lion:g2,Wild_Dog:g3")
+frames(0.1)
+check(notes("screen 2 1") == 1 and notes("open") == 1, "the game's own way to Animal Storage")
+check(oHub.last("ZBM_Visit") == nil, "the hub page isn't told before the hub is open")
+Fetch.OnWorld("hub-open")
+local v = oHub.last("ZBM_Visit")
+check(v and v[2] == id and v[3] == "Lion=2,Wild_Dog=1", "then it is, with each species' count")
+rows("f999")
+check(notes("send") == 0, "another visit's rows: nothing")
+rows(id)
+check(notes("send animal_1,animal_2,animal_3 false") == 1 and notes("transition true") == 1, "the wanted rows are sent in one go, and back to the zoo")
+check(oHub.last("ZBM_VisitEnd")[2] == id and answer() == nil, "the card goes; no answer before the animals are there")
+rows(id)
+check(notes("send") == 1, "sent once")
+check(not setNewMode("AnimalMovementMode", { tSelectedAnimals = { 101, 102, 103 } }), "the Move Animals screen stays shut for them")
+check(setNewMode("AnimalMovementMode", { tSelectedAnimals = { 101, 70 } }) and setNewMode("AnimalMovementMode", { tSelectedAnimals = {} }), "not for others, or none")
+check(setNewMode("Demolish", {}) and setNewMode("AnimalMovementMode", nil), "another mode, or no animals named: the game's")
+Fetch.OnWorld("hub-close")
+frames(0.1)
+check(here(answer()) == "g1=101,g2=102,g3=103" and answer()[4] == "", "the answer: each animal's entity id")
+check(setNewMode("AnimalMovementMode", { tSelectedAnimals = { 101 } }), "the visit over, the Move Animals screen opens as ever")
+
+-- ones already here need no visit
+reset()
+ask("Lion:gHere")
+frames(0.1)
+check(here(answer()) == "gHere=70" and notes("open") == 0, "already in the zoo: no visit")
+
+-- the zoo paused: a run's ask waits, the player's press doesn't
+reset()
+bPaused = true
+ask("Lion:g1", true)
+frames(1)
+check(answer()[4] == "paused" and notes("open") == 0, "paused: a run's ask is put off")
+ask("Lion:g1", false)
+frames(0.1)
+check(notes("open") == 1, "the player's goes")
+check(answer() == nil, "one visit at a time: no answer yet")
+local sSecond = ask("Lion:g2")
+check(answer()[2] == sSecond and answer()[4] == "busy", "a second ask is refused meanwhile")
+
+-- filters that hide one
+reset()
+id = ask("Lion:g1,Lion:g2")
+frames(0.1)
+Fetch.OnWorld("hub-open")
+G.hidden = { animal_2 = true }
+rows(id)
+check(notes("filters off") == 1 and notes("send") == 0 and oHub.last("ZBM_VisitAgain")[2] == id, "one hidden by the player's filters: they go off, and the list is looked at again")
+rows(id)
+check(notes("send animal_1,animal_2") == 1, "then both are sent")
+Mode.tSortFilterSettings = "default"
+Fetch.FiltersKept()
+check(Mode.tSortFilterSettings == "mine", "the player's filters are there again at the next visit")
+Mode.tSortFilterSettings = "other"
+Fetch.FiltersKept()
+check(Mode.tSortFilterSettings == "other", "a visit of the player's own keeps the player's own")
+
+-- one that is gone from storage
+reset()
+tRows.animal_2 = nil
+id = ask("Lion:g1,Lion:g2")
+frames(0.1)
+Fetch.OnWorld("hub-open")
+rows(id)
+rows(id)
+Fetch.OnWorld("hub-close")
+frames(0.1)
+check(notes("send animal_1 false") == 1 and here(answer()) == "g1=101", "one no longer there: the other comes")
+
+-- none of them
+reset()
+tRows.animal_1 = nil
+id = ask("Lion:g1")
+frames(0.1)
+Fetch.OnWorld("hub-open")
+rows(id)
+rows(id)
+check(notes("send") == 0 and notes("transition true") == 1, "none there: back to the zoo, nothing sent")
+Fetch.OnWorld("hub-close")
+frames(0.1)
+check(answer()[3] == "" and answer()[4] == "No longer in storage", "and the answer says so")
+
+-- the list never came; the player goes back; the hub doesn't open
+reset()
+id = ask("Lion:g1")
+frames(0.1)
+Fetch.OnWorld("hub-open")
+oHub.tOn.ZBM_VisitOver("f999")
+check(notes("transition") == 0, "another visit's end: nothing")
+oHub.tOn.ZBM_VisitOver(id)
+Fetch.OnWorld("hub-close")
+frames(0.1)
+check(notes("transition true") == 1 and answer()[4] == "Animal Storage showed no animals", "no list: back to the zoo")
+reset()
+ask("Lion:g1")
+frames(0.1)
+Fetch.OnWorld("hub-open")
+Fetch.OnWorld("hub-close")
+frames(0.1)
+check(answer()[4] == "Nothing was sent", "the player went back first")
+reset()
+ask("Lion:g1")
+frames(0.1)
+frames(21)
+check(answer()[4] == "Animal Storage didn't open", "it never opens")
+reset()
+G.opens = false
+ask("Lion:g1")
+frames(0.1)
+check(answer()[4] == "Animal Storage didn't open", "the game can't open it")
+reset()
+G.building = false
+ask("Lion:g1")
+frames(0.1)
+check(answer()[4] == "This zoo has no trade centre" and notes("open") == 0, "no trade centre: no visit")
+
+-- sent, and not there
+reset()
+G.lands = false
+id = ask("Lion:g1")
+frames(0.1)
+Fetch.OnWorld("hub-open")
+rows(id)
+Fetch.OnWorld("hub-close")
+frames(5)
+check(answer() == nil, "an animal may take a moment to land")
+frames(6)
+check(answer() ~= nil and answer()[3] == "", "after ten seconds the answer comes without it")
+
+-- an ask that waited while the player was elsewhere, and one whose zoo closes
+reset()
+ask("Lion:g1")
+nClock = nClock + 60
+frames(0.1)
+check(answer()[4] == "wait" and notes("open") == 0, "the zoo came back a minute later: the page asks again")
+ask("Lion:g1")
+Fetch.OnWorld("park-close")
+frames(1)
+check(answer() == nil and notes("open") == 0, "the zoo closed: the ask is gone with its page")
+ask("rubbish")
+oZoo.tOn.ZBM_Fetch("x")
+frames(0.1)
+check(notes("open") == 0, "an ask that can't be read opens nothing")
+
+-- a hub page that loads during the visit
+reset()
+id = ask("Lion:g1")
+frames(0.1)
+oHub.tOn.ZBM_VisitHello("")
+check(oHub.last("ZBM_Visit")[2] == id, "a hub page that loads late is told")
+
+print(nFailed == 0 and "all passed" or (nFailed .. " failed"))
+os.exit(nFailed == 0 and 0 or 1)

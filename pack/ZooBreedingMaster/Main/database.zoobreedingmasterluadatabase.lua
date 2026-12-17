@@ -5,10 +5,11 @@
 --  (docs/2026-12-15 Zoo Breeding Master spec.md).
 --  Needs BEAST 0.1.
 --
---  Release 1 plan steps Z0, Z4a, Z4 and Z5: the registration, the data kept
+--  Release 1 plan steps Z0, Z4a, Z4, Z5 and Z8: the registration, the data kept
 --  per zoo (zbm.zoo.lua, js/mods/zbm/zoostore.js), the main page
 --  (js/mods/zbm/page.js), what the planner needs from the game
---  (zbm.facts.lua), the moves (zbm.moves.lua) and the global settings
+--  (zbm.facts.lua), the moves (zbm.moves.lua), the visits to Animal
+--  Storage (zbm.fetch.lua, js/mods/zbm/hub.js) and the global settings
 --  (docs/2026-12-15 Zoo Breeding Master release 1 plan.md).
 --
 --  The game runs this file without catching errors (BEAST spec 2.55):
@@ -29,7 +30,7 @@ local Database = module(...)
 -- function sName of each of ZBM's modules that has it, the modules loaded
 -- on first use (never at this file's top level); one's error doesn't stop
 -- the others, and the first is passed on for BEAST to count and report
-local MODULES = { "ZBM.Zoo", "ZBM.Facts", "ZBM.Moves" }
+local MODULES = { "ZBM.Zoo", "ZBM.Facts", "ZBM.Moves", "ZBM.Fetch" }
 local function each(sName, ...)
 	local sErr = nil
 	for i = 1, #MODULES do
@@ -55,6 +56,7 @@ local BEASTEntry = {
 			needsBEAST = "0.1",
 			overlay = "ZooBreedingMaster/UI/ZooBreedingMasterUI",
 			park = { css = { "css/mods/zbm.css" }, scripts = { "js/mods/zbm/park.js" } },
+			hub = { css = { "css/mods/zbm.css" }, scripts = { "js/mods/zbm/hub.js" } },
 			-- at most 98rem wide, as Trade Center Master's (spec 3.1)
 			pages = { { name = "Main", title = "Zoo Breeding Master", icon = "img/icons/Icon_Heart.svg", width = 98, where = "park" } },
 			-- the global settings (spec 7.5): how hard a run searches, and the optimiser of Manual runs; BEAST's settings
@@ -74,11 +76,17 @@ local BEASTEntry = {
 			tick = { where = "park", fn = function() each("Tick") end },
 			onWorld = function(sEvent) each("OnWorld", sEvent) end,
 			onPage = function(oView, sWhere)
-				if sWhere == "park" then
-					each("Attach", oView)
-				end
+				each(sWhere == "park" and "Attach" or "AttachHub", oView)
 			end,
 		})
+	end,
+	-- a visit to Animal Storage (zbm.fetch.lua): no Move Animals screen for the animals it sent, and the player's filters back
+	AddBEASTHooks = function(fnAdd)
+		local function fetch()
+			return global.require("ZBM.Fetch")
+		end
+		fnAdd({ module = "Editors.Shared.BaseUIMode", func = "SetNewMode", around = function(...) return fetch().SetNewMode(...) end })
+		fnAdd({ module = "StartScreen.Globe.AnimalStorageHubMode", func = "_SaveSortFilterSettings", after = function() fetch().FiltersKept() end })
 	end,
 }
 

@@ -1,6 +1,6 @@
 # Zoo Breeding Master: spec (2026-12-15)
 
-Status: draft 7: Thin out now (9.1). Draft 6 was how Auto runs (4.12), its fixed rules (7.7), what the timeline's waits are (6.3), a reason in full on hover (5.4). Draft 5 was a plan that goes out of date (4.8), no quarantine step (7.6) and the moves in ZBM itself (11.1). Draft 4 was the main page's agreed look (3.4, 5.2 to 5.4, 6.3, 6.5). Every question is answered (section 15). Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and the mock-ups (section 16).
+Status: draft 8: how stored animals are brought (8.2). Draft 7 was Thin out now (9.1), draft 6 how Auto runs (4.12), its fixed rules (7.7), what the timeline's waits are (6.3), a reason in full on hover (5.4). Draft 5 was a plan that goes out of date (4.8), no quarantine step (7.6) and the moves in ZBM itself (11.1). Draft 4 was the main page's agreed look (3.4, 5.2 to 5.4, 6.3, 6.5). Every question is answered (section 15). Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and the mock-ups (section 16).
 
 ## 1. Bottom line
 
@@ -16,7 +16,7 @@ Status: draft 7: Thin out now (9.1). Draft 6 was how Auto runs (4.12), its fixed
 | Main page, All species | A timeline of Auto runs across species; the picked run's card | A BEAST page in the zoo | New |
 | Main page, one species | Its runs as cards, newest first | The same page | New |
 | Run card | One run: before and after figures, every move with its reason | Both views | New (data from Auto mode's run output) |
-| Programme panel | All species: what runs, what's next, what waits. One species: its Auto, settings, Bring to the trade centre, Thin out | The page's right side | Replaces the Species board's toolbar and the Breeding window's settings |
+| Programme panel | All species: what runs, what's next, what waits. One species: its Auto, settings, Bring from storage, Thin out | The page's right side | Replaces the Species board's toolbar and the Breeding window's settings |
 | The breeding algorithm | Plans, Auto mode, Thin out, strands | Unchanged | Kept as it is (section 10) |
 
 1.4. **Dropped:** the Species board's habitat columns and drag and drop, moving animals by hand, the Kin planner, kin badges, inbreeding alerts and their mutes, Find a mate, Compare Mates, Genealogy, Market picks, Thin out's extra board choices (9.3), and options that don't change plans (7.6). PZ2QoL's saved data is not imported: ZBM starts fresh in every zoo.
@@ -27,7 +27,7 @@ Status: draft 7: Thin out now (9.1). Draft 6 was how Auto runs (4.12), its fixed
 
 2.1. A button in the zoo's left toolbar, where the game keeps its own tools and PZ2QoL kept its launcher. It opens the main page on All species.
 
-2.2. ZBM works only in a zoo: the herd and moves exist only there. Animal Trading & Storage is the hub, where the zoo's calls stop. Bring to the trade centre (8.2) passes through the hub and back.
+2.2. ZBM works only in a zoo: the herd and moves exist only there. Animal Trading & Storage is the hub, where the zoo's calls stop. Bring from storage (8.2) passes through the hub and back.
 
 2.3. Reading stored animals needs an online Franchise (8.4).
 
@@ -237,7 +237,7 @@ These are player-wide in PZ2QoL; ZBM keeps them per species, per zoo.
 
 | Setting | Choices (default in bold) | Note |
 |---|---|---|
-| Plan with stored animals | On, **Off** | Lets a run open the storage window (Animal Trading & Storage) to send a stored animal it picked to the trade centre (8.4). The player's own Bring to the trade centre buttons (8.2) work either way |
+| Plan with stored animals | On, **Off** | Lets a run open the storage window (Animal Trading & Storage) to send a stored animal it picked to the trade centre (8.4). The player's own Bring from storage buttons (8.2) work either way |
 | Classic search | Quick, **Standard**, Long, Very long | How hard the planner searches: about the computer, not the animals. Auto always plans with Classic |
 | Optimiser, Deep search and its custom numbers | **Classic**, Deep | For Manual runs only; Auto never uses Deep |
 
@@ -262,7 +262,14 @@ Everything else is per species, per zoo.
 
 8.1. **One pool in Franchise:** the trade centre's capacity is the whole account's storage, and the game shows every stored animal as "In trade centre". An animal sent there this session still has its body in the zoo and can be moved like any trade-centre animal; after the zoo is left it is a record in storage only. Opening Trading & Storage doesn't leave the zoo: the animals sent this session are still in it afterwards, listed ones too. Moving a trade-centre animal into a habitat frees its storage slot at once.
 
-8.2. **Bring to the trade centre:** for one species ("Bring N stored adults to the trade centre") or all ("Bring all stored animals to the trade centre"). As PZ2QoL's: ZBM opens Animal Storage in the hub, ticks the animals, presses the game's own Send to Zoo, and back in the zoo sends each arrival to the trade centre, one at a time. The park has no call to take an animal out of storage.
+8.2. **Bring from storage:** a button for one species ("Bring N from storage") and one for all the zoo's species ("Bring all from storage"). The park has no call to take an animal out of storage, so a press goes there and back by itself: ZBM opens Animal Storage, presses the game's own Send to Zoo for the animals, and the game returns to the zoo, where they are in the trade centre.
+
+| Rule | What happens |
+|---|---|
+| Which animals | Adults: the zoo isn't told of stored young, and they can't breed. Not those already in this zoo (8.1), nor those listed on the Market. The count on the button is these |
+| On the way | A card covers Animal Storage: the species and how many. It asks nothing |
+| The player's filters in Animal Storage | Left alone. When they hide one of the animals they are off for the visit, and back for the next |
+| Something goes wrong (no trade centre, an animal no longer there, no list) | Back to the zoo; those that came are in the trade centre, the others still count on the button |
 
 8.3. **Listed animals:** just before each move, ZBM asks the game whether the animal is listed on the Market; if it is, the move isn't made and its row says "Listed on the Market". The call is the one the zoo's own animal list uses (`GetRelocatePreventers`, its `bListed`). Trade Center Master needs no change, and the two mods never talk to each other. PZ2QoL never checked this. A listed animal can be in the zoo: one sent to the trade centre since the zoo was opened (8.1).
 
@@ -300,7 +307,7 @@ Everything else is per species, per zoo.
 | `kinprogtune.js` | The option values (section 7) |
 | `kin.lua` | The park side: the move engine (`Kin.Move`, without its quarantine step, 7.6), species info (group and mating rules), the park-world guard |
 | `kinmoves.js` | Running a plan's moves, Stop, destinations |
-| `storagefetch.lua`, `storagesend.lua`, `tradejump.lua` | Bring to the trade centre (8.2) |
+| `storagefetch.lua`, `storagesend.lua`, `tradejump.lua` | The game's calls for Bring from storage (8.2); the code is ZBM's own |
 
 10.2. **Parity:** PZ2QoL's own breeding tests (about 8,000 lines: `kinprogramme`, `kinauto*`, `kincull`, `kinstrands`, `kin`) come with the code and must pass unchanged. A replay test runs ZBM's planner and PZ2QoL's at `d9e56bf` on the same inputs, the test suite's generated zoos and rosters from the owner's saves, and requires the same moves. Any difference is a bug until the owner says otherwise.
 
@@ -316,7 +323,7 @@ Everything else is per species, per zoo.
 | E4 settings | The global setting (7.5) | Built |
 | E5 park animal fetching | The herd: animals, genes, parents, places | Designed, not built |
 | E6 per-zoo store areas | Not needed: ZBM splits its own slot by zoo (12.1) | Not built |
-| E8 component hooks | The left-toolbar button; Animal Storage for Bring to the trade centre | Built for hub rows; the zoo toolbar is new |
+| E8 component hooks | The left-toolbar button | Built |
 | E9 park moves | Not needed: ZBM moves the animals itself, one at a time, each confirmed by the game, on BEAST's park tick. It is the only mod that does; the code can go to BEAST if another needs it | Not built |
 | E10 the UI mode | Not needed: the park tick says when the park isn't live, and the game answers each move itself (release 1 plan 9.16) | Designed, not built |
 | The park tick | Auto's schedule and the move engine | Built (phase 2) |

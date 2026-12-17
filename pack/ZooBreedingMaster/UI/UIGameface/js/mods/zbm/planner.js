@@ -144,7 +144,7 @@ export function createPlanner(env) {
         plan,
         askZoo,
         askSpecies,
-        // adults in storage by species: { <species>: n }, or null (only an online Franchise zoo says)
+        // adults in storage by species that could be brought here: { <species>: [GUID] }, or null (only an online Franchise zoo says)
         async askStored(list) {
             const v = await env.asks.ask('stored', list.join(','));
             return v && v.stored ? v.stored : null;
