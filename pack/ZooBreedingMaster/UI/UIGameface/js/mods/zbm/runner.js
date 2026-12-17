@@ -159,7 +159,10 @@ export function createRunner(env) {
         hand = entry;
         asked = todo;
         env.changed();
-        const at = env.now(), animal = env.herd.model().animals.get(todo.id), from = animal ? homeOf(animal) : '';
+        const at = env.now(), animal = env.herd.model().animals.get(todo.id);
+        // where it was when first asked: asked again after no answer, it may have left already
+        if (todo.from === undefined) todo.from = animal ? homeOf(animal) : '';
+        const { from } = todo;
         let r;
         try {
             r = env.pinned(todo.id) ? { moved: false, skip: true, why: 'You marked it "hands off"' } : await env.move(todo);
@@ -177,6 +180,7 @@ export function createRunner(env) {
             // while the zoo is paused nothing was begun: no try. Else the game may have made it all the same, so a move that
             // waited is asked again too, not looked at anew: its animal may have left already
             if (!r.paused) entry.tries += 1;
+            else todo.from = undefined;         // the player may move it meanwhile
             if (entry.tries < TRIES) {
                 (todo.wait && r.paused ? entry.waits : entry.main).unshift(todo);
                 env.changed();

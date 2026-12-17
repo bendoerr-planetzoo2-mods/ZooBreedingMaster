@@ -158,14 +158,14 @@ export function createSettings(data, token) {
             return { ids: Array.from(own), picked: false };
         },
         // one ticked or unticked. The first change keeps the others as they were; with the last one gone it is where the
-        // species lives again
+        // species lives again. One picked for a species is no longer the one a run emptied, whosever that was
         toggleHabitat(sp, model, id, name = '', sent = []) {
             const { ids, picked } = api.placesOf(sp, model, sent);
             const on = !ids.includes(String(id));
             const rest = picked ? [] : ids.filter(h => h !== String(id));
             if (picked || on || rest.length) data.habitats = mark(data.habitats, sp, model, id, on, name);
             for (const h of rest) data.habitats = mark(data.habitats, sp, model, h, true);
-            for (const h of inSection(data.emptied, sp, model)) setEmptied(sp, model, h, false);
+            for (const [h, list] of assignmentsFromSection(data.emptied, habitatPrints(model), token)) for (const x of list) if (x === sp || (on && h === String(id))) setEmptied(x, model, h, false);
         },
         // a run moved an animal, from and to a habitat's id, or 'trade'. gone: the ids of those it has moved or will, which the
         // herd may still show where they were. The last one out leaves the habitat to its species; one it goes to isn't empty
@@ -174,6 +174,14 @@ export function createSettings(data, token) {
             const kept = inSection(data.emptied, sp, model);
             if (from && from !== TRADE && !left && !kept.includes(String(from))) setEmptied(sp, model, from, true);
             if (kept.includes(String(to))) setEmptied(sp, model, to, false);
+        },
+        // a new herd: an emptied habitat somebody lives in is nobody's emptied one any more, also once they leave. One on its
+        // way out doesn't count: with a keeper's job, or in gone (as ranFrom). -> whether one was, so this is saved
+        filled(model, gone = new Set()) {
+            const lived = new Set(Array.from(model.animals.values()).filter(a => a.hab && a.alive !== false && !a.moving && !gone.has(String(a.id))).map(a => String(a.hab)));
+            const full = Array.from(assignmentsFromSection(data.emptied, habitatPrints(model), token)).filter(([h]) => lived.has(h));
+            for (const [h, list] of full) for (const sp of list) setEmptied(sp, model, h, false);
+            return full.length > 0;
         },
         // a new herd: a habitat renamed since is kept by its new name, as an empty one is found again by that alone after a
         // restart (the game numbers its habitats anew). -> whether one was, so this is saved
@@ -197,9 +205,7 @@ export function createSettings(data, token) {
             };
             data.habitats = again(data.habitats);
             data.emptied = nobody(again(data.emptied));
-            // one the species came to live in again isn't empty
-            const lives = new Set(Array.from(model.animals.values()).filter(a => a.hab && a.alive !== false).map(a => `${a.species} ${a.hab}`));
-            for (const [h, list] of assignmentsFromSection(data.emptied, habitatPrints(model), token)) for (const sp of list) if (lives.has(`${sp} ${h}`)) setEmptied(sp, model, h, false);
+            api.filled(model);
         },
 
         // ----- hands off, by the animal's GUID (Auto's ledger)

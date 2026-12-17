@@ -313,7 +313,7 @@ test('asked again after no answer, the first ask had done it: made', async () =>
     assert.deepEqual([w.asked, plan.run.moves[0].state], [['a>2'], 'planned']);
     await w.herd(h => { h.a.moving = true; h.a.hab = '2'; });
     await w.tick(AGAIN_MS);
-    assert.deepEqual([w.asked, states(plan.run), plan.run.ended, w.moved], [['a>2', 'a>2'], ['moved'], 'done', ['a 2 2']]);
+    assert.deepEqual([w.asked, states(plan.run), plan.run.ended, w.moved], [['a>2', 'a>2'], ['moved'], 'done', ['a 1 2']]);
 });
 
 test('the zoo is paused: the run waits however long that is, and says so', async () => {

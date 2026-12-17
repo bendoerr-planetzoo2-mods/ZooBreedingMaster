@@ -463,6 +463,58 @@ test('a habitat a run empties stays on its species\' list, through the whole pag
     assert.equal(where(p), true, 'the run emptied it');
     const back = await start(cut);
     assert.equal(where(back), true, 'told by the run\'s record');
+    // a zebra comes to live there and leaves again
+    const zebra = p.z.snap.animals.find(a => a.species === 'Zebra' && a.hab), home = zebra.hab;
+    for (const hab of ['77', home]) {
+        zebra.hab = hab;
+        p.snapshot();
+        assert.equal(where(p), false);
+    }
+    await settle();
+    assert.equal(JSON.parse(p.disk.slot.zoos.f_hub_1.text).emptied['77'], undefined, 'and saved');
+});
+
+test('a species that lives in no habitat: the card asks to pick one, on Auto too, and a pick sets Auto going at once', async () => {
+    const p = open({ slot: { zoos: { f_hub_1: { saved: 1, text: JSON.stringify({ auto: { v: 2, sp: { Wolf: { on: true, every: 3 } } } }) } } } });
+    for (const a of p.z.snap.animals) if (a.species === 'Wolf') Object.assign(a, { hab: '', lt: 'trade' });
+    p.on.ZBM_Zoo({ key: 'f_hub_1' });
+    await settle();
+    p.later(SETTLE_MS);
+    p.tick(TICK_MS);
+    await settle();
+    await seen(p);
+    p.button().onClick();
+    await seen(p);
+    p.mod.main.choose('Wolf');
+    await settle();
+    const nowhere = /It lives in no habitat yet: pick one under Habitats/;
+    assert.match(middle(p), nowhere);
+    assert.ok(!/No runs yet/.test(middle(p)));
+    const set = p.body.one('ZBM_right').all('ZBM_setting')[0];
+    assert.equal(set.text(), 'Habitats None: pick one');
+    assert.deepEqual([runsOf(p).length, !!p.mod.planner.job()], [0, false]);
+    set.one('ZBM_drop').fire('click');
+    p.body.one('ZBM_list').all('ZBM_listRow')[0].fire('click');
+    await seen(p);
+    assert.ok(!nowhere.test(middle(p)));
+    assert.equal(runsOf(p).length, 1, 'planned now, not after ten minutes');
+});
+
+test('the page: a tick keeps the habitat one is on its way to; one it lives in can be unticked though it doesn\'t suit it', async () => {
+    const p = await opened();
+    p.z.snap.habs.push({ id: '77', name: 'Lonely Pen', hid: 'h77' });
+    p.z.dest.habitats.push({ id: '77', name: 'Lonely Pen' });
+    p.z.dest.bySpecies.Lion[3] = { ok: false, reason: 'the water is saltwater' };
+    p.snapshot();
+    const lion = p.z.snap.animals.find(a => a.species === 'Lion' && a.hab === '1');
+    p.mod.runner.sent = () => [{ id: String(lion.id), to: '77' }];
+    p.mod.main.choose('Lion');
+    await settle();
+    const set = () => p.body.one('ZBM_right').all('ZBM_setting')[0].text();
+    assert.equal(set(), 'Habitats Habitat 1, Habitat 3, Lonely Pen');
+    p.body.one('ZBM_right').all('ZBM_setting')[0].one('ZBM_drop').fire('click');
+    p.body.one('ZBM_list').all('ZBM_listRow').find(r => r.text() === 'Habitat 3').fire('click');
+    assert.equal(set(), 'Habitats Habitat 1, Lonely Pen');
 });
 
 test('the page: two runs at one park date (the game paused) are told apart', async () => {

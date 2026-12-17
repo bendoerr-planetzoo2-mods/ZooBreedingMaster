@@ -14,6 +14,7 @@ import { drawSpeciesList } from './specieslist.js';
 import { drawTimeline, timelineOf } from './timeline.js';
 import { capital, historyOf, movedOf, onLane, runKey, seasonOf } from './words.js';
 
+const NOWHERE = 'It lives in no habitat yet: pick one under Habitats';
 export const DATE_MS = 10000;       // the park's date is asked again this often while the page shows
 export const PROGRESS_MS = 400;
 export const PRESS_MS = 1000;       // the longest a press holds back what new data draws
@@ -272,10 +273,11 @@ export function createPage(env) {
             middle.appendChild(drawCard(ui, plan.run, cardOptions({ fill: true, buttons, plan: { stale, after: ahead && name(ahead), estimates: plan.estimates } })));
             if (list.length) middle.appendChild(drawLast(ui, list[0], { seasons: seasons(), now: env.now() }));
             return;
-        } else if (whys.has(sp)) {
-            middle.appendChild(ui.add(ui.el('BEAST_pane ZBM_card'), ui.el('BEAST_soft', whys.get(sp))));
         }
         const planning = !!job && job.species === sp;
+        const lost = !!row(sp) && !env.settings().placesOf(sp, env.herd.model(), runner.sent()).ids.length;
+        const words = planning ? null : lost ? NOWHERE : whys.get(sp);
+        if (words) middle.appendChild(ui.add(ui.el('BEAST_pane ZBM_card'), ui.el('BEAST_soft', words)));
         const run = planning || S.folded ? null : speciesRun();
         const rest = list.filter(r => r !== run);
         if (run) {
@@ -286,7 +288,7 @@ export function createPage(env) {
                 } })));
         }
         if (rest.length) middle.appendChild(drawHistory(ui, rest, { seasons: seasons(), now: env.now(), keep: keep('history'), pick: pickRun }));
-        else if (!run && !planning && !whys.has(sp)) middle.appendChild(ui.add(ui.el('BEAST_pane ZBM_card ZBM_fill'), ui.el('BEAST_soft', 'No runs yet')));
+        else if (!run && !planning && !words) middle.appendChild(ui.add(ui.el('BEAST_pane ZBM_card ZBM_fill'), ui.el('BEAST_soft', 'No runs yet')));
     }
 
     // ----- the panel
@@ -318,6 +320,7 @@ export function createPage(env) {
             },
             toggleHabitat: id => {
                 settings.toggleHabitat(sp, model, id, (places().find(p => p.id === id) || {}).name || '', runner.sent());
+                if (isAuto(sp)) auto.turned(sp);        // it may have waited for one
                 changed();
             },
             togglePin: id => {
@@ -386,7 +389,7 @@ export function createPage(env) {
     }
 
     // ----- a plan
-    const WHY_WORDS = { 'no answer': 'No answer from the game', 'no animals': 'No animals', 'no habitat': 'It lives in no habitat yet: pick one under Habitats' };
+    const WHY_WORDS = { 'no answer': 'No answer from the game', 'no animals': 'No animals' };
     // the "Planning…" chip's words, while a plan is being made, the player's or Auto's; hide() stops it, show() starts it again
     let telling = false;
     function progress() {
@@ -416,7 +419,7 @@ export function createPage(env) {
         } else if (r.run) {
             plans.set(sp, r);
             env.report('info', `${sp}: planned ${r.run.moves.length} moves in ${((env.now() - r.run.start) / 1000).toFixed(1)} s`);
-        } else if (r.why !== 'stopped') {
+        } else if (r.why !== 'stopped' && r.why !== 'no habitat') {
             whys.set(sp, WHY_WORDS[r.why] || capital(r.why));
         }
         if (shown) whenFree(draw);

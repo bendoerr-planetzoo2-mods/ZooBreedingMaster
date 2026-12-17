@@ -15,12 +15,13 @@ import { isStored } from './stored.js';
 
 export const FACTS_MS = 60000;      // a species' facts are asked again after this (PZ2QoL: its rules 60 s, its places 30 s)
 
-// Where a species may go (spec 7.2). places: settings.js placesOf. The programme keeps to picked ones itself; with none
-// picked the carried planner would use every habitat the game allows, empty ones and others' too (S37: flamingos in with
-// hyenas). -> the destinations, with every habitat that isn't the species' refused; the given ones are not changed
+// Where a species may go (spec 7.2). places: settings.js placesOf. By itself the carried planner would use every habitat the
+// game allows, empty ones and others' too (S37: flamingos in with hyenas), and with some picked also those the species lives
+// in all the same (handStockedPlaces), an unticked one too. -> the destinations, with every habitat that isn't the species'
+// refused; the given ones are not changed
 export function placesFor(destinations, species, places) {
     const all = destinations.bySpecies && destinations.bySpecies[species];
-    if (!all || places.picked) return destinations;
+    if (!all) return destinations;
     const mine = Object.fromEntries(Object.entries(all).map(([h, d]) => [h, d.ok && !places.ids.includes(h) ? { ok: false, reason: 'Not one of its habitats' } : d]));
     return Object.assign({}, destinations, { bySpecies: Object.assign({}, destinations.bySpecies, { [species]: mine }) });
 }

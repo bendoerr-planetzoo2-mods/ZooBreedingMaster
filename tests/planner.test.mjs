@@ -295,6 +295,7 @@ test('where a species may go: the habitats it lives in and never another empty o
     const d = data(), s = createSettings(d, 't'), model = small();
     assert.deepEqual([at(s, 'Lion', model), at(s, 'Crab', model), at(s, 'Zebra', model)], [['1', '5'], ['1', '2'], []]);
     assert.deepEqual(at(s, 'Lion', model, [{ id: 'l3', to: '3' }, { id: 'c1', to: 'trade' }]), ['1', '3', '5'], 'one on its way to an empty habitat');
+    assert.deepEqual(at(s, 'Crab', model, [{ id: 'c1', to: 'trade' }]), ['1', '2'], 'the trade centre is no habitat');
     assert.deepEqual(d.habitats, {}, 'only looked at: nothing is kept');
     // it follows the animals
     assert.deepEqual(at(s, 'Lion', small(LIVES.map(x => (x[0] === 'l2' ? ['l2', 'Lion', '3'] : x)))), ['1', '3']);
@@ -320,6 +321,12 @@ test('a habitat a run emptied stays its species\', also after a restart; one the
     const three = small(LIVES.concat([['l4', 'Lion', '1'], ['l5', 'Lion', '1']]));
     s.ranFrom('Lion', three, '1', 'trade', new Set(['l1', 'l4']));
     assert.deepEqual(d.emptied, {});
+    // one a keeper carries away counts as gone
+    const off = small(LIVES.concat([['l4', 'Lion', '5']]));
+    off.animals.get('l4').moving = true;
+    const e = createSettings(data(), 't1');
+    e.ranFrom('Lion', off, '5', '1', new Set(['l2']));
+    assert.deepEqual(at(e, 'Lion', small([LIVES[0]])), ['1', '5']);
     // the last one of pen 5 goes to pen 1, and a crab that only passes through the trade centre leaves nothing
     s.ranFrom('Lion', model, '5', '1', new Set(['l2']));
     s.ranFrom('Crab', model, 'trade', '2', new Set(['c4']));
@@ -333,6 +340,18 @@ test('a habitat a run emptied stays its species\', also after a restart; one the
     const given = createSettings(clone(d), 't1');
     given.toggleHabitat('Crab', after, '5');
     assert.deepEqual([at(given, 'Lion', after), at(given, 'Crab', after)], [['1'], ['1', '2', '5']]);
+    given.toggleHabitat('Crab', after, '5');
+    assert.deepEqual(at(given, 'Lion', after), ['1'], 'nor once that is taken back');
+    // each new herd: somebody lives there, and from then on it isn't the one the run emptied
+    const seen = list => { const x = createSettings(clone(d), 't1'); const was = [x.filled(after), x.filled(small(list)), x.filled(small(list))]; return [was, at(x, 'Lion', after)]; };
+    assert.deepEqual(seen(LIVES.map(x => (x[0] === 'c4' ? ['c4', 'Crab', '5'] : x[0] === 'l2' ? ['l2', 'Lion', '1'] : x))), [[false, true, false], ['1']], 'a crab came and went');
+    assert.deepEqual(seen(LIVES), [[false, true, false], ['1']], 'the player put a lion back and took it away');
+    // but not the last one itself, while the herd still shows it there
+    const slow = createSettings(clone(d), 't1');
+    assert.equal(slow.filled(model, new Set(['l2'])), false);
+    const carried = small();
+    carried.animals.get('l2').moving = true;
+    assert.deepEqual([slow.filled(carried), at(slow, 'Lion', after)], [false, ['1', '5']]);
     // the next load: other entity ids
     const later = small();
     const id = h => `9${h}`;
@@ -408,7 +427,7 @@ test('a plan keeps to the species\' own habitats, or to the picked ones; a speci
     const before = JSON.stringify(dest);
     const to = places => Object.entries(placesFor(dest, 'Lion', places).bySpecies.Lion).filter(([, x]) => x.ok).map(([h]) => h);
     assert.deepEqual(to({ ids: ['1', '5'], picked: false }), ['1']);
-    assert.deepEqual(to({ ids: ['2'], picked: true }), ['1', '2', '3'], 'picked: the programme keeps to them itself');
+    assert.deepEqual(to({ ids: ['2'], picked: true }), ['2']);
     assert.equal(placesFor(dest, 'Lion', { ids: ['1'], picked: false }).bySpecies.Lion[2].reason, 'Not one of its habitats');
     assert.equal(placesFor(dest, 'Lion', { ids: ['1'], picked: false }).bySpecies.Crab, dest.bySpecies.Crab);
     assert.equal(JSON.stringify(dest), before);
@@ -421,7 +440,7 @@ test('a plan keeps to the species\' own habitats, or to the picked ones; a speci
     lone.settings.toggleHabitat(sp, lone.herd.model(), lone.z.snap.habitats[0].id);
     assert.ok((await lone.planner.plan(sp, 'auto')).run);
     // whole plans on seeded zoos, where every habitat suits every species and one stands empty; then with that one picked
-    let into = 0, empty = 0, moves = 0;
+    let into = 0, empty = 0, moves = 0, unticked = 0;
     for (let i = 1; i <= 14; i++) {
         const { z, planner, settings, herd } = setup(i, { open: true });
         const names = new Map(z.snap.habitats.map(h => [h.name, h.id]));
@@ -433,6 +452,16 @@ test('a plan keeps to the species\' own habitats, or to the picked ones; a speci
                 moves += 1;
                 assert.ok(live(names.get(m.to), sp), `zoo ${i}: ${sp} to ${m.to}, where none of it lives`);
             }
+            // one of its own unticked: nobody goes there
+            const own = settings.placesOf(sp, herd.model()).ids;
+            for (const h of own.length > 1 && i < 8 ? own : []) {
+                settings.toggleHabitat(sp, herd.model(), h);
+                unticked += 1;
+                assert.ok((await planner.plan(sp, unticked % 2 ? 'auto' : 'manual')).todo.every(t => t.to !== h), `zoo ${i}: ${sp} into ${h}, which is unticked`);
+                settings.toggleHabitat(sp, herd.model(), h);
+            }
+            for (const h of settings.placesOf(sp, herd.model()).picked ? own : []) settings.toggleHabitat(sp, herd.model(), h);
+            assert.equal(settings.placesOf(sp, herd.model()).picked, false);
             settings.toggleHabitat(sp, herd.model(), 'free');
             const picked = (await planner.plan(sp, 'manual')).run.moves.filter(m => names.has(m.to));
             for (const m of picked) assert.ok(live(names.get(m.to), sp) || m.to === 'Free', `zoo ${i}: ${sp} to ${m.to}`);
@@ -441,7 +470,7 @@ test('a plan keeps to the species\' own habitats, or to the picked ones; a speci
             into += raw.moves.filter(m => m.to !== 'trade' && live(String(m.to)) && !live(String(m.to), sp)).length;
         }
     }
-    assert.ok(moves > 50 && empty > 10 && into > 10, `${moves} moves, ${empty} to the empty habitat once picked; the carried planner alone sends ${into} in with others`);
+    assert.ok(moves > 50 && empty > 10 && into > 10 && unticked > 15, `${unticked} unticked; ${moves} moves, ${empty} to the empty habitat once picked; the carried planner alone sends ${into} in with others`);
 });
 
 test('an empty habitat one of its own is on its way to is the species\': the plan knows who is expected there', async () => {

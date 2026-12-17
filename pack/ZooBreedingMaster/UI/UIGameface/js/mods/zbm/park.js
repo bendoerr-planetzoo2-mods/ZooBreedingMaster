@@ -84,7 +84,11 @@ export function install(env) {
                 settings.rekey(herd.model());
                 if (settleRuns(runs(), herd.model(), runner.going(), settings.ledger, (sp, from) => settings.ranFrom(sp, herd.model(), from, ''))) save();
             }
-            else if (settings.renamed(herd.model())) save();
+            else {
+                const model = herd.model();
+                const changed = [settings.renamed(model), settings.filled(model, new Set(runner.sent().map(m => String(m.id))))];
+                if (changed.includes(true)) save();
+            }
             fn();
         });
     }, NAME);
