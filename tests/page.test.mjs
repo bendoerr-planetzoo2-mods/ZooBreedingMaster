@@ -247,7 +247,7 @@ function open(over = {}) {
         if (n !== 'ZBM_Ask') return;
         const [i, kind, sp] = v.split('\t');
         asked.push(kind);
-        const answer = kind === 'zoo' ? { mode: 'franchise', year: 71, month: 2, monthProp: 0.5, tcMax: 150, tcCount: 10 } : kind === 'stock' ? (over.stock || {})[sp] || { animals: [], anc: {} } : kind === 'stored' ? { stored: Object.fromEntries(sp.split(',').map(s => [s, storage[s] || []])) }
+        const answer = kind === 'zoo' ? Object.assign({ mode: 'franchise', year: 71, month: 2, monthProp: 0.5, tcMax: 150, tcCount: 10 }, over.zoo) : kind === 'stock' ? (over.stock || {})[sp] || { animals: [], anc: {} } : kind === 'stored' ? { stored: Object.fromEntries(sp.split(',').map(s => [s, storage[s] || []])) }
             : { destinations: z.dest, info: z.info[sp] };
         queueMicrotask(() => on.ZBM_Answer(i, 1, 1, JSON.stringify(answer)));
     } };
@@ -423,6 +423,39 @@ test('the page: a species\' habitats first on its panel, the ones it lives in ti
     assert.ok(Object.values(p.mod.zoo.data().habitats).some(e => e.name === 'Den'));
     await settle();
     assert.equal(saved(), true);
+});
+
+test('the page: how much of the storage is used, above the panel of each view, with the game\'s answer every ten seconds', async () => {
+    const zoo = { tcMax: undefined };
+    const p = await opened({ zoo });
+    const room = () => p.body.one('ZBM_room'), full = () => room().classList.contains('ZBM_roomFull');
+    assert.equal(room().text(), 'Storage –', 'not told yet');
+    Object.assign(zoo, { tcMax: 250, tcCount: 219 });
+    p.tick(DATE_MS);
+    await settle();
+    assert.deepEqual([room().text(), room().one('ZBM_roomFill').style.width, full()], ['Storage 219/250', '87.6%', false]);
+    assert.ok(p.body.one('ZBM_right').children[0] === room() && /^All species/.test(p.body.one('ZBM_rightPanel').text()));
+    p.mod.main.choose(p.z.species[0]);
+    await settle();
+    // it changes without the panel's buttons being drawn again
+    const button = p.body.one('ZBM_rightPanel').all('BEAST_button')[0];
+    zoo.tcCount = 251;
+    p.tick(DATE_MS);
+    await settle();
+    assert.deepEqual([room().text(), room().one('ZBM_roomFill').style.width, full()], ['Storage 251/250', '100.0%', true]);
+    assert.equal(p.body.one('ZBM_rightPanel').all('BEAST_button')[0], button);
+    const tip = () => { room().fire('mouseenter'); return p.body.one('ZBM_tip') || p.doc.body.one('ZBM_tip'); };
+    assert.match(tip().text(), /^Animals in storage, from all your zoos\. When it is full, no run can send one away$/);
+    // the count isn't told once: the last one stays
+    zoo.tcCount = undefined;
+    p.tick(DATE_MS);
+    await settle();
+    assert.equal(room().text(), 'Storage 251/250');
+    Object.assign(zoo, { mode: 'sandbox', tcCount: 3 });
+    p.tick(DATE_MS);
+    await settle();
+    assert.deepEqual([room().text(), full()], ['Trade center 3/250', false]);
+    assert.match(tip().text(), /^Animals at the trade center\./);
 });
 
 test('the page: a species\' own habitats come first in the list, the others it could go to below', async () => {

@@ -6,7 +6,7 @@
 // species: looked over on a Manual one, at once on Auto (spec 9.1). No game imports, so Node tests it.
 import { createUi, RECHECK_MS } from './ui.js';
 import { cardRows, drawCard, drawHistory, drawLast, planCard } from './card.js';
-import { drawAllPanel, drawMorePanel, drawSpeciesPanel } from './panel.js';
+import { createRoom, drawAllPanel, drawMorePanel, drawSpeciesPanel } from './panel.js';
 import { visitOf } from './fetch.js';
 import { habRef } from './kinautoledger.js';
 import { placeName } from './run.js';
@@ -40,8 +40,9 @@ export function createPage(env) {
 
     // ----- the page's frame: built once
     const root = ui.el('ZBM_main');
-    const left = ui.el('ZBM_left'), middle = ui.el('ZBM_middle'), right = ui.el('ZBM_right');
-    env.body.appendChild(ui.add(root, left, middle, right));
+    const left = ui.el('ZBM_left'), middle = ui.el('ZBM_middle'), right = ui.el('ZBM_rightPanel');
+    const room = createRoom(ui);
+    env.body.appendChild(ui.add(root, left, middle, ui.add(ui.el('ZBM_right'), room.root, right)));
     left.appendChild(ui.search('Species Search', () => S.query, t => {
         S.query = t;
         tops.species = 0;
@@ -383,6 +384,7 @@ export function createPage(env) {
     }
 
     function draw() {
+        room.show(env.planner.zoo());
         drawLeft();
         drawMiddle();
         drawRight();
@@ -433,6 +435,7 @@ export function createPage(env) {
         const mine = showing;
         await env.planner.askZoo();
         if (!shown || mine !== showing) return;
+        room.show(env.planner.zoo());
         whenFree(drawLeft);
         whenFree(drawMiddle);
         later(askDate, DATE_MS);
