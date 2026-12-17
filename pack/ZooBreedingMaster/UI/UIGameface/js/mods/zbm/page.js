@@ -8,10 +8,13 @@ import { createUi, RECHECK_MS } from './ui.js';
 import { cardRows, drawCard, drawHistory, drawLast, planCard } from './card.js';
 import { drawAllPanel, drawMorePanel, drawSpeciesPanel } from './panel.js';
 import { visitOf } from './fetch.js';
+import { habRef } from './kinautoledger.js';
+import { placeName } from './run.js';
 import { drawSpeciesList } from './specieslist.js';
 import { drawTimeline, timelineOf } from './timeline.js';
 import { capital, historyOf, movedOf, onLane, runKey, seasonOf } from './words.js';
 
+const NOWHERE = 'It lives in no habitat yet: pick one under Habitats';
 export const DATE_MS = 10000;       // the park's date is asked again this often while the page shows
 export const PROGRESS_MS = 400;
 export const PRESS_MS = 1000;       // the longest a press holds back what new data draws
@@ -165,12 +168,8 @@ export function createPage(env) {
         ui.closeList();
         ui.hideTip();
         draw();
-        // its habitats, for More settings: the planner keeps the answer a minute
-        if (sp && ready()) {
-            env.planner.askSpecies(sp).then(v => {
-                if (v && shown && S.chosen === sp && S.more) whenFree(drawRight);
-            });
-        }
+        // the habitats it could go to, for the list on its panel
+        if (sp && ready()) env.planner.askSpecies(sp);
     }
 
     // ----- the middle
@@ -274,10 +273,11 @@ export function createPage(env) {
             middle.appendChild(drawCard(ui, plan.run, cardOptions({ fill: true, buttons, plan: { stale, after: ahead && name(ahead), estimates: plan.estimates } })));
             if (list.length) middle.appendChild(drawLast(ui, list[0], { seasons: seasons(), now: env.now() }));
             return;
-        } else if (whys.has(sp)) {
-            middle.appendChild(ui.add(ui.el('BEAST_pane ZBM_card'), ui.el('BEAST_soft', whys.get(sp))));
         }
         const planning = !!job && job.species === sp;
+        const lost = !!row(sp) && !env.settings().placesOf(sp, env.herd.model(), runner.sent()).ids.length;
+        const words = planning ? null : lost ? NOWHERE : whys.get(sp);
+        if (words) middle.appendChild(ui.add(ui.el('BEAST_pane ZBM_card'), ui.el('BEAST_soft', words)));
         const run = planning || S.folded ? null : speciesRun();
         const rest = list.filter(r => r !== run);
         if (run) {
@@ -288,7 +288,7 @@ export function createPage(env) {
                 } })));
         }
         if (rest.length) middle.appendChild(drawHistory(ui, rest, { seasons: seasons(), now: env.now(), keep: keep('history'), pick: pickRun }));
-        else if (!run && !planning && !whys.has(sp)) middle.appendChild(ui.add(ui.el('BEAST_pane ZBM_card ZBM_fill'), ui.el('BEAST_soft', 'No runs yet')));
+        else if (!run && !planning && !words) middle.appendChild(ui.add(ui.el('BEAST_pane ZBM_card ZBM_fill'), ui.el('BEAST_soft', 'No runs yet')));
     }
 
     // ----- the panel
@@ -299,20 +299,28 @@ export function createPage(env) {
     function settingOptions(sp) {
         const settings = env.settings();
         const model = env.herd.model();
-        const facts = env.planner.facts(sp);
-        const dest = facts && facts.destinations;
-        const ok = (dest && dest.bySpecies && dest.bySpecies[sp]) || {};
-        const places = (dest ? dest.habitats : []).map(h => ({ id: h.id, name: h.name, ok: ok[h.id] ? ok[h.id].ok : undefined, why: ok[h.id] ? ok[h.id].reason : null }))
-            .sort((a, b) => (a.ok === false) - (b.ok === false) || (a.name < b.name ? -1 : 1));
+        const own = () => settings.placesOf(sp, model, runner.sent()).ids, at = own();
+        // an empty one has its name in the herd's list of habitats only, or not yet there either
+        const nameOf = id => habRef(model, id).n || placeName(model, id, (env.planner.facts(sp) || {}).destinations);
+        // read as the list opens, as the game tells them a moment after the species was chosen: till then its own only. Its own
+        // first, then the others it could go to; the order stays while the list is open
+        const places = () => {
+            const facts = env.planner.facts(sp), dest = facts && facts.destinations;
+            const ok = (dest && dest.bySpecies && dest.bySpecies[sp]) || {};
+            return (dest ? dest.habitats : at.map(id => ({ id, name: nameOf(id) }))).map(h => ({ id: h.id, name: nameOf(h.id), ok: ok[h.id] ? ok[h.id].ok : undefined, why: ok[h.id] ? ok[h.id].reason : null }))
+                .sort((a, b) => at.includes(b.id) - at.includes(a.id) || (a.ok === false) - (b.ok === false) || (a.name < b.name ? -1 : 1));
+        };
         const animals = Array.from(model.animals.values()).filter(a => a.species === sp).sort((a, b) => (a.name < b.name ? -1 : 1));
         return {
             settings, species: sp, name: name(sp), host: root, model, places, animals, keep: keep('panel'),
+            own, ownNames: at.map(nameOf).sort(),
             set: (key, value) => {
                 settings.set(sp, key, value, months());
                 changed();
             },
             toggleHabitat: id => {
-                settings.toggleHabitat(sp, model, id, (places.find(p => p.id === id) || {}).name || '');
+                settings.toggleHabitat(sp, model, id, (places().find(p => p.id === id) || {}).name || '', runner.sent());
+                if (isAuto(sp)) auto.turned(sp);        // it may have waited for one
                 changed();
             },
             togglePin: id => {
@@ -411,7 +419,7 @@ export function createPage(env) {
         } else if (r.run) {
             plans.set(sp, r);
             env.report('info', `${sp}: planned ${r.run.moves.length} moves in ${((env.now() - r.run.start) / 1000).toFixed(1)} s`);
-        } else if (r.why !== 'stopped') {
+        } else if (r.why !== 'stopped' && r.why !== 'no habitat') {
             whys.set(sp, WHY_WORDS[r.why] || capital(r.why));
         }
         if (shown) whenFree(draw);

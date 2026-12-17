@@ -48,7 +48,7 @@ function zoo(next, list, moves = {}) {
     const shared = { planner, herd, runs: () => data.runs, save: () => { z.saves += 1; }, settings: () => settings, stale: () => z.stale,
         watch: fn => { watchers.add(fn); return () => watchers.delete(fn); }, refresh: () => { z.refreshed += 1; }, changed() {}, now: () => now,
         setTimeout: (fn, ms) => { id += 1; timers.set(id, [fn, now + ms, ms]); return id; }, clearTimeout: i => timers.delete(i), report: (...a) => z.reports.push(a.join(' ')) };
-    const runner = createRunner(Object.assign({}, shared, { months: () => month, pinned: () => false, moved() {}, pauseMs: () => PAUSE,
+    const runner = createRunner(Object.assign({}, shared, { months: () => month, pinned: () => false, unticked: () => false, moved() {}, pauseMs: () => PAUSE,
         move: todo => { log.push(`${todo.id}>${todo.to}`); if (z.silent) return Promise.resolve({ moved: false, why: 'wait', again: true }); if (z.slow) return new Promise(r => { z.slow.push(() => r({ moved: true, why: '' })); }); const a = list.find(x => x.id === todo.id); a.hab = todo.to; return Promise.resolve({ moved: true, why: '' }); } }));
     const auto = createAuto(Object.assign({}, shared, { runner }));
     const settle = () => new Promise(r => setTimeout(r, 0));
