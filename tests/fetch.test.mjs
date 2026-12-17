@@ -66,22 +66,23 @@ test('the visit: the card with each species, the rows told once the list has sto
     h.list([row('animal_0'), row('animal_1', { isMoving: true }), row('animal_2', { isShoal: true }), row('animal_3', { auctionTimerSeconds: 60 }), row('animal_4', { auctionTimerSeconds: undefined })]);
     h.t.tick(STEADY_MS);
     assert.deepEqual(h.sent[1], ['ZBM_VisitRows', 'f1\tanimal_0,animal_4'], 'not one on its way, a shoal, or one listed');
-    // the player's filters went off: looked at again, though nothing changed in the list
-    h.on.ZBM_VisitAgain('f9');
-    h.t.tick(STEADY_MS);
-    assert.equal(h.sent.length, 2);
-    // asked while the list is being built again: not from half of it
-    h.list([row('animal_0')], false);
-    h.on.ZBM_VisitAgain('f1');
-    h.t.tick(STEADY_MS);
-    assert.equal(h.sent.length, 2);
-    h.list([row('animal_0'), row('animal_4')]);
-    h.t.tick(STEADY_MS);
-    assert.deepEqual(h.sent[2], ['ZBM_VisitRows', 'f1\tanimal_0,animal_4']);
     h.on.ZBM_VisitEnd('f9');
     assert.equal(h.v.visiting(), true);
     h.on.ZBM_VisitEnd('f1');
     assert.deepEqual([h.v.visiting(), h.body.children.length, h.heard(), h.t.size()], [false, 0, null, 0], 'nothing is left');
+});
+
+test('the visit: an empty list is one still to come, also the one BEAST calls complete after 3 s', () => {
+    const h = hub();
+    h.list([]);
+    h.on.ZBM_Visit('f1', 'Lion=1');
+    h.t.tick(STEADY_MS);
+    h.list([]);
+    h.t.tick(STEADY_MS);
+    assert.equal(h.sent.length, 1, 'nothing is told of it');
+    h.list([row('animal_3')]);
+    h.t.tick(STEADY_MS);
+    assert.deepEqual(h.sent[1], ['ZBM_VisitRows', 'f1\tanimal_3']);
 });
 
 test('the visit: a list that is there already, many species as one line, no list at all', () => {

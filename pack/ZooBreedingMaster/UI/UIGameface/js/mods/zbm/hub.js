@@ -5,7 +5,6 @@
 //
 //   Lua -> page  ZBM_Visit(id, "species=n,species=n")   Storage is being opened for these animals
 //   page -> Lua  ZBM_VisitRows "id<TAB>slot,slot,..."   every row that could be sent
-//   Lua -> page  ZBM_VisitAgain(id)                     some are missing: the player's filters are off now, look again
 //   page -> Lua  ZBM_VisitOver "id"                     the list never came: back to the zoo
 //   Lua -> page  ZBM_VisitEnd(id)                       sent, or given up: the card goes
 //   page -> Lua  ZBM_VisitHello ""                      this page is ready (Lua tells a visit already begun)
@@ -66,16 +65,16 @@ export function createVisit(env) {
         visit = null;
     }
 
-    // the list is there: told to Lua once it has stood still. rows() has no rows while the list is being rebuilt
+    // the list is there: told to Lua once it has stood still. An empty one is still coming: BEAST calls a list complete after
+    // 3 s without rows, and before this visit it was closed
     function look() {
         const v = visit;
         env.clearTimeout(v.steady);
         v.steady = env.setTimeout(() => {
-            const { rows, complete } = env.rows();
-            if (!complete) return;
-            env.engine.trigger('ZBM_VisitRows', `${v.id}\t${rows.filter(sendable).map(slotOf).join(',')}`);
+            env.engine.trigger('ZBM_VisitRows', `${v.id}\t${env.rows().rows.filter(sendable).map(slotOf).join(',')}`);
         }, STEADY_MS);
     }
+    const listed = () => env.rows().complete && env.rows().rows.length > 0;
 
     env.engine.on('ZBM_Visit', (id, what) => {
         end();
@@ -86,15 +85,12 @@ export function createVisit(env) {
             env.engine.trigger('ZBM_VisitOver', v.id);
             end();
         }, GIVE_UP_MS);
-        v.off = env.subscribe(VISIT_FIELDS, ({ complete }) => {
+        v.off = env.subscribe(VISIT_FIELDS, () => {
             if (visit !== v) return;
-            if (complete) look();
+            if (listed()) look();
             else env.clearTimeout(v.steady);
         });
-        if (env.rows().complete) look();
-    });
-    env.engine.on('ZBM_VisitAgain', id => {
-        if (visit && visit.id === String(id)) look();
+        if (listed()) look();
     });
     env.engine.on('ZBM_VisitEnd', id => {
         if (visit && visit.id === String(id)) end();

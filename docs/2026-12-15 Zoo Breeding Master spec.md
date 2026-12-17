@@ -268,8 +268,8 @@ Everything else is per species, per zoo.
 |---|---|
 | Which animals | Adults: the zoo isn't told of stored young, and they can't breed. Not those already in this zoo (8.1), nor those listed on the Market. The count on the button is these |
 | On the way | A card covers Animal Storage: the species and how many. It asks nothing |
-| The player's filters in Animal Storage | Left alone. When they hide one of the animals they are off for the visit, and back for the next |
-| Something goes wrong (no trade centre, an animal no longer there, no list) | Back to the zoo; those that came are in the trade centre, the others still count on the button |
+| The player's filters in Animal Storage | Off for the visit, as they could hide one of the animals, and back for the player's next |
+| Something goes wrong (no trade centre, an animal no longer there, no list) | Back to the zoo, and the panel says what ("2 of 3 came"). Those that came are in the trade centre, the others still count on the button |
 
 8.3. **Listed animals:** just before each move, ZBM asks the game whether the animal is listed on the Market; if it is, the move isn't made and its row says "Listed on the Market". The call is the one the zoo's own animal list uses (`GetRelocatePreventers`, its `bListed`). Trade Center Master needs no change, and the two mods never talk to each other. PZ2QoL never checked this. A listed animal can be in the zoo: one sent to the trade centre since the zoo was opened (8.1).
 

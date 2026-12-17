@@ -554,6 +554,7 @@ test('Bring from storage: one visit for a species or for all, the counts after i
     assert.ok(p.refreshed() > before, 'the herd is read again');
     assert.match(p.body.one('ZBM_right').text(), /In storage Adults 1 Species 1 Bring all from storage/);
     assert.equal(off('Bring all from storage'), false);
+    assert.match(p.body.one('ZBM_right').text(), /2 of 3 came$/);
     assert.ok(p.reports.some(r => /from storage: 2 of 3 in/.test(r)));
     // one species; another has none, and no button
     p.mod.main.choose('Wolf');
@@ -562,9 +563,11 @@ test('Bring from storage: one visit for a species or for all, the counts after i
     p.on.ZBM_Fetched('f2', '', 'Animal Storage didn\'t open');
     await settle();
     assert.equal(off('Bring 1 from storage'), false, 'it can be tried again');
+    assert.match(p.body.one('ZBM_right').text(), /Animal Storage didn't open$/, 'and why, where it was pressed');
     assert.ok(p.reports.some(r => /warn from storage: 0 of 1 in .*: Animal Storage didn't open/.test(r)));
     p.mod.main.choose('Lion');
     assert.ok(!p.body.all('BEAST_button').some(b => /^Bring/.test(b.text())));
+    assert.ok(!/didn't open/.test(p.body.one('ZBM_right').text()));
 });
 
 test('a plan out of date: the card says what changed, and Plan again takes the place of Move now', async () => {

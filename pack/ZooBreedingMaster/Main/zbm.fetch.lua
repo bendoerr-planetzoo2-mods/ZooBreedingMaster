@@ -22,8 +22,10 @@
 --  START_S for the zoo isn't made any more ("wait").
 --  The hub page's events are told in hub.js.
 --
---  The player's filters in Animal Storage can hide a wanted animal. Only
---  then they are taken off for the visit, and put back as it ends.
+--  The player's filters in Animal Storage could hide a wanted animal, so a
+--  visit has none: as Storage opens the game would load the player's
+--  (Fetch.LoadFilters), and as it closes it keeps the visit's
+--  (Fetch.FiltersKept); the player's are put back for the next time.
 --  State lives in the global ZBMState (BEAST spec 2.46).
 -----------------------------------------------------------------------
 local global   = _G
@@ -52,7 +54,7 @@ end
 local S = global.ZBMState
 if type(S.tFetch) ~= "table" then
 	-- tJob: { oView, sId, bWaits, tWant (GUID -> species), nAsked, sStage ("ask", "open", "sent", "back"), nAt, sWhy }
-	-- tHub.oView: the hub page; weak, as a kept view crashed the game at quit. tFilters: the player's, taken off
+	-- tHub.oView: the hub page; weak, as a kept view crashed the game at quit. tFilters.v: the player's, while a visit has none
 	S.tFetch = { tJob = nil, tHub = global.setmetatable({}, { __mode = "v" }), tFilters = nil }
 end
 local F = S.tFetch
@@ -86,12 +88,19 @@ local function inZoo(animals, sGuid)
 end
 Fetch.InZoo = inZoo
 
+-- the trade centre's animals and room, for the log: in Franchise it counts the whole storage, so a visit changes neither
+local function roomText(tAPIs)
+	local bOk, s = pcall(function() return tAPIs.park:GetNumberOfAnimalsInTradeCentre() .. " of " .. tAPIs.park:GetTradeCentreMaxCapacity() end)
+	return bOk and s or "unknown"
+end
+
 local function worlds()
 	return api.game.GetEnvironment():RequireInterface("Interfaces.IBackgroundWorldDataManager")
 end
 
-local function answer(tJob, tAnimals, sWhy)
+local function answer(tJob, tAPIs, sWhy)
 	F.tJob = nil
+	local tAnimals = tAPIs and tAPIs.animals
 	local tHere, nWant = {}, 0
 	for sGuid in pairs(tJob.tWant) do
 		local e = tAnimals ~= nil and inZoo(tAnimals, sGuid) or nil
@@ -102,7 +111,7 @@ local function answer(tJob, tAnimals, sWhy)
 	end
 	if tJob.sStage ~= "ask" then
 		log(#tHere == nWant and "info" or "warn", #tHere .. " of " .. nWant .. " in the zoo" .. (sWhy and (": " .. sWhy) or "")
-			.. string.format(" (%.1f s)", now() - tJob.nAsked))
+			.. string.format(" (%.1f s); trade centre ", now() - tJob.nAsked) .. tostring(tJob.sRoom) .. ", now " .. roomText(tAPIs))
 	end
 	tJob.oView:TriggerEventAtNextAdvance("ZBM_Fetched", tJob.sId, table.concat(tHere, ","), sWhy or "")
 end
@@ -175,20 +184,20 @@ Fetch.Tick = function()
 		end
 		local sWhy = askWhy(tJob, tAPIs)
 		if sWhy ~= nil then
-			answer(tJob, tAPIs.animals, sWhy ~= "" and sWhy or nil)
+			answer(tJob, tAPIs, sWhy ~= "" and sWhy or nil)
 			return
 		end
-		tJob.sStage, tJob.nAt = "open", now()
+		tJob.sStage, tJob.nAt, tJob.sRoom = "open", now(), roomText(tAPIs)
 		local bOk, sErr = pcall(openStorage)
 		if not bOk then
 			log("error", "not opened: " .. tostring(sErr))
-			answer(tJob, tAPIs.animals, "Animal Storage didn't open")
+			answer(tJob, tAPIs, "Animal Storage didn't open")
 		end
 		return
 	end
 	if tJob.sStage == "open" then
 		if now() - tJob.nAt > OPEN_S then
-			answer(tJob, tAPIs.animals, "Animal Storage didn't open")
+			answer(tJob, tAPIs, "Animal Storage didn't open")
 		end
 		return
 	end
@@ -205,7 +214,7 @@ Fetch.Tick = function()
 			end
 		end
 	end
-	answer(tJob, tAPIs.animals, tJob.sWhy)
+	answer(tJob, tAPIs, tJob.sWhy)
 end
 
 -- around the game's BaseUIMode.SetNewMode: its Move Animals screen isn't opened for the animals this visit sent
@@ -271,22 +280,18 @@ local function tellVisit()
 	oView:TriggerEventAtNextAdvance("ZBM_Visit", tJob.sId, table.concat(tList, ","))
 end
 
--- back to the zoo, as the game's own Send to Zoo does it (AnimalStorageHubMode.OnSendAnimalsToZoo)
-local function leave(tJob, sStage, sWhy)
+-- the visit is over: the hub page's card goes
+local function over(tJob, sStage, sWhy)
 	tJob.sStage, tJob.sWhy = sStage, sWhy
 	if F.tHub.oView ~= nil then
 		F.tHub.oView:TriggerEventAtNextAdvance("ZBM_VisitEnd", tJob.sId)
 	end
-	worlds():GetWorldTransitionScreenUI():ShowWorldTransition(true)
 end
 
--- the player's filters off, so every stored animal is in the list
-local function unfilter()
-	local hub = api.planetHub
-	F.tFilters = hub.StorageUIGetSortFilterSettings()
-	hub.StorageUIResetFiltersToDefault()
-	hub.StorageUIClearFilterText()
-	hub.StorageUIRequestData()
+-- back to the zoo, as the game's own Send to Zoo does it (AnimalStorageHubMode.OnSendAnimalsToZoo)
+local function leave(tJob, sStage, sWhy)
+	over(tJob, sStage, sWhy)
+	worlds():GetWorldTransitionScreenUI():ShowWorldTransition(true)
 end
 
 -- the list's rows ("id<TAB>slot,slot"): the wanted ones are found and sent in one go, so no row can change in between
@@ -318,12 +323,6 @@ Fetch.Rows = function(v)
 	end
 	table.sort(tText)
 	log("info", #tSlots .. " of " .. nWant .. " found in " .. nRows .. " rows (" .. table.concat(tText, ", ") .. ")")
-	if #tSlots < nWant and not tJob.bUnfiltered then
-		tJob.bUnfiltered, tJob.tSent = true, {}
-		unfilter()
-		F.tHub.oView:TriggerEventAtNextAdvance("ZBM_VisitAgain", tJob.sId)
-		return
-	end
 	if #tSlots == 0 then
 		leave(tJob, "back", "No longer in storage")
 		return
@@ -346,10 +345,21 @@ Fetch.AttachHub = function(oView)
 	listen(oView, "ZBM_VisitOver", Fetch.Over)
 end
 
--- after the game has kept its filters for the next visit (AnimalStorageHubMode._SaveSortFilterSettings): the player's again
+-- around the game's loading of the player's filters as Storage opens, just before it asks for the list
+-- (AnimalStorageHubMode._LoadSortFilterSettings): a visit has none
+Fetch.LoadFilters = function(fnNext, ...)
+	if F.tJob == nil or F.tJob.sStage ~= "open" then
+		return fnNext(...)
+	end
+	F.tFilters = { v = global.require(STORAGE_MODE).tSortFilterSettings }
+	api.planetHub.StorageUIResetFiltersToDefault()
+	api.planetHub.StorageUIClearFilterText()
+end
+
+-- after the game has kept the filters as Storage closes (AnimalStorageHubMode._SaveSortFilterSettings): the player's again
 Fetch.FiltersKept = function()
 	if F.tFilters ~= nil then
-		global.require(STORAGE_MODE).tSortFilterSettings = F.tFilters
+		global.require(STORAGE_MODE).tSortFilterSettings = F.tFilters.v
 		F.tFilters = nil
 	end
 end
@@ -361,7 +371,7 @@ Fetch.OnWorld = function(sEvent)
 		tellVisit()
 	elseif sEvent == "hub-close" and tJob ~= nil and tJob.sStage == "open" then
 		-- the player went back before anything was sent
-		tJob.sStage, tJob.sWhy = "back", "Nothing was sent"
+		over(tJob, "back", "Nothing was sent")
 	elseif sEvent == "park-close" then
 		F.tJob = nil
 	end

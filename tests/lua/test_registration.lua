@@ -61,11 +61,13 @@ tEntry.AddBEASTHooks(function(t) tHooks[t.func] = t end)
 local tCalls = {}
 package.loaded["ZBM.Fetch"] = {
 	SetNewMode = function(fnNext, sMode) tCalls[#tCalls + 1] = sMode return fnNext(sMode) end,
+	LoadFilters = function(fnNext, o) tCalls[#tCalls + 1] = "load" return fnNext(o) end,
 	FiltersKept = function() tCalls[#tCalls + 1] = "kept" end,
 }
 local v = tHooks.SetNewMode.around(function(s) return s .. " opened" end, "AnimalMovementMode")
+tHooks._LoadSortFilterSettings.around(function() end, {})
 tHooks._SaveSortFilterSettings.after()
-check(v == "AnimalMovementMode opened" and tCalls[1] == "AnimalMovementMode" and tCalls[2] == "kept", "the two hooks of a visit to Animal Storage")
+check(v == "AnimalMovementMode opened" and table.concat(tCalls, " ") == "AnimalMovementMode load kept", "the three hooks of a visit to Animal Storage")
 
 print(nFailed == 0 and "all passed" or (nFailed .. " failed"))
 os.exit(nFailed == 0 and 0 or 1)

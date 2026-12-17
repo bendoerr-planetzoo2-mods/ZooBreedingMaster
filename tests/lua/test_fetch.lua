@@ -28,7 +28,7 @@ local tZoo, tRows, tLog, tPending, G
 local function reset()
 	tZoo, tLog, tPending = { gHere = 70 }, {}, {}
 	tRows = { animal_0 = { 70, 0 }, animal_1 = { "g1", 2 }, animal_2 = { "g2", 2 }, animal_3 = { "g3", 2 }, animal_4 = { "shoal", 4 } }
-	G = { building = true, opens = true, hidden = {}, lands = true }
+	G = { building = true, opens = true, lands = true }
 	nClock, bPaused = nClock + 1000, false
 	ZBMState.tFetch.tJob, ZBMState.tFetch.tFilters = nil, nil
 end
@@ -49,7 +49,7 @@ local animals = {
 local APIS = {
 	animals = animals,
 	facilities = { ParkHasBuildingForAnimalStorage = function() return G.building end },
-	park = { GetAndClearPendingSendToZooEntityIDs = function()
+	park = { GetNumberOfAnimalsInTradeCentre = function() return 167 end, GetTradeCentreMaxCapacity = function() return 250 end, GetAndClearPendingSendToZooEntityIDs = function()
 		local t = tPending
 		tPending = {}
 		if #t > 0 then note("pending taken " .. #t) end
@@ -82,8 +82,7 @@ api = {
 				end
 			end
 		end,
-		StorageUIGetSortFilterSettings = function() return "mine" end, StorageUIResetFiltersToDefault = function() note("filters off") G.hidden = {} end,
-		StorageUIClearFilterText = function() end, StorageUIRequestData = function() note("request") end,
+		StorageUIResetFiltersToDefault = function() note("filters off") end, StorageUIClearFilterText = function() note("text off") end,
 	},
 }
 assert(loadfile("pack/ZooBreedingMaster/Main/zbm.fetch.lua"))("ZBM.Fetch")
@@ -123,10 +122,10 @@ local function here(a)
 	table.sort(t)
 	return table.concat(t, ",")
 end
--- the list's rows, but the hidden ones
+-- the list's rows
 local function rows(id)
 	local t = {}
-	for s in pairs(tRows) do if not G.hidden[s] then t[#t + 1] = s end end
+	for s in pairs(tRows) do t[#t + 1] = s end
 	table.sort(t)
 	oHub.tOn.ZBM_VisitRows(id .. "\t" .. table.concat(t, ","))
 end
@@ -158,6 +157,8 @@ check(setNewMode("Demolish", {}) and setNewMode("AnimalMovementMode", nil), "ano
 Fetch.OnWorld("hub-close")
 frames(0.1)
 check(here(answer()) == "g1=101,g2=102,g3=103" and answer()[4] == "", "the answer: each animal's entity id")
+check(notes("pending taken 3") == 1, "taken from the game too, for a player who came back in another mode than select")
+check(notes("trade centre 167 of 250, now 167 of 250") == 1, "the trade centre's room before and after, in the log")
 check(setNewMode("AnimalMovementMode", { tSelectedAnimals = { 101 } }), "the visit over, the Move Animals screen opens as ever")
 
 -- ones already here need no visit
@@ -179,22 +180,26 @@ check(answer() == nil, "one visit at a time: no answer yet")
 local sSecond = ask("Lion:g2")
 check(answer()[2] == sSecond and answer()[4] == "busy", "a second ask is refused meanwhile")
 
--- filters that hide one
+-- the player's filters, as the game loads them when Storage opens and keeps them when it closes
+local function storage(sPlayers)
+	local tSeen = {}
+	Fetch.LoadFilters(function(oMode) tSeen[#tSeen + 1] = "loaded " .. tostring(oMode.tSortFilterSettings) end, Mode)
+	Mode.tSortFilterSettings = sPlayers
+	Fetch.FiltersKept()
+	return tSeen[1]
+end
+for _, sMine in ipairs({ "mine", false }) do
+	reset()
+	Mode.tSortFilterSettings = sMine or nil
+	id = ask("Lion:g1,Lion:g2")
+	frames(0.1)
+	Fetch.OnWorld("hub-open")
+	check(storage("the visit's") == nil and notes("filters off") == 1 and notes("text off") == 1, "a visit has none of the player's filters")
+	check(Mode.tSortFilterSettings == (sMine or nil), "and they are there again afterwards: " .. tostring(sMine))
+end
 reset()
-id = ask("Lion:g1,Lion:g2")
-frames(0.1)
-Fetch.OnWorld("hub-open")
-G.hidden = { animal_2 = true }
-rows(id)
-check(notes("filters off") == 1 and notes("send") == 0 and oHub.last("ZBM_VisitAgain")[2] == id, "one hidden by the player's filters: they go off, and the list is looked at again")
-rows(id)
-check(notes("send animal_1,animal_2") == 1, "then both are sent")
-Mode.tSortFilterSettings = "default"
-Fetch.FiltersKept()
-check(Mode.tSortFilterSettings == "mine", "the player's filters are there again at the next visit")
-Mode.tSortFilterSettings = "other"
-Fetch.FiltersKept()
-check(Mode.tSortFilterSettings == "other", "a visit of the player's own keeps the player's own")
+Mode.tSortFilterSettings = "mine"
+check(storage("changed") == "loaded mine" and notes("off") == 0 and Mode.tSortFilterSettings == "changed", "the player's own visit: loaded and kept as ever")
 
 -- one that is gone from storage
 reset()
@@ -202,7 +207,6 @@ tRows.animal_2 = nil
 id = ask("Lion:g1,Lion:g2")
 frames(0.1)
 Fetch.OnWorld("hub-open")
-rows(id)
 rows(id)
 Fetch.OnWorld("hub-close")
 frames(0.1)
@@ -214,7 +218,6 @@ tRows.animal_1 = nil
 id = ask("Lion:g1")
 frames(0.1)
 Fetch.OnWorld("hub-open")
-rows(id)
 rows(id)
 check(notes("send") == 0 and notes("transition true") == 1, "none there: back to the zoo, nothing sent")
 Fetch.OnWorld("hub-close")
@@ -238,7 +241,7 @@ frames(0.1)
 Fetch.OnWorld("hub-open")
 Fetch.OnWorld("hub-close")
 frames(0.1)
-check(answer()[4] == "Nothing was sent", "the player went back first")
+check(answer()[4] == "Nothing was sent" and oHub.last("ZBM_VisitEnd") ~= nil, "the player went back first: the card goes too")
 reset()
 ask("Lion:g1")
 frames(0.1)

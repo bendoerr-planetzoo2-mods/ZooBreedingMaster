@@ -85,11 +85,16 @@ BaseUIMode.SetNewMode("AnimalMovementMode", { tSelectedAnimals = { 6 } })
 BaseUIMode.SetNewMode("Demolish")
 check(tFetch ~= nil and table.concat(tOpened, " ") == "AnimalMovementMode Demolish", "BEAST's hook on the Move Animals screen")
 ZBMState.tFetch.tJob = nil
-local Mode = { _SaveSortFilterSettings = function(self) self.tSortFilterSettings = "the visit's" end }
+local tLoaded = {}
+local Mode = { tSortFilterSettings = "the player's", _LoadSortFilterSettings = function(self) tLoaded[#tLoaded + 1] = self.tSortFilterSettings end,
+	_SaveSortFilterSettings = function(self) self.tSortFilterSettings = "the visit's" end }
 package.preload["StartScreen.Globe.AnimalStorageHubMode"] = function() return Mode end
-ZBMState.tFetch.tFilters = "the player's"
+ZBMState.tFetch.tJob = { sStage = "open" }
+api.planetHub = { StorageUIResetFiltersToDefault = function() end, StorageUIClearFilterText = function() end }
 local Storage = require("StartScreen.Globe.AnimalStorageHubMode")
+Storage._LoadSortFilterSettings(Storage)
 Storage._SaveSortFilterSettings(Storage)
-check(Mode.tSortFilterSettings == "the player's", "and on the filters Animal Storage keeps")
+ZBMState.tFetch.tJob = nil
+check(#tLoaded == 0 and Mode.tSortFilterSettings == "the player's", "and on the filters Animal Storage loads and keeps")
 
 G.done("test_beast (1 of 1 compared)")

@@ -80,12 +80,13 @@ local BEASTEntry = {
 			end,
 		})
 	end,
-	-- a visit to Animal Storage (zbm.fetch.lua): no Move Animals screen for the animals it sent, and the player's filters back
+	-- a visit to Animal Storage (zbm.fetch.lua): no Move Animals screen for the animals it sent, and none of the player's filters
 	AddBEASTHooks = function(fnAdd)
 		local function fetch()
 			return global.require("ZBM.Fetch")
 		end
 		fnAdd({ module = "Editors.Shared.BaseUIMode", func = "SetNewMode", around = function(...) return fetch().SetNewMode(...) end })
+		fnAdd({ module = "StartScreen.Globe.AnimalStorageHubMode", func = "_LoadSortFilterSettings", around = function(...) return fetch().LoadFilters(...) end })
 		fnAdd({ module = "StartScreen.Globe.AnimalStorageHubMode", func = "_SaveSortFilterSettings", after = function() fetch().FiltersKept() end })
 	end,
 }

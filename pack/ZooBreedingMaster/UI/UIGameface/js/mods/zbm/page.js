@@ -30,6 +30,7 @@ export function createPage(env) {
     const plans = new Map();                        // species -> its plan (planner.js plan), until it is moved or discarded
     const whys = new Map();                         // species -> why its last plan gave none
     const stored = new Map();                       // species -> its adults in storage, as GUIDs
+    let amiss = null;                               // what went wrong with the last Bring from storage: { view (S.chosen), words }
     let shown = false, off = null, timers = new Set(), saving = null, unsaved = false;
     let middleRem = 58, heightRem = 46;
 
@@ -367,6 +368,7 @@ export function createPage(env) {
                 })));
             }
         }
+        if (amiss && amiss.view === S.chosen && !S.more) right.appendChild(ui.el('ZBM_unsaved BEAST_bad', amiss.words));
         if (unsaved) right.appendChild(ui.el('ZBM_unsaved BEAST_bad', 'Not saved'));
     }
 
@@ -437,9 +439,12 @@ export function createPage(env) {
     const animalsOf = list => list.flatMap(species => stored.get(species).map(guid => ({ guid, species })));
     async function bring(list) {
         const animals = animalsOf(list), at = env.now();
+        const view = S.chosen;
+        amiss = null;
         const going = env.fetch.bring(animals);
         drawRight();
         const r = await going;
+        if (r.here.size < animals.length) amiss = { view, words: r.again || !r.why ? `${r.here.size} of ${animals.length} came` : r.why };
         env.report(r.why ? 'warn' : 'info', `from storage: ${r.here.size} of ${animals.length} in ${((env.now() - at) / 1000).toFixed(1)} s${r.why ? `: ${r.why}` : ''}`);
         env.refresh();
         await askStored();
