@@ -70,7 +70,12 @@ test('the visit: the card with each species, the rows told once the list has sto
     h.on.ZBM_VisitAgain('f9');
     h.t.tick(STEADY_MS);
     assert.equal(h.sent.length, 2);
+    // asked while the list is being built again: not from half of it
+    h.list([row('animal_0')], false);
     h.on.ZBM_VisitAgain('f1');
+    h.t.tick(STEADY_MS);
+    assert.equal(h.sent.length, 2);
+    h.list([row('animal_0'), row('animal_4')]);
     h.t.tick(STEADY_MS);
     assert.deepEqual(h.sent[2], ['ZBM_VisitRows', 'f1\tanimal_0,animal_4']);
     h.on.ZBM_VisitEnd('f9');

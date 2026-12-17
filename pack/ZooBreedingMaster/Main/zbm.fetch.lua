@@ -43,7 +43,6 @@ local START_S = 10      -- a visit not begun by then isn't made: the page asks a
 local STILL_S = 0.5     -- the zoo's clock standing still this long: paused (as ZBM.Moves)
 local OPEN_S  = 20      -- Animal Storage not open by then
 local LAND_S  = 10      -- sent animals not in the zoo by then
-local ID_GUID = 2       -- what StorageGetIDAndAIDType calls a GUID (CompareMatesUIUtils.nGUID)
 local STORAGE_MODE = "StartScreen.Globe.AnimalStorageHubMode"
 Fetch.STORAGE_MODE = STORAGE_MODE
 
@@ -306,8 +305,9 @@ Fetch.Rows = function(v)
 		nRows = nRows + 1
 		local guid, nKind = hub.StorageGetIDAndAIDType(sSlot)
 		tKinds[tostring(nKind)] = (tKinds[tostring(nKind)] or 0) + 1
-		local sGuid = nKind == ID_GUID and guid ~= nil and idString(guid) or nil
-		if sGuid ~= nil and tJob.tWant[sGuid] ~= nil and not tJob.tSent[sGuid] then
+		-- for an animal with its body in the zoo this is its entity id, so no wanted one
+		local sGuid = idString(guid)
+		if tJob.tWant[sGuid] ~= nil and not tJob.tSent[sGuid] then
 			tJob.tSent[sGuid] = true
 			tSlots[#tSlots + 1] = sSlot
 		end

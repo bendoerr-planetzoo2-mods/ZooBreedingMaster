@@ -72,7 +72,7 @@ export function createVisit(env) {
         env.clearTimeout(v.steady);
         v.steady = env.setTimeout(() => {
             const { rows, complete } = env.rows();
-            if (visit !== v || !complete) return;
+            if (!complete) return;
             env.engine.trigger('ZBM_VisitRows', `${v.id}\t${rows.filter(sendable).map(slotOf).join(',')}`);
         }, STEADY_MS);
     }
