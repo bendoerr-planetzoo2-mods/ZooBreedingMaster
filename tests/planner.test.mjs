@@ -101,7 +101,7 @@ test('settings: Run every shortened counts from now; broken data reads as the de
 });
 
 test('habitats set aside and animals hands off: found again after the zoo loads with new entity ids', () => {
-    const z = makeZoo('zbm-1');
+    const z = makeZoo(2);
     const snap = clone(z.snap);
     snap.habs = snap.habitats.map((h, i) => ({ id: h.id, name: h.name, hid: `h${i}` }));
     const model = buildKinModel(clone(snap));
@@ -152,7 +152,7 @@ test('the global settings: every option of the registration is one the planner k
 
 // ----- the herd
 test('the herd: species with their counts, one model a close-kin line, BEAST\'s snapshot not changed', () => {
-    const z = makeZoo('zbm-2');
+    const z = makeZoo(3);
     const snap = clone(z.snap);
     const before = JSON.stringify(snap);
     const herd = createHerd();
@@ -218,12 +218,13 @@ function setup(seed, over = {}) {
 test('a plan is Auto\'s own, for every species of a zoo', async () => {
     readSettings(handle({}));
     let moves = 0;
-    for (const seed of ['zbm-3', 'zbm-4']) {
+    for (const seed of [1, 2]) {
         const { z, planner } = setup(seed);
         for (const sp of z.species) {
             const { run, why } = await planner.plan(sp, 'manual');
             assert.equal(why, undefined);
-            const own = planAutoRun({ model: buildKinModel(clone(z.snap)), species: sp, info: z.info[sp], destinations: z.dest, settings: { on: true }, view: {}, tradeFree: 140, tune: Object.assign({}, START_TUNING), months: 71 * 12 + 1.5 });
+            const model = buildKinModel(clone(z.snap));
+            const own = planAutoRun({ model, species: sp, info: z.info[sp], destinations: placesFor(z.dest, model, sp, new Map()), settings: { on: true }, view: {}, tradeFree: 140, tune: Object.assign({}, START_TUNING), months: 71 * 12 + 1.5 });
             assert.deepEqual(run.moves.map(m => [m.id, m.stage]), own.moves.concat(own.waits).map(m => [String(m.id), m.stage || 'programme']), `${seed} ${sp}`);
             assert.ok(run.kind === 'manual' && run.at === 71 * 12 + 1.5 && run.moves.every(m => m.state === 'planned'));
             assert.equal(run.idle, own.programme.after.idle);
@@ -234,7 +235,7 @@ test('a plan is Auto\'s own, for every species of a zoo', async () => {
 });
 
 test('a species\' settings reach its plan', async () => {
-    const { z, settings, planner } = setup('zbm-3');
+    const { z, settings, planner } = setup(1);
     const sp = z.species.find(x => z.snap.animals.filter(a => a.species === x).length > 12) || z.species[0];
     const base = (await planner.plan(sp, 'manual')).run.moves.length;
     settings.set(sp, 'step', 0);
@@ -247,7 +248,7 @@ test('a species\' settings reach its plan', async () => {
 });
 
 test('the close-kin line reaches the plan: first cousins are close kin at 1/16, not at 1/4', async () => {
-    const { z, herd, settings, planner } = setup('zbm-3');
+    const { z, herd, settings, planner } = setup(1);
     const snap = clone(z.snap);
     const sp = z.species[0];
     // two of its breeders in one habitat, made first cousins
@@ -257,7 +258,7 @@ test('the close-kin line reaches the plan: first cousins are close kin at 1/16, 
     for (const a of snap.animals) if (a.species === sp) a.par = [];
     m.par = ['p1', 'p2'];
     f.par = ['p3', 'p4'];
-    snap.anc = { p1: ['g1', 'g2'], p3: ['g1', 'g2'] };
+    snap.anc = { p1: ['gp1', 'gp2'], p3: ['gp1', 'gp2'] };
     herd.take(snap);
     const kin = async line => { settings.set(sp, 'kin', line); return (await planner.plan(sp, 'manual')).run.before.kinPairs; };
     assert.deepEqual([await kin(0.0625), await kin(0.25)], [1, 0]);
@@ -265,7 +266,7 @@ test('the close-kin line reaches the plan: first cousins are close kin at 1/16, 
 
 test('a full trade centre reaches the plan: nothing is sent there', async () => {
     let sent = 0, kept = 0;
-    for (const seed of ['zbm-3', 'zbm-4', 'zbm-5']) {
+    for (const seed of [1, 2, 3]) {
         const room = setup(seed), full = setup(seed, { full: true });
         const tc = r => r.run.moves.filter(m => m.to === 'Trade centre').length;
         for (const sp of room.z.species) {
@@ -291,7 +292,7 @@ test('with no habitat set aside a species goes where it lives and to free habita
     // whole plans on seeded zoos
     let into = 0, free = 0, moves = 0;
     for (let i = 1; i <= 14; i++) {
-        const { z, planner } = setup(`zbm-${i}`, { open: true });
+        const { z, planner } = setup(i, { open: true });
         const names = new Map(z.snap.habitats.map(h => [h.name, h.id]));
         const live = (hab, sp) => z.snap.animals.filter(a => a.hab === hab && (!sp || a.species === sp)).length;
         for (const sp of z.species) {
@@ -299,7 +300,7 @@ test('with no habitat set aside a species goes where it lives and to free habita
             for (const m of run.moves) {
                 if (!names.has(m.to)) continue;
                 moves += 1;
-                assert.ok(live(names.get(m.to), sp) || !live(names.get(m.to)), `zbm-${i}: ${sp} in with others at ${m.to}`);
+                assert.ok(live(names.get(m.to), sp) || !live(names.get(m.to)), `zoo ${i}: ${sp} in with others at ${m.to}`);
                 free += live(names.get(m.to)) ? 0 : 1;
             }
             const raw = planAutoRun({ model: buildKinModel(clone(z.snap)), species: sp, info: z.info[sp], destinations: z.dest, settings: { on: true }, view: {}, tradeFree: 140, tune: Object.assign({}, START_TUNING), months: 853.5 });
@@ -312,17 +313,17 @@ test('with no habitat set aside a species goes where it lives and to free habita
 test('where an animal was just sent, or will go once another has left, is taken: no other species is planned into it', async () => {
     // a plan of one seeded zoo that fills the free habitat; another species' animal on its way there changes it
     for (let i = 1; i <= 14; i++) {
-        const open = setup(`zbm-${i}`, { open: true });
+        const open = setup(i, { open: true });
         for (const sp of open.z.species) {
             const first = await open.planner.plan(sp, 'auto');
             if (!first.todo.some(t => t.to === 'free')) continue;
             const other = open.z.snap.animals.find(a => a.species !== sp && a.hab);
-            const taken = setup(`zbm-${i}`, { open: true, sent: () => [{ id: String(other.id), to: 'free' }] });
+            const taken = setup(i, { open: true, sent: () => [{ id: String(other.id), to: 'free' }] });
             const second = await taken.planner.plan(sp, 'auto');
-            assert.equal(second.todo.some(t => t.to === 'free'), false, `zbm-${i} ${sp}`);
+            assert.equal(second.todo.some(t => t.to === 'free'), false, `zoo ${i} ${sp}`);
             // one of its own on its way there: not free, but its own; the plan knows who is expected
             const mine = open.z.snap.animals.find(a => a.species === sp && a.hab && !a.juv && !first.todo.some(t => t.id === String(a.id)));
-            const own = setup(`zbm-${i}`, { open: true, sent: () => [{ id: String(mine.id), to: 'free' }] });
+            const own = setup(i, { open: true, sent: () => [{ id: String(mine.id), to: 'free' }] });
             const third = await own.planner.plan(sp, 'auto');
             if (!third.todo.some(t => t.to === 'free')) continue;
             assert.equal(third.uses.habitats.get('free').adults.has(String(mine.id)), true);
@@ -333,7 +334,7 @@ test('where an animal was just sent, or will go once another has left, is taken:
 });
 
 test('an animal a run moved stays put for a year in Auto\'s plans; a Manual plan may move it, and neither moves one hands off', async () => {
-    const { z, herd, settings, planner } = setup('zbm-3');
+    const { z, herd, settings, planner } = setup(1);
     const sp = z.species.find(s => s === 'Wolf') || z.species[0];
     const ids = r => r.todo.map(t => t.id).sort();
     const before = await planner.plan(sp, 'auto');
@@ -351,7 +352,7 @@ test('an animal a run moved stays put for a year in Auto\'s plans; a Manual plan
 
 test('Thin out alone: the animals Auto\'s own run thins out, whatever the species\' other steps are set to, and nothing is searched', async () => {
     let moves = 0;
-    for (const seed of ['zbm-3', 2, 4, 6]) {
+    for (const seed of [1, 2, 4, 6]) {
         const { z, planner, settings, searched } = setup(seed);
         for (const sp of z.species) {
             const own = await planner.plan(sp, 'auto');
@@ -366,7 +367,7 @@ test('Thin out alone: the animals Auto\'s own run thins out, whatever the specie
     }
     assert.ok(moves > 10, `${moves} moves`);
     // a leader too old to breed goes with the whole run, which finds the group another one, not with Thin out
-    const { z, planner, herd } = setup('zbm-3');
+    const { z, planner, herd } = setup(1);
     Object.assign(z.info.Wolf, { leaderMale: true, leaderFemale: true });
     const leads = async kind => (await planner.plan('Wolf', kind)).run.moves.filter(m => /and it leads its group/.test(m.why)).length;
     let found = 0;
@@ -408,7 +409,7 @@ test('Thin out alone with nobody to send away says why', async () => {
     assert.equal(full.todo.length, 0);
     assert.match(full.run.notes[0], /^\S.* has 2 adults more than the room kept for them, but none to spare$/);
     // on Auto, the ones a run moved within the year are why: each adult of the wolves' habitats here
-    const { planner: auto, settings: s, herd } = setup('zbm-3');
+    const { planner: auto, settings: s, herd } = setup(1);
     s.set('Wolf', 'on', true);
     const model = herd.model();
     for (const a of model.animals.values()) if (a.species === 'Wolf' && a.hab) noteModMove(s.ledger, model, a.id, '2', a.hab, (71 * 12 + 1.5) / 12 - 0.2);
@@ -418,7 +419,7 @@ test('Thin out alone with nobody to send away says why', async () => {
     assert.ok(text, kept.run.notes[0]);
     assert.ok(Number(text[2]) >= 3);
     // the trade center is full: its own reason, on the animals' rows
-    const { planner: packed } = setup('zbm-3', { full: true });
+    const { planner: packed } = setup(1, { full: true });
     const r = await packed.plan('Wolf', 'thin');
     assert.deepEqual([r.todo.length, r.run.held.length, r.run.held[0].why], [0, 4, 'the trade centre is full']);
     assert.ok(!r.run.notes.some(n => /room kept for them/.test(n)), r.run.notes.join(' / '));
@@ -429,7 +430,7 @@ test('Thin out alone with nobody to send away says why', async () => {
 });
 
 test('Thin out alone heeds the year\'s hold on an Auto species, and hands off always', async () => {
-    const { herd, settings, planner } = setup('zbm-3');
+    const { herd, settings, planner } = setup(1);
     const ids = async () => (await planner.plan('Wolf', 'thin')).todo.map(t => t.id).sort();
     const before = await ids();
     assert.ok(before.length > 2);
@@ -444,7 +445,7 @@ test('Thin out alone heeds the year\'s hold on an Auto species, and hands off al
 });
 
 test('Thin out alone: Stop while the game is asked; out of date when the habitats it thins have changed', async () => {
-    const { z, herd, settings, planner } = setup('zbm-3');
+    const { z, herd, settings, planner } = setup(1);
     const going = planner.plan('Wolf', 'thin');
     planner.stop();
     assert.deepEqual(await going, { why: 'stopped' });
@@ -463,7 +464,7 @@ test('Thin out alone: Stop while the game is asked; out of date when the habitat
 test('Classic search, a global setting, reaches the search: how many layouts it may try, and how long', async () => {
     const limits = async word => {
         readSettings(handle({ search: word }));
-        const { z, planner, searched } = setup('zbm-3');
+        const { z, planner, searched } = setup(1);
         await planner.plan(z.species[0], 'manual');
         return [searched[0].maxEvaluations, searched[0].timeBudgetMs];
     };
@@ -475,7 +476,7 @@ test('Classic search, a global setting, reaches the search: how many layouts it 
 });
 
 test('a habitat set aside for a species is asked about, though none of it lives there', async () => {
-    const { z, herd, settings, planner, habitats } = setup('zbm-3');
+    const { z, herd, settings, planner, habitats } = setup(1);
     const sp = z.species[0];
     await planner.askSpecies(sp);
     const own = herd.of(sp).habitats;
@@ -486,7 +487,7 @@ test('a habitat set aside for a species is asked about, though none of it lives 
 });
 
 test('one plan at a time; Stop ends it; the facts are asked again after a minute; Lua silent', async () => {
-    const { z, planner, asked, later } = setup('zbm-3');
+    const { z, planner, asked, later } = setup(1);
     const sp = z.species[0];
     const first = planner.plan(sp, 'manual');
     assert.equal(planner.job().species, sp);
@@ -501,13 +502,13 @@ test('one plan at a time; Stop ends it; the facts are asked again after a minute
     later(FACTS_MS);
     await planner.askSpecies(sp);
     assert.deepEqual(asked, [sp]);
-    assert.deepEqual(await setup('zbm-3', { silent: true }).planner.plan(sp, 'manual'), { why: 'no answer' });
+    assert.deepEqual(await setup(1, { silent: true }).planner.plan(sp, 'manual'), { why: 'no answer' });
     assert.deepEqual(await planner.plan('Nothing_Here', 'manual'), { why: 'no answer' });
 });
 
 test('Deep plans a Manual run only, and Stop keeps its best so far', async () => {
     readSettings(handle({ optimiser: 'Deep', deep: 'Custom', deepStarts: '4096', deepMinutes: 'No limit' }));
-    const { z, planner } = setup('zbm-3');
+    const { z, planner } = setup(1);
     const sp = z.species.find(x => z.snap.animals.filter(a => a.species === x).length > 12) || z.species[0];
     const p = planner.plan(sp, 'manual');
     const manual = planner.job();
@@ -526,7 +527,7 @@ test('Deep plans a Manual run only, and Stop keeps its best so far', async () =>
 test('a plan\'s estimates name the habitats the species lives in or goes to, not every free one the game hasn\'t measured', async () => {
     readSettings(handle({}));
     let used = 0;
-    for (const seed of ['zbm-3', 'zbm-4']) {
+    for (const seed of [1, 2]) {
         const { z, planner } = setup(seed, { open: true });
         for (const sp of z.species) {
             const free = z.info[sp].habitats.free;
@@ -538,7 +539,7 @@ test('a plan\'s estimates name the habitats the species lives in or goes to, not
             z.info[sp].habitats.free = free;
         }
     }
-    const { z, planner } = setup('zbm-3', { open: true });
+    const { z, planner } = setup(1, { open: true });
     const sp = z.species[0], home = z.snap.animals.find(a => a.species === sp && a.hab).hab;
     z.info[sp].habitats[home] = {};
     assert.match((await planner.plan(sp, 'manual')).estimates.join(), /no space figures for/, 'one it lives in');

@@ -7,7 +7,9 @@
 //   dest: what requestDestinations answers (bySpecies, habitats, tradeCentre)
 import { Sex } from '../../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kincore.js';
 
+// seed: a whole number, as any text would give the same zoo
 export function rng(seed) {
+    if (!Number.isInteger(seed)) throw new TypeError(`a seed is a whole number, not ${JSON.stringify(seed)}`);
     let a = (seed >>> 0) || 1;
     const next = () => {
         a = (a + 0x6D2B79F5) >>> 0;
