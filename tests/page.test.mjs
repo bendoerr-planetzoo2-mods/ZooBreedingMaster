@@ -198,6 +198,36 @@ test('a tooltip: a line for each sentence, under what the mouse is over, over it
     assert.deepEqual([doc.body.all('ZBM_tip').length, doc.body.one('ZBM_tip').children.length, left], [1, 1, '1800px'], 'one tooltip, its lines new each time');
 });
 
+test('a tooltip beside a pane: left of it, level with what the mouse is over; gone once that was drawn anew and the mouse has left', () => {
+    let at = { left: 1500, top: 300, width: 100, height: 20 };
+    const doc = fakeDocument(e => (e.classList.contains('pane') ? { left: 1400, top: 0, width: 500, height: 1080 } : e.classList.contains('BEAST_option') ? at : null));
+    doc.body.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1920, bottom: 1080, width: 1920, height: 1080 });
+    const u = createUi({ document: doc, setTimeout: () => 0 }), pane = u.el('pane'), picked = [];
+    const draw = () => { u.clear(pane); u.add(pane, u.toggle([{ id: 'a', label: 'A', tip: 'What A does' }, { id: 'b', label: 'B' }], 'a', id => picked.push(id), pane)); doc.layOut(doc.body); return pane.all('BEAST_option'); };
+    u.add(doc.body, pane);
+    let [a, b] = draw();
+    a.fire('mouseenter');
+    const tip = doc.body.one('ZBM_tip'), on = () => tip.classList.contains('ZBM_tipOn');
+    const place = () => ['left', 'right', 'top', 'bottom'].map(k => tip.style[k]);
+    assert.deepEqual([tip.text(), place()], ['What A does', ['auto', '524px', '300px', 'auto']]);
+    at = { left: 1500, top: 900, width: 100, height: 20 };
+    a.fire('mouseenter');
+    assert.deepEqual(place(), ['auto', '524px', 'auto', '160px'], 'low on the page it grows upwards');
+    assert.equal(b.listenersOf('mouseenter').length, 0, 'a choice that speaks for itself has none');
+    b.fire('click');
+    assert.deepEqual(picked, ['b']);
+    // a new herd draws the panel anew under a mouse that rests: it stays. The mouse on the new one, then elsewhere
+    a.fire('mouseenter');
+    doc.body.fire('mousemove');
+    [a, b] = draw();
+    assert.equal(on(), true);
+    doc.body.fire('mousemove');
+    assert.equal(on(), false);
+    a.fire('mouseenter');
+    doc.body.fire('mousemove');
+    assert.equal(on(), true);
+});
+
 test('a list opens under its pill, over it with no room below, its size known before the game lays it out', () => {
     let pillTop = 300;
     const doc = fakeDocument(e => probeBox(e) || (e.classList.contains('ZBM_drop') ? { left: 1500, top: pillTop, width: 180, height: 30 } : e.classList.contains('host') ? { left: 80, top: 60, width: 1700, height: 800 } : null));
@@ -532,6 +562,23 @@ test('a habitat unticked on the page while a run goes on: nobody else is moved t
     p.tick(1500);
     await settle();
     assert.deepEqual([p.moves.length, run.ended, run.moves.map(m => m.note || m.state)], [1, 'done', ['moved', 'You unticked that habitat']]);
+});
+
+test('the page: a list that is open when the panel is drawn anew keeps its tooltips beside the panel', async () => {
+    // a box no longer on the page reads 0, as in a browser
+    const here = e => { while (e && !e.isBody) e = e.parentNode; return !!e; };
+    const p = await opened({ boxOf: e => (!here(e) ? null : e.classList.contains('ZBM_rightPanel') || e.classList.contains('ZBM_panel') ? { left: 1400, top: 100, width: 400, height: 900 } : null) });
+    p.body.isBody = true;
+    p.doc.body.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1920, bottom: 1080, width: 1920, height: 1080 });
+    p.mod.main.choose(p.z.species[0]);
+    await settle();
+    p.press('More settings');
+    p.body.one('ZBM_right').all('ZBM_inline').find(r => r.text().startsWith('Make-up')).one('ZBM_drop').fire('click');
+    const right = () => { p.doc.layOut({ children: [p.body] }); p.body.one('ZBM_list').all('ZBM_listRow')[0].fire('mouseenter'); return p.doc.body.one('ZBM_tip').style.right; };
+    assert.equal(right(), '524px');
+    p.snapshot();
+    await settle();
+    assert.equal(right(), '524px', 'after a new herd');
 });
 
 test('a species that lives in no habitat: the card asks to pick one, on Auto too, and a pick sets Auto going at once', async () => {

@@ -1,6 +1,6 @@
 # Zoo Breeding Master: spec (2026-12-15)
 
-Status: draft 10: a species keeps to the habitats it lives in, and its habitats are up front (7.2). Draft 9 was planning with stored animals in full (8.4), draft 8 how stored animals are brought (8.2), draft 7 Thin out now (9.1), draft 6 how Auto runs (4.12), its fixed rules (7.7), what the timeline's waits are (6.3), a reason in full on hover (5.4). Draft 5 was a plan that goes out of date (4.8), no quarantine step (7.6) and the moves in ZBM itself (11.1). Draft 4 was the main page's agreed look (3.4, 5.2 to 5.4, 6.3, 6.5). Every question is answered (section 15). Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and the mock-ups (section 16).
+Status: draft 11: tooltips say what the settings and figures mean (3.5). Draft 10 was a species keeping to the habitats it lives in, and its habitats up front (7.2), draft 9 planning with stored animals in full (8.4), draft 8 how stored animals are brought (8.2), draft 7 Thin out now (9.1), draft 6 how Auto runs (4.12), its fixed rules (7.7), what the timeline's waits are (6.3), a reason in full on hover (5.4). Draft 5 was a plan that goes out of date (4.8), no quarantine step (7.6) and the moves in ZBM itself (11.1). Draft 4 was the main page's agreed look (3.4, 5.2 to 5.4, 6.3, 6.5). Every question is answered (section 15). Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and the mock-ups (section 16).
 
 ## 1. Bottom line
 
@@ -60,7 +60,13 @@ Status: draft 10: a species keeps to the habitats it lives in, and its habitats 
 | One Manual species | Auto switch; Run programme; the settings up front; herd facts; Bring N from storage; Thin out now; More settings |
 | More settings | In the panel's place, with a back button: 7.3, then 7.4 under Advanced |
 
-3.5. Text on screen is data and labels only: no explanations or narration (BEAST `DESIGN.md`).
+3.5. Text on screen is data and labels only: no explanations or narration (BEAST `DESIGN.md`). What a name can't say is in its tooltip (`tips.js`):
+
+| Rule | |
+|---|---|
+| What has one | Each setting and each of its choices, Thin out now, No unrelated partner, a run's figures and the same columns |
+| The words | As brief as possible and still exact, at most two lines. Nothing the name, or another tooltip, already says: "1 month" has none |
+| Where | Left of the panel, level with the control, so it covers none of the choices. Elsewhere under what it is of |
 
 3.5a. **Spelling:** the page has the game's US English, "program" and "center", whatever the planner's reasons and older runs say.
 

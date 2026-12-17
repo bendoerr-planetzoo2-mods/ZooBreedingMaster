@@ -68,16 +68,24 @@ export function createUi(env) {
     const widthOf = (text, weight = 'regular', size = 1) => (textEm(text, weight) * size) / emPerRem;
 
     // ----- tooltips: one, under what the mouse is over; over it in the page's lowest quarter. text: a text, a list of them (a
-    // line each), or a function giving either. A long line wraps at TIP_REM
+    // line each), or a function giving either. A long line wraps at TIP_REM. beside: the pane it stands to the left of
+    // instead, level with the target, so it covers none of the pane's controls
     let tip = null;
-    const hideTip = () => { if (tip) tip.classList.remove('ZBM_tipOn'); };
-    function addTip(target, text) {
+    let tipOf = null;       // what it is of, while it shows
+    const hideTip = () => {
+        if (tip) tip.classList.remove('ZBM_tipOn');
+        tipOf = null;
+    };
+    const onPage = e => { while (e && e !== doc.body) e = e.parentNode; return !!e; };
+    function addTip(target, text, beside = null) {
         target.addEventListener('mouseenter', () => {
             const words = typeof text === 'function' ? text() : text;
             if (!words) return;
             if (!tip) {
                 tip = el('ZBM_tip');
                 doc.body.appendChild(tip);
+                // what it is of was drawn anew under the mouse, and the mouse has left it since: no mouseleave came
+                doc.body.addEventListener('mousemove', () => { if (tipOf && !onPage(tipOf)) hideTip(); });
             }
             const lines = Array.isArray(words) ? words : [words];
             clear(tip);
@@ -86,13 +94,15 @@ export function createUi(env) {
             const page = doc.body.getBoundingClientRect ? doc.body.getBoundingClientRect() : null;
             if (r && page) {
                 const over = r.bottom > page.top + page.height * 0.75;
-                tip.style.top = over ? 'auto' : `${Math.round(r.bottom + 4)}px`;
-                tip.style.bottom = over ? `${Math.round(page.bottom - r.top + 4)}px` : 'auto';
+                tip.style.top = over ? 'auto' : `${Math.round(beside ? r.top : r.bottom + 4)}px`;
+                tip.style.bottom = over ? `${Math.round(page.bottom - (beside ? r.bottom : r.top - 4))}px` : 'auto';
+                tip.style.right = beside ? `${Math.round(page.right - beside.getBoundingClientRect().left + 4)}px` : 'auto';
                 // a new tooltip's own box reads 0 (measure, above), so its width comes from its words
                 const widthRem = Math.min(TIP_REM, Math.max(...lines.map(line => widthOf(gameSpelling(line)))) + 1.2);
-                tip.style.left = `${Math.round(Math.max(page.left, Math.min(r.left, page.right - widthRem * remPx)))}px`;
+                tip.style.left = beside ? 'auto' : `${Math.round(Math.max(page.left, Math.min(r.left, page.right - widthRem * remPx)))}px`;
             }
             tip.classList.add('ZBM_tipOn');
+            tipOf = target;
         });
         target.addEventListener('mouseleave', hideTip);
         target.addEventListener('mousedown', hideTip);
@@ -114,10 +124,13 @@ export function createUi(env) {
         if (tipText) addTip(b, tipText);
         return onClick(b, disabled ? null : fn);
     }
-    // a choice of a few (the game's MultiToggle): choices [{ id, label }]
-    function toggle(choices, value, pick) {
+    // a choice of a few (the game's MultiToggle): choices [{ id, label, tip }]. beside: where their tooltips stand (addTip)
+    function toggle(choices, value, pick, beside = null) {
         const t = el('BEAST_toggle ZBM_toggle');
-        for (const c of choices) t.appendChild(onClick(el(`BEAST_option${c.id === value ? ' BEAST_on' : ''}`, c.label), c.id === value ? null : () => pick(c.id)));
+        for (const c of choices) {
+            const option = onClick(el(`BEAST_option${c.id === value ? ' BEAST_on' : ''}`, c.label), c.id === value ? null : () => pick(c.id));
+            t.appendChild(c.tip ? addTip(option, c.tip, beside) : option);
+        }
         return t;
     }
     // the game's on/off toggle (ToggleButton.css), its label before it
@@ -131,14 +144,15 @@ export function createUi(env) {
 
     // ----- a choice from a list: a pill with the value and an arrow; a click opens the list under it (over it when there
     // is no room below), a click on a row picks it, a click anywhere else closes it. many: the rows are ticked, and the
-    // list stays open. rows: [{ id, label, on, off (greyed, with why) }] or a function giving them. host: the page's root
+    // list stays open. rows: [{ id, label, on, off (greyed, with why), tip }] or a function giving them. host: the page's root;
+    // beside: where the rows' tooltips stand (addTip)
     let open = null;        // { list, shade }
     function closeList() {
         if (!open) return;
         for (const e of [open.list, open.shade]) if (e.parentNode) e.parentNode.removeChild(e);
         open = null;
     }
-    function dropdown({ host, value, widthRem, rows, pick, many = false, cls = '' }) {
+    function dropdown({ host, value, widthRem, rows, pick, many = false, cls = '', beside = null }) {
         const box = el(`ZBM_drop${cls ? ` ${cls}` : ''}`);
         add(box, el('ZBM_dropText', fit(value, widthRem - 2, 'bold', 0.8889)), icon('img/icons/Icon_Arrow_Down.svg', 'ZBM_dropArrow'));
         onClick(box, () => {
@@ -157,8 +171,8 @@ export function createUi(env) {
                     const row = el(`ZBM_listRow${r.on ? ' ZBM_on' : ''}${r.off ? ' BEAST_disabled' : ''}`);
                     if (many) row.appendChild(el(`ZBM_tick${r.on ? ' ZBM_on' : ''}`));
                     row.appendChild(el('', fit(r.label, widthRem - (many ? 3 : 1.6), r.on ? 'bold' : 'regular')));
-                    if (r.off) addTip(row, r.off);
-                    else onClick(row, () => {
+                    if (r.off || r.tip) addTip(row, r.off || r.tip, beside);
+                    if (!r.off) onClick(row, () => {
                         pick(r.id);
                         if (many && open) draw();
                         else closeList();
