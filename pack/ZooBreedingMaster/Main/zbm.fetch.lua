@@ -308,10 +308,12 @@ Fetch.Rows = function(v)
 	end
 	for sSlot in string.gmatch(sSlots, "[^,]+") do
 		nRows = nRows + 1
-		local guid, nKind = hub.StorageGetIDAndAIDType(sSlot)
-		tKinds[tostring(nKind)] = (tKinds[tostring(nKind)] or 0) + 1
+		-- a row that can't be read is counted, and stops no other
+		local bRead, guid, nKind = pcall(hub.StorageGetIDAndAIDType, sSlot)
+		local sKind = bRead and tostring(nKind) or "unreadable"
+		tKinds[sKind] = (tKinds[sKind] or 0) + 1
 		-- for an animal with its body in the zoo this is its entity id, so no wanted one
-		local sGuid = idString(guid)
+		local sGuid = bRead and idString(guid) or ""
 		if tJob.tWant[sGuid] ~= nil and not tJob.tSent[sGuid] then
 			tJob.tSent[sGuid] = true
 			tSlots[#tSlots + 1] = sSlot

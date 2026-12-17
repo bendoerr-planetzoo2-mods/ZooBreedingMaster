@@ -71,7 +71,12 @@ api = {
 	game = { GetEnvironment = function() return { RequireInterface = function() return oWorlds end } end },
 	time = { GetTotalTimeUnscaled = function() return nClock end, GetTotalTime = function() return nZoo end },
 	planetHub = {
-		StorageGetIDAndAIDType = function(s) local r = tRows[s] if r == nil then return nil end return r[1], r[2] end,
+		StorageGetIDAndAIDType = function(s)
+			local r = tRows[s]
+			if r == "bad" then error("bad row") end
+			if r == nil then return nil end
+			return r[1], r[2]
+		end,
 		StorageUISetAnimalsToBeSentToZoo = function(t, b)
 			table.sort(t)
 			note("send " .. table.concat(t, ",") .. " " .. tostring(b))
@@ -204,13 +209,14 @@ check(storage("changed") == "loaded mine" and notes("off") == 0 and Mode.tSortFi
 -- one that is gone from storage
 reset()
 tRows.animal_2 = nil
+tRows.animal_00 = "bad"
 id = ask("Lion:g1,Lion:g2")
 frames(0.1)
 Fetch.OnWorld("hub-open")
 rows(id)
 Fetch.OnWorld("hub-close")
 frames(0.1)
-check(notes("send animal_1 false") == 1 and here(answer()) == "g1=101", "one no longer there: the other comes")
+check(notes("send animal_1 false") == 1 and here(answer()) == "g1=101", "one no longer there, and a row that can't be read: the other comes")
 
 -- none of them
 reset()
