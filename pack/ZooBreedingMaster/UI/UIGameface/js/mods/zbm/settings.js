@@ -157,6 +157,11 @@ export function createSettings(data, token) {
             for (const h of inSection(data.emptied, sp, model)) if (!others.has(h) && !picks.has(h)) own.add(h);
             return { ids: Array.from(own), picked: false };
         },
+        // the player's list is there and leaves it out: a run going on moves nobody there
+        unticked(sp, model, to) {
+            const picked = assignedHabitatsOf(api.habitats(model), sp);
+            return to !== TRADE && picked.length > 0 && !picked.includes(String(to));
+        },
         // one ticked or unticked. The first change keeps the others as they were; with the last one gone it is where the
         // species lives again. One picked for a species is no longer the one a run emptied, whosever that was
         toggleHabitat(sp, model, id, name = '', sent = []) {

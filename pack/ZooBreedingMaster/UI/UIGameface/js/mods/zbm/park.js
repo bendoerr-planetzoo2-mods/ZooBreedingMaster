@@ -108,6 +108,7 @@ export function install(env) {
     }
     runner = createRunner(Object.assign({}, shared, {
         move: moves.move, bring, missed: planner.missed, noVisit: planner.noVisit, months: planner.months, pinned: id => settings.pinned(herd.model(), id),
+        unticked: (sp, to) => settings.unticked(sp, herd.model(), to),
         // an animal a run moved stays put for a year, as far as Auto goes (spec 7.7); a habitat it emptied stays its species'
         moved(id, from, to) {
             const animal = herd.model().animals.get(String(id));

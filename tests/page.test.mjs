@@ -457,6 +457,7 @@ test('a habitat a run empties stays on its species\' list, through the whole pag
     await settle();
     const cut = clone(p.disk.slot);             // what a quit in the middle leaves: the save of the run's start
     await p.moved();
+    p.snapshot();                               // a reading begun before the move: still there
     Object.assign(alone, { hab: '', lt: 'trade', loc: 'Trade Centre' });
     p.z.snap.animals = clone(z.snap.animals);
     p.snapshot();
@@ -472,6 +473,22 @@ test('a habitat a run empties stays on its species\' list, through the whole pag
     }
     await settle();
     assert.equal(JSON.parse(p.disk.slot.zoos.f_hub_1.text).emptied['77'], undefined, 'and saved');
+});
+
+test('a habitat unticked on the page while a run goes on: nobody else is moved there', async () => {
+    const p = await opened();
+    const lions = p.z.snap.animals.filter(a => a.species === 'Lion' && a.hab === '1').slice(0, 2);
+    assert.equal(lions.length, 2);
+    const run = { species: 'Lion', kind: 'manual', at: 853, start: 1, end: null, ended: null, held: [], notes: [], moves: lions.map(a => ({ id: String(a.id), guid: a.guid, name: a.name, from: 'Habitat 1', to: 'Habitat 3', why: '', state: 'planned' })) };
+    p.mod.runner.start({ run, todo: lions.map(a => ({ id: String(a.id), guid: a.guid, to: '3' })), check: () => null });
+    p.mod.main.choose('Lion');
+    await settle();
+    p.body.one('ZBM_right').all('ZBM_setting')[0].one('ZBM_drop').fire('click');
+    p.body.one('ZBM_list').all('ZBM_listRow').find(r => r.text() === 'Habitat 3').fire('click');
+    await p.moved();
+    p.tick(1500);
+    await settle();
+    assert.deepEqual([p.moves.length, run.ended, run.moves.map(m => m.note || m.state)], [1, 'done', ['moved', 'You unticked that habitat']]);
 });
 
 test('a species that lives in no habitat: the card asks to pick one, on Auto too, and a pick sets Auto going at once', async () => {

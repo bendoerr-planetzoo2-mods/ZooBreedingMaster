@@ -308,9 +308,12 @@ test('where a species may go: the habitats it lives in and never another empty o
     // the last one unticked: where it lives again
     s.toggleHabitat('Lion', model, '3');
     assert.deepEqual([at(s, 'Lion', model), d.habitats], [['1', '5'], {}]);
-    // one of its own unticked first
+    // one of its own unticked first: a run going on moves nobody there any more
+    const no = () => ['1', '5', '3', 'trade'].map(h => s.unticked('Lion', model, h));
+    assert.deepEqual(no(), [false, false, false, false], 'no list of the player\'s');
     s.toggleHabitat('Lion', model, '1');
     assert.deepEqual(at(s, 'Lion', model), ['5']);
+    assert.deepEqual([no(), s.unticked('Crab', model, '1')], [[true, false, true, false], false]);
     s.toggleHabitat('Lion', model, '5');
     assert.deepEqual(at(s, 'Lion', model), ['1', '5']);
 });
@@ -342,6 +345,13 @@ test('a habitat a run emptied stays its species\', also after a restart; one the
     assert.deepEqual([at(given, 'Lion', after), at(given, 'Crab', after)], [['1'], ['1', '2', '5']]);
     given.toggleHabitat('Crab', after, '5');
     assert.deepEqual(at(given, 'Lion', after), ['1'], 'nor once that is taken back');
+    // picked for the crabs while a lion still lived there, then a run moved it out: unticked for the crabs, it is the lions'
+    const shared = createSettings(data(), 't1');
+    shared.toggleHabitat('Crab', model, '5');
+    shared.ranFrom('Lion', model, '5', '1', new Set(['l2']));
+    assert.deepEqual(at(shared, 'Lion', after), ['1']);
+    shared.toggleHabitat('Crab', after, '5');
+    assert.deepEqual([at(shared, 'Lion', after), at(shared, 'Crab', after)], [['1', '5'], ['1', '2']]);
     // each new herd: somebody lives there, and from then on it isn't the one the run emptied
     const seen = list => { const x = createSettings(clone(d), 't1'); const was = [x.filled(after), x.filled(small(list)), x.filled(small(list))]; return [was, at(x, 'Lion', after)]; };
     assert.deepEqual(seen(LIVES.map(x => (x[0] === 'c4' ? ['c4', 'Crab', '5'] : x[0] === 'l2' ? ['l2', 'Lion', '1'] : x))), [[false, true, false], ['1']], 'a crab came and went');

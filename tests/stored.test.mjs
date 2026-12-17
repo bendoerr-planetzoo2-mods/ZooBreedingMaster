@@ -186,7 +186,7 @@ function zoo(list) {
         move: t => { log.push(`${t.id}>${t.to}`); return new Promise(r => { give = r; }); },
         bring: animals => { log.push(`fetch ${animals.map(a => `${a.species}:${a.guid}`).join(',')}`); return new Promise(r => { land = r; }); },
         herd: { model: () => model, seq: () => seq }, watch: fn => { watcher = fn; return () => { watcher = null; }; }, refresh() { z.refreshed += 1; },
-        missed: g => missed.push(g), noVisit: why => shut.push(why), months: () => 852.5, runs: () => runs, save() {}, pinned: () => false, moved: (...a) => moved.push(a.join(' ')), pauseMs: () => 1500, changed() {},
+        missed: g => missed.push(g), noVisit: why => shut.push(why), months: () => 852.5, runs: () => runs, save() {}, pinned: () => false, unticked: () => false, moved: (...a) => moved.push(a.join(' ')), pauseMs: () => 1500, changed() {},
         now: () => (now += 100), setTimeout: (fn, ms) => { id += 1; timers.set(id, [fn, ms]); return id; }, clearTimeout: i => timers.delete(i), report() {},
     });
     const z = { runner, log, moved, runs, missed, shut, list, refreshed: 0,

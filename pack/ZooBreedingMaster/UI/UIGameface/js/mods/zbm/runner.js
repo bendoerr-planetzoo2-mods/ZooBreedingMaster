@@ -26,7 +26,8 @@ export const TRIES = 120;           // that many in a row (10 minutes), and the 
 
 // env: { move({ id, guid, to }) -> { moved, why, again (the zoo isn't ready: ask later), paused (it is paused) }, bring([{ guid, species }]) -> { here
 // (GUID -> entity id), why, again, paused } (fetch.js, a run's), missed(guid) (it isn't there any more), noVisit(why) (no visit can be made), herd (herd.js), watch(fn) -> off
-// (fn on each new herd), refresh(), months(), runs() (the zoo's history, a live list), save(), pinned(id), moved(id, from, to)
+// (fn on each new herd), refresh(), months(), runs() (the zoo's history, a live list), save(), pinned(id), unticked(species, to)
+// (the player keeps the species out of that habitat), moved(id, from, to)
 // (a move was made: habitats' ids or 'trade'), pauseMs(), changed(), now(), setTimeout, clearTimeout, report(status, text) }
 export function createRunner(env) {
     const active = [];      // { run, main: [todo], waits: [todo], stored: [todo] (to be fetched first), landing: [id] (fetched, not in the herd yet), looks, stop, tries, paused, ended }
@@ -162,10 +163,12 @@ export function createRunner(env) {
         const at = env.now(), animal = env.herd.model().animals.get(todo.id);
         // where it was when first asked: asked again after no answer, it may have left already
         if (todo.from === undefined) todo.from = animal ? homeOf(animal) : '';
-        const { from } = todo;
+        const { from } = todo, { run } = entry;
         let r;
         try {
-            r = env.pinned(todo.id) ? { moved: false, skip: true, why: 'You marked it "hands off"' } : await env.move(todo);
+            // the player's word since the plan was made
+            const no = env.pinned(todo.id) ? 'You marked it "hands off"' : env.unticked(run.species, todo.to) ? 'You unticked that habitat' : '';
+            r = no ? { moved: false, skip: true, why: no } : await env.move(todo);
         } catch (e) {
             r = { moved: false, why: `The move failed: ${(e && e.message) || e}` };
         }
@@ -173,14 +176,13 @@ export function createRunner(env) {
         hand = null;
         // asked again after no answer: the first ask did it
         if (entry.tries && !r.moved && (['It is already there', 'Already being moved'].includes(r.why) || (todo.to === TRADE && r.why === 'No longer in the zoo'))) r = { moved: true };
-        const { run } = entry;
         const name = (run.moves.find(m => m.id === todo.id) || {}).name || todo.id;
         entry.paused = !!(r.again && r.paused);
         if (r.again && !entry.stop) {
             // while the zoo is paused nothing was begun: no try. Else the game may have made it all the same, so a move that
             // waited is asked again too, not looked at anew: its animal may have left already
             if (!r.paused) entry.tries += 1;
-            else todo.from = undefined;         // the player may move it meanwhile
+            else if (!entry.tries) todo.from = undefined;       // the player may move it meanwhile
             if (entry.tries < TRIES) {
                 (todo.wait && r.paused ? entry.waits : entry.main).unshift(todo);
                 env.changed();

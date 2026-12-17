@@ -213,7 +213,7 @@ The picked run's mark is ringed in pink (pink means selected).
 | Nothing picked by the player | They are the habitats the species' animals are in now, or on their way to. It follows the animals |
 | An empty habitat | Never taken by itself: the player ticks it |
 | A run moves the last one out | The habitat stays the species', as the run would otherwise leave it less room each time. That ends once any animal lives there, when the player picks it for another species, or when it is the player who empties it: from then on it is an empty habitat like any other |
-| The player ticks or unticks one | The others stay as they were, and from then on the list is the player's: it no longer follows the animals, also when the player puts some elsewhere by hand. A run moves nobody into an unticked one |
+| The player ticks or unticks one | The others stay as they were, and from then on the list is the player's: it no longer follows the animals, also when the player puts some elsewhere by hand. A run moves nobody into an unticked one; one unticked while a run goes on counts for the moves not made yet |
 | The last one is unticked | Back to where the animals are |
 | It lives nowhere yet (all at the trade centre) | No plan: the card asks to pick one. On Auto it is planned as soon as one is picked |
 | The player renames one in the game | The list has the new name with the next reading of the herd, and a restart finds the habitat by it |
