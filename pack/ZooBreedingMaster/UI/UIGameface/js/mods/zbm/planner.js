@@ -9,27 +9,20 @@ import { runTuning, tuningCull } from './kinprogtune.js';
 import { CPU_STEPS, deepSettings, getOptimiser } from './kinprogdeep.js';
 import { perfectSummary } from './kinstrands.js';
 import { getPref, SEARCH_PREF, STORED_PREF } from './globals.js';
-import { assignedHabitatsOf } from './kinboardcore.js';
 import { estimatesOf, usesOf } from './plancheck.js';
 import { makeRun, placeName } from './run.js';
 import { isStored } from './stored.js';
 
 export const FACTS_MS = 60000;      // a species' facts are asked again after this (PZ2QoL: its rules 60 s, its places 30 s)
 
-// Where a species may go. With none of its habitats set aside: the ones it lives in and the free ones that suit it (spec
-// 7.3); the carried planner would use every habitat the game allows, and put flamingos in with hyenas (S37). sent: moves
-// made whose animal may not be there yet (runner.js), [{ id, to }]: the habitat it goes to isn't free. -> the destinations,
-// with the habitats where only other species live refused; the given ones are not changed
-export function placesFor(destinations, model, species, assignments, sent = []) {
+// Where a species may go (spec 7.2). places: settings.js placesOf. By itself the carried planner would use every habitat the
+// game allows, empty ones and others' too (S37: flamingos in with hyenas), and with some picked also those the species lives
+// in all the same (handStockedPlaces), an unticked one too. -> the destinations, with every habitat that isn't the species'
+// refused; the given ones are not changed
+export function placesFor(destinations, species, places) {
     const all = destinations.bySpecies && destinations.bySpecies[species];
-    if (!all || assignedHabitatsOf(assignments, species).length) return destinations;
-    const own = new Set(), others = new Set();
-    for (const a of model.animals.values()) if (a.hab && a.alive !== false) (a.species === species ? own : others).add(String(a.hab));
-    for (const { id, to } of sent) {
-        const a = model.animals.get(String(id));
-        if (a) (a.species === species ? own : others).add(String(to));
-    }
-    const mine = Object.fromEntries(Object.entries(all).map(([h, d]) => [h, d.ok && others.has(h) && !own.has(h) ? { ok: false, reason: 'Another species lives there' } : d]));
+    if (!all) return destinations;
+    const mine = Object.fromEntries(Object.entries(all).map(([h, d]) => [h, d.ok && !places.ids.includes(h) ? { ok: false, reason: 'Not one of its habitats' } : d]));
     return Object.assign({}, destinations, { bySpecies: Object.assign({}, destinations.bySpecies, { [species]: mine }) });
 }
 
@@ -71,8 +64,7 @@ export function createPlanner(env) {
     async function askSpecies(species, { force = false } = {}) {
         const row = env.herd.of(species);
         if (!row) return null;
-        const set = new Set(row.habitats);
-        for (const [hab, list] of env.settings().habitats(env.herd.model())) if (list.has(species)) set.add(hab);
+        const set = new Set(row.habitats.concat(env.settings().placesOf(species, env.herd.model(), sent()).ids));
         const habitats = Array.from(set).sort().join(',');
         const c = facts.get(species);
         if (!force && c && c.habitats === habitats && env.now() - c.at < FACTS_MS) return c.value;
@@ -87,7 +79,7 @@ export function createPlanner(env) {
     // kind: run.js RUN_KINDS. 'thin' is Thin out alone, whatever the species' Thin out first and Trade centre breeders say
     // -> { run (its record, planned), todo (its moves for the game: [{ id, guid, to (a habitat's id or 'trade'), wait (the
     // planner's, kinautocore.js waitsReady) }], in the record's order), uses (plancheck.js), estimates ([text]), place(habitat
-    // id) -> its name }, or { why } when there is none: 'busy', 'no animals', 'no answer', 'stopped'
+    // id) -> its name }, or { why } when there is none: 'busy', 'no animals', 'no habitat', 'no answer', 'stopped'
     async function plan(species, kind) {
         if (job) return { why: 'busy' };
         const j = { species, kind, progress: 0, deep: false, stop: false, cancelled: false };
@@ -100,6 +92,8 @@ export function createPlanner(env) {
             const s = env.settings();
             const set = s.of(species), thin = kind === 'thin';
             if (!env.herd.model() || !env.herd.of(species)) return { why: 'no animals' };
+            const places = s.placesOf(species, env.herd.model(), sent());
+            if (!places.ids.length) return { why: 'no habitat' };
             // the player's stored breeders count as the trade centre's do, so only where those may be used (spec 8.4)
             // A run that can't fetch what it picked moves nothing, so Auto doesn't plan with what failed before
             const asks = !thin && set.trade && getPref(STORED_PREF) === true && !(shut && kind !== 'manual');
@@ -108,7 +102,7 @@ export function createPlanner(env) {
             if (j.cancelled) return { why: 'stopped' };
             const model = env.herd.modelWith(set.kin, species, stock);
             const assignments = s.habitats(model);
-            const destinations = placesFor(known.destinations, model, species, assignments, sent());
+            const destinations = placesFor(known.destinations, species, places);
             const info = known.info || null;
             const tune = runTuning(set.tune, { search: getPref(SEARCH_PREF) });
             const free = zoo && typeof zoo.tcMax === 'number' && typeof zoo.tcCount === 'number' ? Math.max(0, zoo.tcMax - zoo.tcCount) : null;

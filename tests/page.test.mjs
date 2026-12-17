@@ -282,7 +282,7 @@ test('the page: its button opens it, it reads the zoo, a species is chosen, its 
     const sp = p.z.species[0];
     p.mod.main.choose(sp);
     const right = () => p.body.one('ZBM_right').text();
-    assert.match(right(), /Auto Run program Breeding goal/);
+    assert.match(right(), /Auto Run program Habitats Habitat \d.* Breeding goal/);
     assert.equal(p.body.all('ZBM_timeline').length, 0, 'a Manual species has no lane');
     p.press('Auto');
     assert.match(right(), /Auto Next run Y71 Spring Run now/);
@@ -381,17 +381,157 @@ test('the page: opened before the game has laid it out, it takes the Font Size a
     assert.equal(names()[1], 'African Leopard', 'kept for the next time it opens');
 });
 
-test('the page: More settings has the habitats before any plan', async () => {
+test('the page: a species\' habitats first on its panel, the ones it lives in ticked, before any plan', async () => {
     const p = await opened();
     const sp = p.z.species[0];
+    p.z.dest.habitats.push({ id: '77', name: 'Lonely Pen' });
     p.mod.main.choose(sp);
     await settle();
     assert.equal(p.mod.main.state().plans.size, 0);
-    p.press('More settings');
-    const pill = p.body.one('ZBM_right').all('ZBM_inline').find(r => /^Habitats/.test(r.text())).one('ZBM_drop');
-    pill.fire('click');
-    assert.deepEqual(p.body.one('ZBM_list').all('ZBM_listRow').map(r => r.text()).sort(), p.z.dest.habitats.map(h => h.name).sort());
+    const first = () => p.body.one('ZBM_right').all('ZBM_setting')[0];
+    const own = p.z.snap.habitats.filter(h => p.z.snap.animals.some(a => a.species === sp && a.hab === h.id)).map(h => h.name).sort();
+    assert.equal(first().text(), `Habitats ${own.join(', ')}`);
+    first().one('ZBM_drop').fire('click');
+    const rows = () => p.body.one('ZBM_list').all('ZBM_listRow');
+    const ticked = () => rows().filter(r => r.classList.contains('ZBM_on')).map(r => r.text()).sort();
+    assert.deepEqual(rows().map(r => r.text()).sort(), p.z.dest.habitats.map(h => h.name).sort());
+    assert.deepEqual(ticked(), own);
+    assert.deepEqual(rows().slice(0, own.length).map(r => r.text()), own, 'its own come first');
     assert.equal(p.asked.filter(k => k === 'species').length, 1);
+    // one unticked: the others stay, and the panel says so
+    rows()[0].fire('click');
+    assert.deepEqual(ticked(), own.slice(1));
+    assert.equal(first().text(), `Habitats ${own.slice(1).join(', ')}`);
+    p.press('More settings');
+    assert.ok(!/Habitats/.test(p.body.one('ZBM_right').text()));
+    // an empty one, which the herd lists by name only
+    p.z.snap.habs.push({ id: '77', name: 'Lonely Pen', hid: 'h77' });
+    p.snapshot();
+    p.mod.settings().toggleHabitat(sp, p.mod.herd.model(), '77');
+    p.mod.main.choose(null);
+    p.mod.main.choose(sp);
+    assert.equal(first().text(), `Habitats ${own.slice(1).concat('Lonely Pen').join(', ')}`);
+    // renamed in the game: with the next herd the list and the panel have the new name, and it is saved
+    const saved = () => JSON.stringify(p.disk.slot).includes('Den');
+    await settle();
+    assert.equal(saved(), false);
+    for (const h of p.z.snap.habs) if (h.id === '77') h.name = 'Den';
+    p.snapshot();
+    assert.equal(first().text(), `Habitats Den, ${own.slice(1).join(', ')}`);
+    first().one('ZBM_drop').fire('click');
+    assert.deepEqual(rows().map(r => r.text()).filter(t => !/^Habitat/.test(t)), ['Den'], 'though the game told the old one when the species was chosen');
+    assert.ok(Object.values(p.mod.zoo.data().habitats).some(e => e.name === 'Den'));
+    await settle();
+    assert.equal(saved(), true);
+});
+
+test('the page: a species\' own habitats come first in the list, the others it could go to below', async () => {
+    const p = await opened();
+    // the lions live in 1 and 3, and could go to 2
+    p.z.dest.bySpecies.Lion[2] = { ok: true };
+    p.mod.main.choose('Lion');
+    await settle();
+    p.body.one('ZBM_right').all('ZBM_setting')[0].one('ZBM_drop').fire('click');
+    assert.deepEqual(p.body.one('ZBM_list').all('ZBM_listRow').map(r => [r.text(), r.classList.contains('ZBM_on')]), [['Habitat 1', true], ['Habitat 3', true], ['Habitat 2', false]]);
+});
+
+test('a habitat a run empties stays on its species\' list, through the whole page, and after a quit in the middle of the run', async () => {
+    const z = makeZoo(1), alone = z.snap.animals.find(a => a.species === 'Wolf' && a.hab && !a.juv);
+    z.snap.habs.push({ id: '77', name: 'Lonely Pen', hid: 'h77' });
+    Object.assign(alone, { hab: '77', loc: 'Lonely Pen' });
+    const start = async slot => {
+        const p = open(slot ? { slot } : {});
+        p.z.snap.habs = clone(z.snap.habs);
+        p.z.snap.animals = clone(z.snap.animals);
+        p.button().onClick();
+        p.on.ZBM_Zoo({ key: 'f_hub_1' });
+        p.snapshot();
+        await settle();
+        return p;
+    };
+    const where = p => p.mod.settings().placesOf('Wolf', p.mod.herd.model()).ids.includes('77');
+    const p = await start();
+    assert.equal(where(p), true, 'it lives there');
+    const id = String(alone.id), run = { species: 'Wolf', kind: 'manual', at: 853, start: 1, end: null, ended: null, held: [], notes: [], moves: ['Trade centre', 'Habitat 1'].map((to, i) => ({ id: i ? 'x' : id, guid: i ? 'gx' : alone.guid, name: i ? 'X' : alone.name, from: i ? 'Habitat 2' : 'Lonely Pen', to, why: '', state: 'planned' })) };
+    p.mod.runner.start({ run, todo: [{ id, guid: alone.guid, to: 'trade' }, { id: 'x', guid: 'gx', to: '1' }], check: () => null });
+    await settle();
+    const cut = clone(p.disk.slot);             // what a quit in the middle leaves: the save of the run's start
+    await p.moved();
+    p.snapshot();                               // a reading begun before the move: still there
+    Object.assign(alone, { hab: '', lt: 'trade', loc: 'Trade Centre' });
+    p.z.snap.animals = clone(z.snap.animals);
+    p.snapshot();
+    assert.equal(where(p), true, 'the run emptied it');
+    const back = await start(cut);
+    assert.equal(where(back), true, 'told by the run\'s record');
+    // a zebra comes to live there and leaves again
+    const zebra = p.z.snap.animals.find(a => a.species === 'Zebra' && a.hab), home = zebra.hab;
+    for (const hab of ['77', home]) {
+        zebra.hab = hab;
+        p.snapshot();
+        assert.equal(where(p), false);
+    }
+    await settle();
+    assert.equal(JSON.parse(p.disk.slot.zoos.f_hub_1.text).emptied['77'], undefined, 'and saved');
+});
+
+test('a habitat unticked on the page while a run goes on: nobody else is moved there', async () => {
+    const p = await opened();
+    const lions = p.z.snap.animals.filter(a => a.species === 'Lion' && a.hab === '1').slice(0, 2);
+    assert.equal(lions.length, 2);
+    const run = { species: 'Lion', kind: 'manual', at: 853, start: 1, end: null, ended: null, held: [], notes: [], moves: lions.map(a => ({ id: String(a.id), guid: a.guid, name: a.name, from: 'Habitat 1', to: 'Habitat 3', why: '', state: 'planned' })) };
+    p.mod.runner.start({ run, todo: lions.map(a => ({ id: String(a.id), guid: a.guid, to: '3' })), check: () => null });
+    p.mod.main.choose('Lion');
+    await settle();
+    p.body.one('ZBM_right').all('ZBM_setting')[0].one('ZBM_drop').fire('click');
+    p.body.one('ZBM_list').all('ZBM_listRow').find(r => r.text() === 'Habitat 3').fire('click');
+    await p.moved();
+    p.tick(1500);
+    await settle();
+    assert.deepEqual([p.moves.length, run.ended, run.moves.map(m => m.note || m.state)], [1, 'done', ['moved', 'You unticked that habitat']]);
+});
+
+test('a species that lives in no habitat: the card asks to pick one, on Auto too, and a pick sets Auto going at once', async () => {
+    const p = open({ slot: { zoos: { f_hub_1: { saved: 1, text: JSON.stringify({ auto: { v: 2, sp: { Wolf: { on: true, every: 3 } } } }) } } } });
+    for (const a of p.z.snap.animals) if (a.species === 'Wolf') Object.assign(a, { hab: '', lt: 'trade' });
+    p.on.ZBM_Zoo({ key: 'f_hub_1' });
+    await settle();
+    p.later(SETTLE_MS);
+    p.tick(TICK_MS);
+    await settle();
+    await seen(p);
+    p.button().onClick();
+    await seen(p);
+    p.mod.main.choose('Wolf');
+    await settle();
+    const nowhere = /It lives in no habitat yet: pick one under Habitats/;
+    assert.match(middle(p), nowhere);
+    assert.ok(!/No runs yet/.test(middle(p)));
+    const set = p.body.one('ZBM_right').all('ZBM_setting')[0];
+    assert.equal(set.text(), 'Habitats None: pick one');
+    assert.deepEqual([runsOf(p).length, !!p.mod.planner.job()], [0, false]);
+    set.one('ZBM_drop').fire('click');
+    p.body.one('ZBM_list').all('ZBM_listRow')[0].fire('click');
+    await seen(p);
+    assert.ok(!nowhere.test(middle(p)));
+    assert.equal(runsOf(p).length, 1, 'planned now, not after ten minutes');
+});
+
+test('the page: a tick keeps the habitat one is on its way to; one it lives in can be unticked though it doesn\'t suit it', async () => {
+    const p = await opened();
+    p.z.snap.habs.push({ id: '77', name: 'Lonely Pen', hid: 'h77' });
+    p.z.dest.habitats.push({ id: '77', name: 'Lonely Pen' });
+    p.z.dest.bySpecies.Lion[3] = { ok: false, reason: 'the water is saltwater' };
+    p.snapshot();
+    const lion = p.z.snap.animals.find(a => a.species === 'Lion' && a.hab === '1');
+    p.mod.runner.sent = () => [{ id: String(lion.id), to: '77' }];
+    p.mod.main.choose('Lion');
+    await settle();
+    const set = () => p.body.one('ZBM_right').all('ZBM_setting')[0].text();
+    assert.equal(set(), 'Habitats Habitat 1, Habitat 3, Lonely Pen');
+    p.body.one('ZBM_right').all('ZBM_setting')[0].one('ZBM_drop').fire('click');
+    p.body.one('ZBM_list').all('ZBM_listRow').find(r => r.text() === 'Habitat 3').fire('click');
+    assert.equal(set(), 'Habitats Habitat 1, Lonely Pen');
 });
 
 test('the page: two runs at one park date (the game paused) are told apart', async () => {
@@ -919,7 +1059,7 @@ test('a move on its way holds its habitat in the next species\' plan, through th
     const real = p.mod.runner.sent;
     p.mod.runner.sent = () => { asked += 1; return real(); };
     await p.mod.planner.plan(p.z.species[2], 'auto');
-    assert.equal(asked, 2, 'where it may go, and who is there');
+    assert.equal(asked, 3, 'where it may go, told to the game and to the planner, and who is there');
 });
 
 test('Thin out now on a Manual species: its plan to look over, then its moves; Plan again thins out again', async () => {
