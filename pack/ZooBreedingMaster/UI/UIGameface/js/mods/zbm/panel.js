@@ -19,12 +19,13 @@ export function createRoom(ui) {
         root,
         show(zoo) {
             const { tcCount: n, tcMax: most } = zoo || {};
-            if (typeof n !== 'number' || !(most > 0)) return;
-            franchise = zoo.mode === 'franchise';
+            if (zoo) franchise = zoo.mode === 'franchise';
             name.textContent = franchise ? 'Storage' : 'Trade center';
-            value.textContent = `${n}/${most}`;
-            fill.style.width = `${Math.min(100, n / most * 100).toFixed(1)}%`;
-            root.classList[n >= most ? 'add' : 'remove']('ZBM_roomFull');
+            if (typeof n !== 'number' || typeof most !== 'number') return;
+            // 0: a zoo with no trade center
+            value.textContent = most > 0 ? `${n}/${most}` : '–';
+            fill.style.width = `${most > 0 ? Math.min(100, n / most * 100).toFixed(1) : 0}%`;
+            root.classList[most > 0 && n >= most ? 'add' : 'remove']('ZBM_roomFull');
         },
     };
 }

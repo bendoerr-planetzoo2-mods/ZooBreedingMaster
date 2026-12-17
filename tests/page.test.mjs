@@ -446,16 +446,26 @@ test('the page: how much of the storage is used, above the panel of each view, w
     assert.equal(p.body.one('ZBM_rightPanel').all('BEAST_button')[0], button);
     const tip = () => { room().fire('mouseenter'); return p.body.one('ZBM_tip') || p.doc.body.one('ZBM_tip'); };
     assert.match(tip().text(), /^Animals in storage, from all your zoos\. When it is full, no run can send one away$/);
+    // exactly full is full
+    zoo.tcCount = 250;
+    p.tick(DATE_MS);
+    await settle();
+    assert.deepEqual([room().text(), full()], ['Storage 250/250', true]);
     // the count isn't told once: the last one stays
     zoo.tcCount = undefined;
     p.tick(DATE_MS);
     await settle();
-    assert.equal(room().text(), 'Storage 251/250');
+    assert.equal(room().text(), 'Storage 250/250');
     Object.assign(zoo, { mode: 'sandbox', tcCount: 3 });
     p.tick(DATE_MS);
     await settle();
     assert.deepEqual([room().text(), full()], ['Trade center 3/250', false]);
     assert.match(tip().text(), /^Animals at the trade center\./);
+    // the trade center is removed
+    Object.assign(zoo, { tcMax: 0, tcCount: 0 });
+    p.tick(DATE_MS);
+    await settle();
+    assert.deepEqual([room().text(), room().one('ZBM_roomFill').style.width, full()], ['Trade center –', '0%', false]);
 });
 
 test('the page: a species\' own habitats come first in the list, the others it could go to below', async () => {
