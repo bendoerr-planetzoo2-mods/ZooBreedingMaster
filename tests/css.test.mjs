@@ -23,7 +23,7 @@ test('every ZBM class the page uses has a style, and every style a use', () => {
     const used = new Set((js.match(/ZBM_[A-Za-z]\w*/g) || []).filter(c => !/^ZBM_(Zoo|Ask|Answer|ZooAsk|StoreReset|Move|Moved|Fetch|Fetched|Visit|VisitEnd|VisitHello|VisitOver|VisitRows)$/.test(c)));
     // classes put together from a part: `ZBM_mark_${kind}` and the like
     const parts = ['ZBM_mark_', 'ZBM_chip_', 'ZBM_c_', 'ZBM_h_'];
-    const built = { ZBM_mark_: ['done', 'none', 'run', 'next'], ZBM_chip_: ['plan', 'old', 'run'], ZBM_c_: ['state', 'sex', 'animal', 'from', 'to', 'why', 'average', 'best'], ZBM_h_: ['open', 'date', 'kind', 'state', 'figure', 'count'] };
+    const built = { ZBM_mark_: ['done', 'none', 'run', 'next'], ZBM_chip_: ['plan', 'old', 'run'], ZBM_c_: ['state', 'sex', 'animal', 'from', 'to', 'why', 'average', 'best'], ZBM_h_: ['open', 'date', 'kind', 'state', 'figure', 'best', 'count'] };
     for (const c of ['up', 'down', 'good', 'warn']) used.add(`ZBM_${c}`);     // the trend arrow's (card.js change)
     for (const p of parts) for (const x of built[p]) used.add(p + x);
     const plain = new Set(['ZBM_mark_done']);      // the mark as it is
@@ -42,7 +42,7 @@ test('the moves\' and the earlier runs\' columns leave room for the one that tak
     const room = 98 - 2 * rem('ZBM_main', 'padding') - rem('ZBM_left', 'width') - rem('ZBM_right', 'width') - 2 * 0.5555555556 - 2 * 0.5555555556 - 0.2777777778 - 0.8888888889 - 2 * 0.1111111111 - 2 * 0.2777777778;
     const sum = list => list.reduce((n, c) => n + rem(c, 'width'), 0);
     const why = room - sum(['ZBM_c_state', 'ZBM_c_sex', 'ZBM_c_animal', 'ZBM_c_from', 'ZBM_c_to', 'ZBM_c_average', 'ZBM_c_best']);
-    const state = room - sum(['ZBM_h_open', 'ZBM_h_date', 'ZBM_h_kind']) - 2 * rem('ZBM_h_figure', 'width') - 2 * rem('ZBM_h_count', 'width');
+    const state = room - sum(['ZBM_h_open', 'ZBM_h_date', 'ZBM_h_kind']) - rem('ZBM_h_figure', 'width') - rem('ZBM_h_best', 'width') - 2 * rem('ZBM_h_count', 'width');
     assert.ok(why > 13, `Why: ${why.toFixed(1)}rem`);
     assert.ok(state > 11, `an earlier run's state: ${state.toFixed(1)}rem`);
 });

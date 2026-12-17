@@ -1,6 +1,6 @@
 # Zoo Breeding Master: spec (2026-12-15)
 
-Status: draft 11: tooltips say what the settings and figures mean (3.5). Draft 10 was a species keeping to the habitats it lives in, and its habitats up front (7.2), draft 9 planning with stored animals in full (8.4), draft 8 how stored animals are brought (8.2), draft 7 Thin out now (9.1), draft 6 how Auto runs (4.12), its fixed rules (7.7), what the timeline's waits are (6.3), a reason in full on hover (5.4). Draft 5 was a plan that goes out of date (4.8), no quarantine step (7.6) and the moves in ZBM itself (11.1). Draft 4 was the main page's agreed look (3.4, 5.2 to 5.4, 6.3, 6.5). Every question is answered (section 15). Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and the mock-ups (section 16).
+Status: draft 12: how near a species is to young with 100% in all four genes (6.6). Draft 11 was tooltips that say what the settings and figures mean (3.5), draft 10 a species keeping to the habitats it lives in, and its habitats up front (7.2), draft 9 planning with stored animals in full (8.4), draft 8 how stored animals are brought (8.2), draft 7 Thin out now (9.1), draft 6 how Auto runs (4.12), its fixed rules (7.7), what the timeline's waits are (6.3), a reason in full on hover (5.4). Draft 5 was a plan that goes out of date (4.8), no quarantine step (7.6) and the moves in ZBM itself (11.1). Draft 4 was the main page's agreed look (3.4, 5.2 to 5.4, 6.3, 6.5). Every question is answered (section 15). Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and the mock-ups (section 16).
 
 ## 1. Bottom line
 
@@ -196,6 +196,15 @@ The picked run's mark is ringed in pink (pink means selected).
 6.4. Picking a mark shows its run's card below. On opening, the running run is picked, else the latest that moved animals (most runs of a settled herd move none), else the latest.
 
 6.5. **One species:** the same lane, alone. Below it the latest run's card (or the picked one's), then Earlier runs: a table, a row a run, with its date, kind, how many moved and how long it took, and the card's four figures before and after. A row opens into the run's card. A run that moved nothing is a quiet line, "nothing to move", its reason in the tooltip. A run kept without its figures (12.2) shows its date, kind and how many moved. A Manual species has no lane.
+
+6.6. **Push the ceiling:** a species with that goal (7.2) has a pane under its lane, whether or not it is on Auto. It is of the herd as it is now, by the planner's own measures (`kinstrands.js`).
+
+| Figure | Meaning |
+|---|---|
+| Full Vitality, Full Longevity | How many of the herd's genes for it are full (6 good letters of 6). Each animal has two and passes one on; with both full it shows 100%. The animals in habitats that can still breed or will, the young too. On hover: how many have both, one, none |
+| Chance of a 100% young | How many of the breeding pairs (those sharing a habitat) have any, and the best five: "1 in 16", the two, their habitat |
+
+In Earlier runs, Best young is the best pair's "1 in N" once it is 100%, as in the moves table (5.3): there a run that raises the chance would else show as "100%, 100%".
 
 ## 7. Settings
 

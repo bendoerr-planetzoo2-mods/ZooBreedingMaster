@@ -548,6 +548,20 @@ test('a habitat a run empties stays on its species\' list, through the whole pag
     assert.equal(JSON.parse(p.disk.slot.zoos.f_hub_1.text).emptied['77'], undefined, 'and saved');
 });
 
+test('the page: how near the herd is to a 100% young, for a species whose goal is Push the ceiling, once the game has told its rules', async () => {
+    const p = await opened();
+    const sp = p.z.species[0], pane = () => p.body.one('ZBM_middle').one('ZBM_ceiling');
+    assert.equal(pane(), null, 'not with All species');
+    p.mod.main.choose(sp);
+    assert.match(pane().text(), /^Full Vitality – /);
+    await settle();
+    assert.match(pane().text(), /^Full Vitality \d+% Full Longevity \d+% Chance of a 100% young \d+ of \d+ breeding pairs? ha(s|ve) one/);
+    p.press('Average young');
+    assert.equal(pane(), null);
+    p.press('Push the ceiling');
+    assert.ok(pane());
+});
+
 test('a habitat unticked on the page while a run goes on: nobody else is moved there', async () => {
     const p = await opened();
     const lions = p.z.snap.animals.filter(a => a.species === 'Lion' && a.hab === '1').slice(0, 2);
@@ -1158,7 +1172,7 @@ test('Thin out now on a Manual species: its plan to look over, then its moves; P
     await settle();
     p.press('Thin out now');
     await settle();
-    assert.match(middle(p), /^Y71 Spring Thin out Planned, nothing moved yet · 4 moves Discard Move now/);
+    assert.match(middle(p), /Y71 Spring Thin out Planned, nothing moved yet · 4 moves Discard Move now/);
     assert.equal(p.moves.length, 0);
     const disabled = words => p.body.all('BEAST_button').find(b => b.text() === words).classList.contains('BEAST_disabled');
     assert.deepEqual([disabled('Thin out now'), disabled('Run program')], [true, true], 'one plan a species');
