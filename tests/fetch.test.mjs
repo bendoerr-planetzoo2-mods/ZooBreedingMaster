@@ -72,6 +72,19 @@ test('the visit: the card with each species, the rows told once the list has sto
     assert.deepEqual([h.v.visiting(), h.body.children.length, h.heard(), h.t.size()], [false, 0, null, 0], 'nothing is left');
 });
 
+test('the visit: a list that is still being built is not told', () => {
+    const h = hub();
+    h.list([row('animal_0')], false);
+    h.on.ZBM_Visit('f1', 'Lion=2');
+    h.t.tick(STEADY_MS);
+    h.list([row('animal_0'), row('animal_1')], false);
+    h.t.tick(STEADY_MS);
+    assert.equal(h.sent.length, 1, 'half of it, however long it stands still');
+    h.list([row('animal_0'), row('animal_1'), row('animal_2')]);
+    h.t.tick(STEADY_MS);
+    assert.deepEqual(h.sent[1], ['ZBM_VisitRows', 'f1\tanimal_0,animal_1,animal_2']);
+});
+
 test('the visit: an empty list is one still to come, also the one BEAST calls complete after 3 s', () => {
     const h = hub();
     h.list([]);

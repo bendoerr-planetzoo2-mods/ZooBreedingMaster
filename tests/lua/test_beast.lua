@@ -79,12 +79,11 @@ package.preload["Editors.Shared.BaseUIMode"] = function() return { SetNewMode = 
 local tFetch = require("ZBM.Fetch")
 local BaseUIMode = require("Editors.Shared.BaseUIMode")
 api.world.GetWorldAPIs = function() return { animals = { EntityIDToAnimalGUID = function(_, e) return "g" .. e end } } end
-ZBMState.tFetch.tJob = { sStage = "sent", tSent = { g5 = true } }
+ZBMState.tFetch.tDue = { g5 = true }
 BaseUIMode.SetNewMode("AnimalMovementMode", { tSelectedAnimals = { 5 } })
 BaseUIMode.SetNewMode("AnimalMovementMode", { tSelectedAnimals = { 6 } })
 BaseUIMode.SetNewMode("Demolish")
 check(tFetch ~= nil and table.concat(tOpened, " ") == "AnimalMovementMode Demolish", "BEAST's hook on the Move Animals screen")
-ZBMState.tFetch.tJob = nil
 local tLoaded = {}
 local Mode = { tSortFilterSettings = "the player's", _LoadSortFilterSettings = function(self) tLoaded[#tLoaded + 1] = self.tSortFilterSettings end,
 	_SaveSortFilterSettings = function(self) self.tSortFilterSettings = "the visit's" end }

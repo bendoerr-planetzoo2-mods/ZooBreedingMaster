@@ -30,7 +30,7 @@ local function reset()
 	tRows = { animal_0 = { 70, 0 }, animal_1 = { "g1", 2 }, animal_2 = { "g2", 2 }, animal_3 = { "g3", 2 }, animal_4 = { "shoal", 4 } }
 	G = { building = true, opens = true, lands = true }
 	nClock, bPaused = nClock + 1000, false
-	ZBMState.tFetch.tJob, ZBMState.tFetch.tFilters = nil, nil
+	ZBMState.tFetch.tJob, ZBMState.tFetch.tFilters, ZBMState.tFetch.tDue = nil, nil, nil
 end
 ZBMState = { tFetch = { tHub = setmetatable({}, { __mode = "v" }) } }
 local function note(s) tLog[#tLog + 1] = s end
@@ -81,9 +81,10 @@ api = {
 			table.sort(t)
 			note("send " .. table.concat(t, ",") .. " " .. tostring(b))
 			if G.lands then
-				for i, s in ipairs(t) do
-					tZoo[tRows[s][1]] = 100 + i
-					tPending[#tPending + 1] = 100 + i
+				for _, s in ipairs(t) do
+					local e = 100 + tonumber(string.match(s, "%d+"))
+					tZoo[tRows[s][1]] = e
+					tPending[#tPending + 1] = e
 				end
 			end
 		end,
@@ -140,6 +141,13 @@ local function setNewMode(sMode, tParams)
 	return bOpened
 end
 
+-- the game's select mode, each frame: the animals sent to the zoo go to the Move Animals screen. True when it opened
+local function selectMode()
+	local t = tPending
+	tPending = {}
+	return #t > 0 and setNewMode("AnimalMovementMode", { tSelectedAnimals = t })
+end
+
 -- two of three wanted, one of another species
 reset()
 local id = ask("Lion:g1,Lion:g2,Wild_Dog:g3")
@@ -156,15 +164,66 @@ check(notes("send animal_1,animal_2,animal_3 false") == 1 and notes("transition 
 check(oHub.last("ZBM_VisitEnd")[2] == id and answer() == nil, "the card goes; no answer before the animals are there")
 rows(id)
 check(notes("send") == 1, "sent once")
-check(not setNewMode("AnimalMovementMode", { tSelectedAnimals = { 101, 102, 103 } }), "the Move Animals screen stays shut for them")
-check(setNewMode("AnimalMovementMode", { tSelectedAnimals = { 101, 70 } }) and setNewMode("AnimalMovementMode", { tSelectedAnimals = {} }), "not for others, or none")
+check(setNewMode("AnimalMovementMode", { tSelectedAnimals = { 101, 70 } }) and setNewMode("AnimalMovementMode", { tSelectedAnimals = {} }), "the Move Animals screen opens for others, or none")
 check(setNewMode("Demolish", {}) and setNewMode("AnimalMovementMode", nil), "another mode, or no animals named: the game's")
+check(#tPending == 3 and not selectMode(), "it stays shut for them")
 Fetch.OnWorld("hub-close")
 frames(0.1)
 check(here(answer()) == "g1=101,g2=102,g3=103" and answer()[4] == "", "the answer: each animal's entity id")
-check(notes("pending taken 3") == 1, "taken from the game too, for a player who came back in another mode than select")
 check(notes("trade centre 167 of 250, now 167 of 250") == 1, "the trade centre's room before and after, in the log")
-check(setNewMode("AnimalMovementMode", { tSelectedAnimals = { 101 } }), "the visit over, the Move Animals screen opens as ever")
+check(setNewMode("AnimalMovementMode", { tSelectedAnimals = { 101 } }), "the player's own Move opens it for them at once")
+
+-- when the game hands the sent animals over. Seen in the game 2026-12-17: after the visit's answer, as the player had
+-- pressed Esc meanwhile
+local function visit(sWhen)
+	reset()
+	id = ask("Lion:g1,Lion:g2")
+	frames(0.1)
+	Fetch.OnWorld("hub-open")
+	rows(id)
+	Fetch.OnWorld("hub-close")
+	local tLater = tPending
+	if sWhen == "after" then tPending = {} end
+	frames(0.1)
+	check(here(answer()) == "g1=101,g2=102", "both are here, the game hands them over " .. sWhen .. " the answer")
+	return tLater
+end
+visit("before")
+check(notes("pending taken 2") == 1 and not selectMode(), "taken from the game too, for a player who came back in another mode than select")
+check(setNewMode("AnimalMovementMode", { tSelectedAnimals = { 101 } }), "the player's own Move opens the screen")
+local tLate = visit("after")
+frames(2)
+tPending = tLate
+check(not selectMode(), "the Move Animals screen stays shut for them too")
+check(setNewMode("AnimalMovementMode", { tSelectedAnimals = { 101 } }), "and then the player's own Move opens it")
+tLate = visit("after")
+frames(2)
+tPending = { tLate[1] }
+check(not selectMode(), "handed over one by one: shut for the first")
+tPending = { tLate[2] }
+frames(0.1)
+check(notes("pending taken 1") == 1 and not selectMode(), "and the second is taken, in another mode than select")
+visit("after")
+frames(11)
+check(setNewMode("AnimalMovementMode", { tSelectedAnimals = { 101 } }), "never handed over: after ten seconds the screen opens as ever")
+tLate = visit("after")
+Fetch.OnWorld("hub-open")
+Fetch.OnWorld("hub-close")
+tPending = tLate
+frames(0.1)
+check(selectMode(), "the player went to Storage meanwhile: what they send is theirs")
+tLate = visit("after")
+Fetch.OnWorld("park-close")
+tPending = tLate
+check(selectMode(), "nor is anything kept for the next zoo")
+tLate = visit("after")
+id = ask("Lion:g3")
+frames(0.1)
+Fetch.OnWorld("hub-open")
+rows(id)
+Fetch.OnWorld("hub-close")
+tPending = { 101, 102, 103 }
+check(not selectMode(), "the next visit began meanwhile: shut for the animals of both")
 
 -- ones already here need no visit
 reset()
@@ -205,6 +264,10 @@ end
 reset()
 Mode.tSortFilterSettings = "mine"
 check(storage("changed") == "loaded mine" and notes("off") == 0 and Mode.tSortFilterSettings == "changed", "the player's own visit: loaded and kept as ever")
+reset()
+Mode.tSortFilterSettings = "mine"
+ask("Lion:g1")
+check(storage("changed") == "loaded mine" and notes("off") == 0 and Mode.tSortFilterSettings == "changed", "also while an ask still waits for the zoo")
 
 -- one that is gone from storage
 reset()

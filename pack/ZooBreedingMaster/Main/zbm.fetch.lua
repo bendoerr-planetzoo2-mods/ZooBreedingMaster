@@ -11,8 +11,8 @@
 --       has; the ones whose GUID is wanted are sent with the game's Send to
 --       Zoo, which goes back to the zoo;
 --    3. in the zoo: the game would open its Move Animals screen for them.
---       Not opened, they stay in the trade centre, where they arrive
---       (proven for PZ2QoL, 2026-10-18).
+--       Not opened, they stay in the trade centre, where they arrive. It
+--       may hand them over after the answer: they are due until it has.
 --
 --  The zoo's page asks "id<TAB>waits<TAB>guid,guid,..." (event ZBM_Fetch;
 --  waits "1": not while the zoo is paused) and gets one answer:
@@ -35,6 +35,7 @@ local type     = global.type
 local tostring = global.tostring
 local ipairs   = global.ipairs
 local pairs    = global.pairs
+local next     = global.next
 local string   = global.string
 local table    = global.table
 local math     = global.math
@@ -44,7 +45,7 @@ local Fetch = module(...)
 local START_S = 10      -- a visit not begun by then isn't made: the page asks again
 local STILL_S = 0.5     -- the zoo's clock standing still this long: paused (as ZBM.Moves)
 local OPEN_S  = 20      -- Animal Storage not open by then
-local LAND_S  = 10      -- sent animals not in the zoo by then
+local LAND_S  = 10      -- sent animals not in the zoo by then; after the answer, not handed over by then
 local STORAGE_MODE = "StartScreen.Globe.AnimalStorageHubMode"
 Fetch.STORAGE_MODE = STORAGE_MODE
 
@@ -54,6 +55,7 @@ end
 local S = global.ZBMState
 if type(S.tFetch) ~= "table" then
 	-- tJob: { oView, sId, bWaits, tWant (GUID -> species), nAsked, sStage ("ask", "open", "sent", "back"), nAt, sWhy }
+	-- tDue (GUID -> true): sent, and not yet handed over by the game; nDueEnd: not waited for any more, once the visit is over
 	-- tHub.oView: the hub page; weak, as a kept view crashed the game at quit. tFilters.v: the player's, while a visit has none
 	S.tFetch = { tJob = nil, tHub = global.setmetatable({}, { __mode = "v" }), tFilters = nil }
 end
@@ -99,7 +101,7 @@ local function worlds()
 end
 
 local function answer(tJob, tAPIs, sWhy)
-	F.tJob = nil
+	F.tJob, F.nDueEnd = nil, now() + LAND_S
 	local tAnimals = tAPIs and tAPIs.animals
 	local tHere, nWant = {}, 0
 	for sGuid in pairs(tJob.tWant) do
@@ -162,13 +164,50 @@ local function askWhy(tJob, tAPIs)
 	return nil
 end
 
+-- the game hands these animals over for its Move Animals screen: true when a visit sent them all. Then they are no longer
+-- due, so the player's own Move opens it for them
+local function handedOver(tIds, animals)
+	if F.tDue == nil or #tIds == 0 then
+		return false
+	end
+	local tGuids = {}
+	for _, e in ipairs(tIds) do
+		local sGuid = idString(animals:EntityIDToAnimalGUID(e))
+		if not F.tDue[sGuid] then
+			return false
+		end
+		tGuids[#tGuids + 1] = sGuid
+	end
+	for _, sGuid in ipairs(tGuids) do
+		F.tDue[sGuid] = nil
+	end
+	if next(F.tDue) == nil then
+		F.tDue = nil
+	end
+	return true
+end
+
+-- the zoo's select mode takes the sent animals for the Move Animals screen (Fetch.SetNewMode); in another mode they wait there
+local function takePending(tAPIs)
+	if F.tDue ~= nil and F.tJob == nil and now() > F.nDueEnd then
+		F.tDue = nil
+	end
+	if F.tDue ~= nil then
+		pcall(function() handedOver(tAPIs.park:GetAndClearPendingSendToZooEntityIDs(), tAPIs.animals) end)
+	end
+end
+
 -- BEAST's park tick: it comes while the zoo is paused too, but not while the player is in Trading & Storage
 Fetch.Tick = function()
 	local tJob = F.tJob
-	if tJob == nil then
+	if tJob == nil and F.tDue == nil then
 		return
 	end
 	local tAPIs = api.world.GetWorldAPIs()
+	takePending(tAPIs)
+	if tJob == nil then
+		return
+	end
 	if tJob.sStage == "ask" then
 		if tJob.bWaits then
 			local nClock = zooClock()
@@ -203,8 +242,6 @@ Fetch.Tick = function()
 	end
 	if tJob.sStage == "sent" then
 		tJob.nBack = tJob.nBack or now()
-		-- the zoo's select mode takes them for the Move Animals screen (Fetch.SetNewMode); in another mode they wait there
-		pcall(function() tAPIs.park:GetAndClearPendingSendToZooEntityIDs() end)
 		for sGuid in pairs(tJob.tSent) do
 			if inZoo(tAPIs.animals, sGuid) == nil then
 				if now() - tJob.nBack > LAND_S then
@@ -217,19 +254,10 @@ Fetch.Tick = function()
 	answer(tJob, tAPIs, tJob.sWhy)
 end
 
--- around the game's BaseUIMode.SetNewMode: its Move Animals screen isn't opened for the animals this visit sent
+-- around the game's BaseUIMode.SetNewMode: its Move Animals screen isn't opened for the animals a visit sent
 Fetch.SetNewMode = function(fnNext, sMode, tParams, ...)
-	local tJob = F.tJob
-	if sMode == "AnimalMovementMode" and tJob ~= nil and tJob.sStage == "sent" and type(tParams) == "table" and type(tParams.tSelectedAnimals) == "table" then
-		local bOk, bOurs = pcall(function()
-			local animals = api.world.GetWorldAPIs().animals
-			for _, e in ipairs(tParams.tSelectedAnimals) do
-				if not tJob.tSent[idString(animals:EntityIDToAnimalGUID(e))] then
-					return false
-				end
-			end
-			return #tParams.tSelectedAnimals > 0
-		end)
+	if sMode == "AnimalMovementMode" and F.tDue ~= nil and type(tParams) == "table" and type(tParams.tSelectedAnimals) == "table" then
+		local bOk, bOurs = pcall(function() return handedOver(tParams.tSelectedAnimals, api.world.GetWorldAPIs().animals) end)
 		if bOk and bOurs then
 			return
 		end
@@ -329,6 +357,10 @@ Fetch.Rows = function(v)
 		leave(tJob, "back", "No longer in storage")
 		return
 	end
+	F.tDue = F.tDue or {}
+	for sGuid in pairs(tJob.tSent) do
+		F.tDue[sGuid] = true
+	end
 	hub.StorageUISetAnimalsToBeSentToZoo(tSlots, false)
 	leave(tJob, "sent", nil)
 end
@@ -370,11 +402,14 @@ end
 Fetch.OnWorld = function(sEvent)
 	local tJob = F.tJob
 	if sEvent == "hub-open" then
+		if tJob == nil then
+			F.tDue = nil    -- the player's own visit: what comes from it is theirs
+		end
 		tellVisit()
 	elseif sEvent == "hub-close" and tJob ~= nil and tJob.sStage == "open" then
 		-- the player went back before anything was sent
 		over(tJob, "back", "Nothing was sent")
 	elseif sEvent == "park-close" then
-		F.tJob = nil
+		F.tJob, F.tDue = nil, nil
 	end
 end
