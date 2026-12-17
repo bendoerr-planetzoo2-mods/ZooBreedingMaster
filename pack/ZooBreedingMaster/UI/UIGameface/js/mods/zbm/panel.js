@@ -15,7 +15,7 @@ function fact(ui, label, value, onClick = null) {
 }
 
 // o: { running: { species, name, moved, of (neither: its plan is being made) } | null, next: [{ species, name, when }], waiting: [{ species, name, why }],
-// partners: [{ species, name, count }], stored: { adults, species } | null, pick(species), bring (a click, null: not yet) }
+// partners: [{ species, name, count }], stored: { adults, species } | null, pick(species), bring (a click, or null) }
 export function drawAllPanel(ui, o) {
     const pane = ui.el('BEAST_pane ZBM_panel');
     const well = ui.scroller('ZBM_panelWell', o.keep);

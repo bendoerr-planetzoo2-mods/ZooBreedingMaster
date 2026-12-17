@@ -73,4 +73,27 @@ sKey = askKey(enterPark())
 check(sKey == "f_hub_zoo-2", "in the next zoo, its own: " .. tostring(sKey))
 check(tMod.tStore ~= nil and tMod.tStore.nBudget == 262144, "BEAST takes the store's budget")
 
+-- a visit to Animal Storage (plan Z8): through BEAST's own hooks the game's Move Animals screen stays shut for its animals
+local tOpened = {}
+package.preload["Editors.Shared.BaseUIMode"] = function() return { SetNewMode = function(sMode) tOpened[#tOpened + 1] = sMode end } end
+local tFetch = require("ZBM.Fetch")
+local BaseUIMode = require("Editors.Shared.BaseUIMode")
+api.world.GetWorldAPIs = function() return { animals = { EntityIDToAnimalGUID = function(_, e) return "g" .. e end } } end
+ZBMState.tFetch.tDue = { g5 = true }
+BaseUIMode.SetNewMode("AnimalMovementMode", { tSelectedAnimals = { 5 } })
+BaseUIMode.SetNewMode("AnimalMovementMode", { tSelectedAnimals = { 6 } })
+BaseUIMode.SetNewMode("Demolish")
+check(tFetch ~= nil and table.concat(tOpened, " ") == "AnimalMovementMode Demolish", "BEAST's hook on the Move Animals screen")
+local tLoaded = {}
+local Mode = { tSortFilterSettings = "the player's", _LoadSortFilterSettings = function(self) tLoaded[#tLoaded + 1] = self.tSortFilterSettings end,
+	_SaveSortFilterSettings = function(self) self.tSortFilterSettings = "the visit's" end }
+package.preload["StartScreen.Globe.AnimalStorageHubMode"] = function() return Mode end
+ZBMState.tFetch.tJob = { sStage = "open" }
+api.planetHub = { StorageUIResetFiltersToDefault = function() end, StorageUIClearFilterText = function() end }
+local Storage = require("StartScreen.Globe.AnimalStorageHubMode")
+Storage._LoadSortFilterSettings(Storage)
+Storage._SaveSortFilterSettings(Storage)
+ZBMState.tFetch.tJob = nil
+check(#tLoaded == 0 and Mode.tSortFilterSettings == "the player's", "and on the filters Animal Storage loads and keeps")
+
 G.done("test_beast (1 of 1 compared)")

@@ -3,6 +3,7 @@
 // (beast.js). install takes everything it needs, so Node tests it.
 import { createAsks } from './asks.js';
 import { createAuto } from './auto.js';
+import { createFetch } from './fetch.js';
 import { HERD_FIELDS, createHerd } from './herd.js';
 import { readSettings } from './globals.js';
 import { noteModMove } from './kinautoledger.js';
@@ -63,6 +64,8 @@ export function install(env) {
     const species = createSpeciesNamer({ loc: env.loc, onFail: e => report('warn', `species names: ${(e && e.message) || e}`) });
     const moves = createMoves({ trigger: (event, text) => env.engine.trigger(event, text), setTimeout: env.setTimeout, clearTimeout: env.clearTimeout });
     env.engine.on('ZBM_Moved', moves.onAnswer);
+    const fetch = createFetch({ trigger: (event, text) => env.engine.trigger(event, text), setTimeout: env.setTimeout, clearTimeout: env.clearTimeout });
+    env.engine.on('ZBM_Fetched', fetch.onAnswer);
     let onRun = () => {};
     const save = () => zoo.save().catch(e => report('error', `the run isn't saved: ${(e && e.message) || e}`));
     const runs = () => {
@@ -104,7 +107,7 @@ export function install(env) {
     const main = createPage({
         document: env.document, body: env.page.body, store: zoo, herd, planner, settings: () => settings,
         names: { species, seasons: () => seasonNames(env.seasons(), env.loc.translate) },
-        watch, stale, runner, auto, onRun: fn => { onRun = fn; },
+        watch, stale, runner, auto, onRun: fn => { onRun = fn; }, fetch, refresh: shared.refresh,
         now: env.now, setTimeout: env.setTimeout, clearTimeout: env.clearTimeout, report,
     });
     env.page.onShow(() => main.show());
@@ -118,7 +121,7 @@ export function install(env) {
     });
     env.addButton({ mod: NAME, id: 'main', icon: ICON, label: 'Zoo Breeding Master', order: 10,
         onClick: () => (env.page.isShown() ? env.page.hide() : env.page.show()), isOn: () => env.page.isShown() });
-    return { zoo, herd, planner, runner, auto, main, settings: () => settings };
+    return { zoo, herd, planner, runner, auto, main, fetch, settings: () => settings };
 }
 
 export async function start(mod) {

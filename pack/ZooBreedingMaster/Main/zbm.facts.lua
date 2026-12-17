@@ -8,7 +8,8 @@
 --
 --  The zoo's page asks "id<TAB>kind[<TAB>...]" (event ZBM_Ask):
 --    zoo                          the date, the trade centre's room
---    stored   <species, comma separated>: the player's stored adults of each
+--    stored   <species, comma separated>: the GUIDs of the player's stored
+--             adults of each, the ones ZBM.Fetch could bring here
 --    species  <species> <animal's entity id> <habitats, comma separated>
 --             the habitats: the species' own and those set aside for it;
 --             those the game allows it into are added
@@ -17,8 +18,8 @@
 --  Work: on BEAST's park tick, under its park guard, one step every
 --  EVERY_FRAMES frames: the game's species tables (once a session), the
 --  habitats a species may go to, its rules, the room of AREA_BATCH
---  habitats, the conception table, its stored adults, the text. PZ2QoL did
---  an ask in one frame. BEAST switches off a tick over twice its budget on
+--  habitats, the conception table, STORED_BATCH stored adults, the text.
+--  PZ2QoL did an ask in one frame. BEAST switches off a tick over twice its budget on
 --  20 of 30 runs; one in three can't reach that.
 --  Only reads. A step that fails leaves its part out (tOut.errors says so).
 --  State lives in the global ZBMState (BEAST spec 2.46).
@@ -40,7 +41,9 @@ local Facts = module(...)
 
 local EVERY_FRAMES = 3
 local AREA_BATCH   = 8
+local STORED_BATCH = 20
 local CHUNK        = 12000    -- characters a ZBM_Answer event
+local ID_GUID      = 2        -- the id is a GUID (CompareMatesUIUtils.nGUID)
 local ASKS_MAX     = 60       -- asks waiting: more are refused
 
 if type(global.ZBMState) ~= "table" then
@@ -772,7 +775,7 @@ local function stepAreas(tJob, tAPIs)
 	return tJob.iHab > #tJob.tHabs
 end
 
--- how many adults of a species the player has in storage, or nil: the game
+-- the GUIDs of a species' adults in the player's storage, or nil: the game
 -- says only in an online Franchise zoo
 local function storedAdults(tAPIs, sSpecies)
 	local hub = api.planetHub
@@ -783,22 +786,48 @@ local function storedAdults(tAPIs, sSpecies)
 	if not bOk or type(t) ~= "table" then
 		return nil
 	end
-	return (type(t[1]) == "table" and #t[1] or 0) + (type(t[2]) == "table" and #t[2] or 0)
-end
-
-local function stepStored(tJob, tAPIs)
-	tJob.tOut.stored = storedAdults(tAPIs, tJob.sSpecies)
-	return true
-end
-
--- the next species of a list
-local function stepStoredList(tJob, tAPIs)
-	local sSpecies = table.remove(tJob.tList, 1)
-	if sSpecies ~= nil then
-		tJob.tOut.stored = tJob.tOut.stored or {}
-		tJob.tOut.stored[sSpecies] = storedAdults(tAPIs, sSpecies)
+	local out = {}
+	for i = 1, 2 do
+		for _, guid in ipairs(type(t[i]) == "table" and t[i] or {}) do
+			out[#out + 1] = guid
+		end
 	end
-	return tJob.tList[1] == nil
+	return out
+end
+
+-- could it be brought here? The game has one sent to the trade centre since the zoo was opened in storage too: that one has
+-- its body in the zoo still. One listed on the Market can't leave
+local function bringable(animals, guid)
+	if global.require("ZBM.Fetch").InZoo(animals, guid) ~= nil then
+		return false
+	end
+	local t = call(animals, "GetMarketAnimalCompareMatesData", guid, ID_GUID)
+	return type(t) ~= "table" or t.bForSale ~= true
+end
+
+-- the next species of a list, or the next STORED_BATCH of its animals
+local function stepStored(tJob, tAPIs)
+	if tJob.tGuids == nil then
+		local sSpecies = table.remove(tJob.tList, 1)
+		if sSpecies == nil then
+			return true
+		end
+		tJob.tOut.stored = tJob.tOut.stored or {}
+		tJob.tGuids, tJob.iGuid = storedAdults(tAPIs, sSpecies), 1
+		tJob.tHere = tJob.tGuids and array() or nil
+		tJob.tOut.stored[sSpecies] = tJob.tHere
+	else
+		for i = tJob.iGuid, math.min(#tJob.tGuids, tJob.iGuid + STORED_BATCH - 1) do
+			if bringable(tAPIs.animals, tJob.tGuids[i]) then
+				tJob.tHere[#tJob.tHere + 1] = idString(tJob.tGuids[i])
+			end
+		end
+		tJob.iGuid = tJob.iGuid + STORED_BATCH
+	end
+	if tJob.tGuids ~= nil and tJob.iGuid > #tJob.tGuids then
+		tJob.tGuids = nil
+	end
+	return tJob.tGuids == nil and tJob.tList[1] == nil
 end
 
 local function stepText(tJob)
@@ -818,10 +847,10 @@ local function stepSend(tJob)
 end
 
 local KINDS = {
-	stored = { { "stored", stepStoredList }, { "text", stepText }, { "send", stepSend } },
+	stored = { { "stored", stepStored }, { "text", stepText }, { "send", stepSend } },
 	zoo = { { "zoo", stepZoo }, { "text", stepText }, { "send", stepSend } },
 	species = { { "tables", stepDb }, { "places", stepPlaces }, { "rules", stepRules }, { "conception", stepConception },
-		{ "room", stepAreas }, { "stored", stepStored }, { "text", stepText }, { "send", stepSend } },
+		{ "room", stepAreas }, { "text", stepText }, { "send", stepSend } },
 }
 
 -- the ask's next step; true when the ask is done (or can't go on)

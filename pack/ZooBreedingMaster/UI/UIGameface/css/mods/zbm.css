@@ -1056,3 +1056,19 @@
 .ZBM_tip.ZBM_tipOn {
   display: flex;
 }
+
+/* ----- the visit to Animal Storage (hub.js): a card in the page's frame, only as big as what it says, over the dim */
+.ZBM_visitCover {
+  display: flex;
+}
+.ZBM_visit {
+  left: 50%;
+  top: 50%;
+  width: 24rem;
+  height: auto;
+  transform: translate(-50%, -50%);
+}
+.ZBM_visitBody {
+  flex: none;
+  padding: 0.8333333333rem 1.1111111111rem 1.1111111111rem;
+}
