@@ -7,7 +7,8 @@
 //   herd read after the run's last move. A run with only waits left lets the next one start.
 // - While the zoo is paused a run waits, however long that is.
 // - The stored animals a plan picked (stored.js) are fetched first, all in one visit to Animal Storage (fetch.js). From then
-//   on they are animals of the zoo, with an entity id. One that doesn't come is marked on its row, and the run goes on.
+//   on they are animals of the zoo, with an entity id. When one doesn't come the run ends with nothing moved, its row says
+//   why: others were to leave only because it comes (zoo 1's lions in the tests would have lost their only male).
 // - A plan started while another run has moves left waits its turn, and is checked again when it comes (plan.check).
 // - The run is in the zoo's history from its start; saved then and at its end (zoostore.js).
 import { waitsReady, waitText } from './kinautocore.js';
@@ -23,7 +24,7 @@ export const LAND_LOOKS = 4;        // fetched animals are in the next herd or t
 export const TRIES = 120;           // that many in a row (10 minutes), and the run stops: the player may be in the game's trade centre a while
 
 // env: { move({ id, guid, to }) -> { moved, why, again (the zoo isn't ready: ask later), paused (it is paused) }, bring([{ guid, species }]) -> { here
-// (GUID -> entity id), why, again, paused } (fetch.js, a run's), herd (herd.js), watch(fn) -> off
+// (GUID -> entity id), why, again, paused } (fetch.js, a run's), missed(guid) (it didn't come), herd (herd.js), watch(fn) -> off
 // (fn on each new herd), refresh(), months(), runs() (the zoo's history, a live list), save(), pinned(id), moved(id, from, to)
 // (a move was made: habitats' ids or 'trade'), pauseMs(), changed(), now(), setTimeout, clearTimeout, report(status, text) }
 export function createRunner(env) {
@@ -114,15 +115,17 @@ export function createRunner(env) {
         const ids = new Map();      // its id in the plan -> its entity id
         for (const t of entry.stored) {
             const e = r.here.get(t.guid);
-            if (e) ids.set(t.id, String(e));
-            else setMoveState(run, t.id, 'failed', String(r.why || 'It didn\'t come from storage').replace(/\.$/, ''));
+            if (e) {
+                ids.set(t.id, String(e));
+                continue;
+            }
+            setMoveState(run, t.id, 'failed', String(r.why || 'It didn\'t come from storage').replace(/\.$/, ''));
+            env.missed(t.guid);
         }
-        env.report(ids.size === entry.stored.length ? 'info' : 'warn', `${who(run)}: ${ids.size} of ${entry.stored.length} fetched from storage`);
+        const all = ids.size === entry.stored.length;
+        env.report(all ? 'info' : 'warn', `${who(run)}: ${ids.size} of ${entry.stored.length} fetched from storage`);
         const now = id => ids.get(String(id)) || id;
         for (const m of run.moves) m.id = now(m.id);
-        const came = list => list.filter(t => !isStored(t.id) || ids.has(t.id));
-        entry.main = came(entry.main);
-        entry.waits = came(entry.waits);
         for (const t of entry.main.concat(entry.waits)) {
             t.id = now(t.id);
             if (!t.wait) continue;
@@ -132,8 +135,8 @@ export function createRunner(env) {
         entry.stored = [];
         entry.landing = Array.from(ids.values());
         if (entry.stop) finish(entry, 'stopped');
-        else if (!entry.main.length && !entry.waits.length) finish(entry, 'done');
-        else env.refresh();
+        else if (!all) finish(entry, 'done');
+        env.refresh();
         env.changed();
         later(env.pauseMs());
     }

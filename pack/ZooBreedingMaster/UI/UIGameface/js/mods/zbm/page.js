@@ -446,7 +446,11 @@ export function createPage(env) {
         const r = await going;
         if (r.here.size < animals.length) amiss = { view, words: r.again || !r.why ? `${r.here.size} of ${animals.length} came` : r.why };
         // brought by the player: Auto may use them, also one it had sent away
-        for (const guid of r.here.keys()) delete env.settings().ledger.leave[guid];
+        const { leave, hist } = env.settings().ledger;
+        for (const guid of r.here.keys()) {
+            delete leave[guid];
+            delete hist[guid];
+        }
         if (r.here.size) save();
         env.report(r.why ? 'warn' : 'info', `from storage: ${r.here.size} of ${animals.length} in ${((env.now() - at) / 1000).toFixed(1)} s${r.why ? `: ${r.why}` : ''}`);
         env.refresh();

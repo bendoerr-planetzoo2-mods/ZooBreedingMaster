@@ -99,7 +99,7 @@ Status: draft 9: planning with stored animals in full (8.4). Draft 8 was how sto
 
 4.9. **Move now while another run is moving animals:** the plan waits its turn, and its card says for which species. When its turn comes it is checked once more (4.8).
 
-4.10. **Estimates:** a plan made without one of the game's facts (the species' rules, its conception table, the room of a habitat the species lives in or goes to, the age of a stored animal it fetches) says on its card which, as PZ2QoL's panel did.
+4.10. **Estimates:** a plan made without one of the game's facts (the species' rules, its conception table, the room of a habitat the species lives in or goes to, the age of a stored animal it fetches, which animals are in storage) says on its card which, as PZ2QoL's panel did.
 
 4.11. **A move the game refuses** is marked on its row with the game's reason, and the run goes on. A run whose every move was refused ends as refused.
 
@@ -282,9 +282,9 @@ Everything else is per species, per zoo.
 | Their age | The game tells a stage of life, not an age: a young adult counts as a quarter through the years its species breeds, an adult as half, an elderly one as 85% (4.10) |
 | On the card | From says "Storage" |
 | When the run's moves begin | All it picked are fetched first, in one visit (8.2), then it goes on as ever. Auto does it by itself: the player's screen goes to Animal Storage and back, whatever they were doing. As with a move, not while the zoo is paused (4.13) |
-| One doesn't come | Its row says why, and the run goes on |
+| One doesn't come | The run ends with nothing moved, as others were to leave only because it comes; its row says why. Those that came wait at the trade centre for the next plan. Auto's plans leave that one out until the zoo is loaded again |
 | Stop | During the visit: nothing is moved; what was fetched stays in the trade centre |
-| What Auto sent away | Stays away, as at the trade centre, and a year's hold holds there too (7.7). An animal the player brings (8.2) Auto may use again |
+| What Auto sent away | Stays away, as at the trade centre, and a year's hold holds there too (7.7). An animal the player brings (8.2) Auto may use again; one sent with the game's own Send to Zoo it leaves alone as before |
 
 ## 9. Thin out
 

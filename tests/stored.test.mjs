@@ -11,7 +11,7 @@ const { createPlanner } = await load('planner.js');
 const { createSettings } = await load('settings.js');
 const { STORED_PREF, setPref, readSettings } = await load('globals.js');
 const { normalizeSnapshot } = await load('kincore.js');
-const { AGAIN_MS, LAND_LOOKS, LOOK_MS, createRunner, settleRuns } = await load('runner.js');
+const { AGAIN_MS, LAND_LOOKS, LOOK_MS, TRIES, createRunner, settleRuns } = await load('runner.js');
 const { emptyLedger } = await load('kinautoledger.js');
 const { staleWhy } = await load('plancheck.js');
 const { founderGenes, makeZoo, rng } = await import('./helpers/zoogen.mjs');
@@ -53,7 +53,7 @@ function setup(seed, stock, over = {}) {
     let now = 1000;
     const asks = { ask: (kind, sp) => {
         asked.push(kind);
-        return Promise.resolve(kind === 'zoo' ? { mode: 'franchise', year: 71, month: 2, monthProp: 0.5, tcMax: 250, tcCount: 10 } : kind === 'stock' ? clone((stock || {})[sp] || { animals: [], anc: {} }) : clone({ destinations: z.dest, info: z.info[sp] }));
+        return Promise.resolve(kind === 'zoo' ? { mode: 'franchise', year: 71, month: 2, monthProp: 0.5, tcMax: 250, tcCount: 10 } : kind === 'stock' ? clone((stock || {})[sp] === null ? null : (stock || {})[sp] || { animals: [], anc: {} }) : clone({ destinations: z.dest, info: z.info[sp] }));
     } };
     return { z, herd, settings, asked, planner: createPlanner({ asks, herd, settings: () => settings, now: () => (now += 10) }) };
 }
@@ -81,7 +81,31 @@ test('the setting is off by default: storage isn\'t read. On, only for a whole r
     assert.ok(!p.herd.model().animals.has(picked[0].id), 'the herd itself has none of them');
     // another animal of the plan has moved: out of date; one in storage is nobody's to see
     assert.equal(staleWhy(r.uses, p.herd.model(), p.settings.planPrint('Wolf', p.herd.model()), { species: s => s, place: r.place }), null);
+    // another hands off, in storage too: the settings are the same when it is looked at again
+    p.settings.ledger.pins[stockOf('Wolf', 12, 3).animals.find(a => !r.todo.some(t => t.guid === a.guid)).guid] = 1;
+    const held = await p.planner.plan('Wolf', 'auto');
+    assert.equal(staleWhy(held.uses, p.herd.model(), p.settings.planPrint('Wolf', p.herd.model()), { species: s => s, place: held.place }), null);
     readSettings(() => undefined);
+});
+
+test('no answer about storage: a plan without it, which says so', async () => {
+    setPref(STORED_PREF, true);
+    const line = /^Made without stored animals/;
+    const r = await setup(1, { Wolf: null }).planner.plan('Wolf', 'manual');
+    assert.ok(r.run && r.estimates.some(t => line.test(t)));
+    assert.ok(!(await setup(1, {}).planner.plan('Wolf', 'manual')).estimates.some(t => line.test(t)), 'none there is an answer');
+    setPref(STORED_PREF, false);
+    assert.ok(!(await setup(1, { Wolf: null }).planner.plan('Wolf', 'manual')).estimates.some(t => line.test(t)), 'nor is it asked for with the setting off');
+});
+
+test('one that didn\'t come is left out of Auto\'s plans, not of the player\'s', async () => {
+    setPref(STORED_PREF, true);
+    const p = setup(1, { Wolf: stockOf('Wolf', 12, 3) });
+    const first = (await p.planner.plan('Wolf', 'auto')).todo.find(t => isStored(t.id));
+    p.planner.missed(first.guid);
+    const has = async kind => (await p.planner.plan('Wolf', kind)).todo.some(t => t.guid === first.guid);
+    assert.deepEqual([await has('auto'), await has('now'), await has('manual')], [false, false, true]);
+    setPref(STORED_PREF, false);
 });
 
 test('a stored breeder is planned with as the same animal at the trade centre is', async () => {
@@ -130,17 +154,17 @@ const animal = (id, hab, over = {}) => Object.assign({ id, guid: `g${id}`, name:
 const S = g => `stored:${g}`;
 function zoo(list) {
     let seq = 1, now = 1000, id = 0, watcher = null, give = null, land = null;
-    const timers = new Map(), log = [], moved = [], runs = [];
+    const timers = new Map(), log = [], moved = [], runs = [], missed = [];
     const modelOf = () => ({ animals: new Map(list.map(a => [a.id, a])), habitats: new Map() });
     let model = modelOf();
     const runner = createRunner({
         move: t => { log.push(`${t.id}>${t.to}`); return new Promise(r => { give = r; }); },
         bring: animals => { log.push(`fetch ${animals.map(a => `${a.species}:${a.guid}`).join(',')}`); return new Promise(r => { land = r; }); },
         herd: { model: () => model, seq: () => seq }, watch: fn => { watcher = fn; return () => { watcher = null; }; }, refresh() { z.refreshed += 1; },
-        months: () => 852.5, runs: () => runs, save() {}, pinned: () => false, moved: (...a) => moved.push(a.join(' ')), pauseMs: () => 1500, changed() {},
+        missed: g => missed.push(g), months: () => 852.5, runs: () => runs, save() {}, pinned: () => false, moved: (...a) => moved.push(a.join(' ')), pauseMs: () => 1500, changed() {},
         now: () => (now += 100), setTimeout: (fn, ms) => { id += 1; timers.set(id, [fn, ms]); return id; }, clearTimeout: i => timers.delete(i), report() {},
     });
-    const z = { runner, log, moved, runs, list, refreshed: 0,
+    const z = { runner, log, moved, runs, missed, list, refreshed: 0,
         async landed(here, why = '', over = {}) { const g = land; land = null; g(Object.assign({ here: new Map(Object.entries(here)), why, again: false, paused: false }, over)); await settle(); },
         async made() { const g = give; give = null; g({ moved: true, why: '', again: false }); await settle(); },
         async tick(ms = 1500) { const due = [...timers].filter(([, t]) => t[1] === ms); for (const [i, [fn]] of due) { timers.delete(i); fn(); } await settle(); return due.length; },
@@ -181,20 +205,39 @@ test('a run with stored animals: one visit for all of them, then its moves with 
     assert.deepEqual([plan.run.ended, states(plan.run)], ['done', ['70 moved', '71 moved', '2 moved', '1 moved']]);
 });
 
-test('one that doesn\'t come is told on its row, and the run goes on; with nothing else to do it ends', async () => {
-    const z = zoo([animal('2', '2')]);
-    const plan = planOf([[S('a'), '1'], ['2', '3']]);
-    z.runner.start(plan);
-    await z.landed({}, 'No longer in storage');
+test('one doesn\'t come: told on its row, and the run ends with nothing moved; the others wait at the trade centre', async () => {
+    const z = zoo([animal('1', '1'), animal('2', '2')]);
+    // the old male of habitat 1 leaves, as a better one comes from storage
+    const plan = planOf([[S('a'), '1'], [S('b'), '2'], ['1', 'trade'], ['2', '3', { from: '2', at: '2', kind: 'leader', arrive: [S('b')], after: [], arriveNames: ['b'], afterNames: [] }]]);
+    let ended = 0;
+    z.runner.start(Object.assign(plan, { ended: () => { ended += 1; } }));
+    const before = z.refreshed;
+    await z.landed({ b: '71' }, 'No longer in storage');
     await z.tick();
+    assert.deepEqual([z.log.length, z.moved, z.missed, ended, z.runner.going()], [1, [], ['a'], 1, []]);
+    assert.deepEqual([plan.run.ended, states(plan.run)], ['refused', [`${S('a')} failed: No longer in storage`, '71 stopped', '1 stopped', '2 stopped']]);
+    assert.ok(z.refreshed > before, 'the herd is read again, for the one that came');
+    // the next run goes ahead
+    z.runner.start(planOf([['2', '3']]));
     assert.equal(z.log[1], '2>3');
-    await z.made();
-    assert.deepEqual([plan.run.ended, states(plan.run)], ['done', [`${S('a')} failed: No longer in storage`, '2 moved']]);
     const y = zoo([]);
     const only = planOf([[S('a'), '1']]);
     y.runner.start(only);
     await y.landed({});
     assert.deepEqual([only.run.ended, states(only.run)], ['refused', [`${S('a')} failed: It didn't come from storage`]]);
+});
+
+test('no answer about the visit: asked again for ten minutes, then the run is cut off', async () => {
+    const z = zoo([]);
+    const plan = planOf([[S('a'), '1']]);
+    let ended = 0;
+    z.runner.start(Object.assign(plan, { ended: () => { ended += 1; } }));
+    for (let i = 0; i < TRIES; i++) {
+        assert.equal(plan.run.ended, null);
+        await z.landed({}, 'busy', { again: true });
+        await z.tick(AGAIN_MS);
+    }
+    assert.deepEqual([plan.run.ended, z.log.length, ended, z.missed], ['stopped', TRIES, 0, []], 'due again: its next date isn\'t set');
 });
 
 test('the zoo paused: asked again without end; Stop during the visit; a herd that never shows them', async () => {

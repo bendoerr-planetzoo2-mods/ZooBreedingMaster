@@ -199,6 +199,7 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 | 9.29 | Z8 | Back in the zoo the arrivals aren't sent to the trade centre one at a time | They arrive in it (S39, 48 of 48) |
 | 9.30 | Z9 | A picked animal isn't fetched just before its own move: all of a run's are fetched at its start, in one visit | Each visit takes the player to Animal Storage and back |
 | 9.31 | Z9 | What Auto sent away, and the year's hold, are kept in mind when the animal is out of the zoo (the last 300); PZ2QoL forgets both | On a saved herd of 13 species, 3 of the 8 breeders one run sent away were fetched back by the next one; with this none |
+| 9.32 | Z9 | A picked animal that doesn't come ends the run, though a move the game refuses doesn't | Found in review: of 58 plans on 12 seeded zoos a failed visit left a habitat with one sex in 28; in 12 when every animal comes. Nothing has moved yet at that point |
 
 ## 10. Changes for BEAST's docs
 

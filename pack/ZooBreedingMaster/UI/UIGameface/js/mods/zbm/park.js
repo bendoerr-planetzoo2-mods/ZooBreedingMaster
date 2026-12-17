@@ -95,7 +95,7 @@ export function install(env) {
     const shared = { planner, herd, watch, refresh: () => env.refresh(NAME), runs, save, settings: () => settings, stale,
         changed: () => onRun(), now: env.now, setTimeout: env.setTimeout, clearTimeout: env.clearTimeout, report };
     runner = createRunner(Object.assign({}, shared, {
-        move: moves.move, bring: animals => fetch.bring(animals, true), months: planner.months, pinned: id => settings.pinned(herd.model(), id),
+        move: moves.move, bring: animals => fetch.bring(animals, true), missed: planner.missed, months: planner.months, pinned: id => settings.pinned(herd.model(), id),
         // an animal a run moved stays put for a year, as far as Auto goes (spec 7.7)
         moved(id, from, to) {
             if (planner.months() != null) noteModMove(settings.ledger, herd.model(), id, from, to, planner.months() / 12);
