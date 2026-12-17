@@ -196,7 +196,7 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 | 9.26 | Z7 | No `thin.js`: Thin out alone is a plan of `planner.js` without the search | It is Auto's own two halves (`prepareAutoRun`, `finishAutoRun`) with nothing between them. On 1,700 cases (seeded zoos, some with very strong genes, and a saved herd) it sends away the same animals as the thin-out in Auto's run. The pairs a 100% young depends on come from the search, so they are worked out for it (`perfectStateOf`, found in review) |
 | 9.27 | Z7 | A leader too old to breed stays (`leaderBlockers`), though Auto's run sends it away before the programme | That is the programme's step: it finds the group its next leader |
 | 9.28 | Z8 | Not PZ2QoL's code (`storagefetch`, `storagesend`, `tradejump`), only its way through the game's calls: a wanted animal's row is found by its GUID (`StorageGetIDAndAIDType`) and sent from Lua in the same frame. No rows are ticked and there is no 3 s countdown. The player's filters aren't loaded for a visit, through BEAST's hooks on Animal Storage | PZ2QoL took the GUIDs for unreadable, as it expected numbers, and matched by name and sex instead. Nothing is asked of the player (spec 4.12) |
-| 9.29 | Z8 | Back in the zoo the arrivals aren't sent to the trade centre one at a time | They arrive in it (proven for PZ2QoL, 10 of 10). S39 checks it on today's game |
+| 9.29 | Z8 | Back in the zoo the arrivals aren't sent to the trade centre one at a time | They arrive in it (S39, 48 of 48) |
 
 ## 10. Changes for BEAST's docs
 
