@@ -48,7 +48,8 @@ export function createPlanner(env) {
     const sent = env.sent || (() => []);
     const facts = new Map();        // species -> { at, habitats, value }
     let zoo = null;                 // the last answer about the zoo: { mode, year, month, monthProp, tcMax, tcCount }
-    const missed = new Set();       // GUIDs a run went to fetch from storage that didn't come
+    const missed = new Set();       // GUIDs a run went to fetch from storage that weren't there any more
+    let shut = null;                // why no visit to storage could be made, or null
     let job = null;                 // the plan being made: { species, kind, progress, deep, stop, cancelled }
 
     const months = () => calendarMonths(zoo);
@@ -100,9 +101,9 @@ export function createPlanner(env) {
             const set = s.of(species), thin = kind === 'thin';
             if (!env.herd.model() || !env.herd.of(species)) return { why: 'no animals' };
             // the player's stored breeders count as the trade centre's do, so only where those may be used (spec 8.4)
-            const asks = !thin && set.trade && getPref(STORED_PREF) === true;
+            // A run that can't fetch what it picked moves nothing, so Auto doesn't plan with what failed before
+            const asks = !thin && set.trade && getPref(STORED_PREF) === true && !(shut && kind !== 'manual');
             const stock = asks ? await env.asks.ask('stock', species) : null;
-            // one that didn't come once would end each of Auto's runs
             if (stock && kind !== 'manual') stock.animals = stock.animals.filter(a => !missed.has(String(a.guid)));
             if (j.cancelled) return { why: 'stopped' };
             const model = env.herd.modelWith(set.kin, species, stock);
@@ -160,8 +161,15 @@ export function createPlanner(env) {
             const v = await env.asks.ask('stored', list.join(','));
             return v && v.stored ? v.stored : null;
         },
-        // a run went to fetch this one from storage, and it didn't come: Auto's plans leave it out until the zoo is loaded again
+        // a run went to fetch this one from storage, and it wasn't there any more: Auto's plans leave it out until the zoo is
+        // loaded again
         missed: guid => missed.add(String(guid)),
+        // no visit to storage could be made (why), so Auto plans without it until one is made (null) or the zoo is loaded again
+        noVisit(why) {
+            shut = why;
+        },
+        // why Auto plans without storage though the setting is on, or null
+        shut: () => (getPref(STORED_PREF) === true ? shut : null),
         months,
         zoo: () => zoo,
         // a species' last facts, or null; never asks

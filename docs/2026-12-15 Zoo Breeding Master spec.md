@@ -283,6 +283,8 @@ Everything else is per species, per zoo.
 | On the card | From says "Storage" |
 | When the run's moves begin | All it picked are fetched first, in one visit (8.2), then it goes on as ever. Auto does it by itself: the player's screen goes to Animal Storage and back, whatever they were doing. As with a move, not while the zoo is paused (4.13) |
 | One doesn't come | The run ends with nothing moved, as others were to leave only because it comes; its row says why. Those that came wait at the trade centre for the next plan. Auto's plans leave that one out until the zoo is loaded again |
+| The trip can't be made (no trade centre, Animal Storage doesn't open) | The run ends the same way. Auto plans without stored animals until a trip works again or the zoo is next loaded, and the species' panel says so |
+| The player goes back (Esc) before anything is sent | The run ends the same way, and that is all: the next one may fetch again |
 | Stop | During the visit: nothing is moved; what was fetched stays in the trade centre |
 | What Auto sent away | Stays away, as at the trade centre, and a year's hold holds there too (7.7). An animal the player brings (8.2) Auto may use again; one sent with the game's own Send to Zoo it leaves alone as before |
 

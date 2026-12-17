@@ -3,7 +3,7 @@
 // (beast.js). install takes everything it needs, so Node tests it.
 import { createAsks } from './asks.js';
 import { createAuto } from './auto.js';
-import { createFetch } from './fetch.js';
+import { createFetch, visitOf } from './fetch.js';
 import { HERD_FIELDS, createHerd } from './herd.js';
 import { readSettings } from './globals.js';
 import { noteModMove } from './kinautoledger.js';
@@ -97,11 +97,12 @@ export function install(env) {
     // a run's visit to storage; the page counts again what is left there
     async function bring(animals) {
         const r = await fetch.bring(animals, true);
+        if (visitOf(r) === 'made') planner.noVisit(null);
         if (r.here.size) main.brought();
         return r;
     }
     runner = createRunner(Object.assign({}, shared, {
-        move: moves.move, bring, missed: planner.missed, months: planner.months, pinned: id => settings.pinned(herd.model(), id),
+        move: moves.move, bring, missed: planner.missed, noVisit: planner.noVisit, months: planner.months, pinned: id => settings.pinned(herd.model(), id),
         // an animal a run moved stays put for a year, as far as Auto goes (spec 7.7)
         moved(id, from, to) {
             if (planner.months() != null) noteModMove(settings.ledger, herd.model(), id, from, to, planner.months() / 12);

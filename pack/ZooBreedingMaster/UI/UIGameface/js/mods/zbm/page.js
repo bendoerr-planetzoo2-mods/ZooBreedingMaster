@@ -7,6 +7,7 @@
 import { createUi, RECHECK_MS } from './ui.js';
 import { cardRows, drawCard, drawHistory, drawLast, planCard } from './card.js';
 import { drawAllPanel, drawMorePanel, drawSpeciesPanel } from './panel.js';
+import { visitOf } from './fetch.js';
 import { drawSpeciesList } from './specieslist.js';
 import { drawTimeline, timelineOf } from './timeline.js';
 import { capital, historyOf, movedOf, onLane, runKey, seasonOf } from './words.js';
@@ -369,6 +370,7 @@ export function createPage(env) {
             }
         }
         if (amiss && amiss.view === S.chosen && !S.more) right.appendChild(ui.el('ZBM_unsaved BEAST_bad', amiss.words));
+        else if (S.chosen && !S.more && isAuto(S.chosen) && env.planner.shut()) right.appendChild(ui.addTip(ui.el('ZBM_unsaved BEAST_bad', 'Auto leaves storage out'), `${env.planner.shut()}. Auto plans with stored animals again once a trip there works, or when the zoo is next loaded`));
         if (unsaved) right.appendChild(ui.el('ZBM_unsaved BEAST_bad', 'Not saved'));
     }
 
@@ -446,6 +448,7 @@ export function createPage(env) {
         const r = await going;
         if (r.here.size < animals.length) amiss = { view, words: r.again || !r.why ? `${r.here.size} of ${animals.length} came` : r.why };
         // brought by the player: Auto may use them, also one it had sent away
+        if (visitOf(r) === 'made') env.planner.noVisit(null);
         const { leave, hist } = env.settings().ledger;
         for (const guid of r.here.keys()) {
             delete leave[guid];

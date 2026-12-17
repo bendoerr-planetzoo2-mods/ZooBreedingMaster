@@ -11,6 +11,7 @@
 //   why: others were to leave only because it comes (zoo 1's lions in the tests would have lost their only male).
 // - A plan started while another run has moves left waits its turn, and is checked again when it comes (plan.check).
 // - The run is in the zoo's history from its start; saved then and at its end (zoostore.js).
+import { visitOf } from './fetch.js';
 import { waitsReady, waitText } from './kinautocore.js';
 import { habRef, resolveHab } from './kinautoledger.js';
 import { TRADE } from './kinboardcore.js';
@@ -24,7 +25,7 @@ export const LAND_LOOKS = 4;        // fetched animals are in the next herd or t
 export const TRIES = 120;           // that many in a row (10 minutes), and the run stops: the player may be in the game's trade centre a while
 
 // env: { move({ id, guid, to }) -> { moved, why, again (the zoo isn't ready: ask later), paused (it is paused) }, bring([{ guid, species }]) -> { here
-// (GUID -> entity id), why, again, paused } (fetch.js, a run's), missed(guid) (it didn't come), herd (herd.js), watch(fn) -> off
+// (GUID -> entity id), why, again, paused } (fetch.js, a run's), missed(guid) (it isn't there any more), noVisit(why) (no visit can be made), herd (herd.js), watch(fn) -> off
 // (fn on each new herd), refresh(), months(), runs() (the zoo's history, a live list), save(), pinned(id), moved(id, from, to)
 // (a move was made: habitats' ids or 'trade'), pauseMs(), changed(), now(), setTimeout, clearTimeout, report(status, text) }
 export function createRunner(env) {
@@ -113,15 +114,17 @@ export function createRunner(env) {
         }
         entry.tries = 0;
         const ids = new Map();      // its id in the plan -> its entity id
+        const visit = visitOf(r), came = String(r.why || 'It didn\'t come from storage').replace(/\.$/, '');
         for (const t of entry.stored) {
             const e = r.here.get(t.guid);
             if (e) {
                 ids.set(t.id, String(e));
                 continue;
             }
-            setMoveState(run, t.id, 'failed', String(r.why || 'It didn\'t come from storage').replace(/\.$/, ''));
-            env.missed(t.guid);
+            setMoveState(run, t.id, 'failed', came);
+            if (visit === 'made') env.missed(t.guid);
         }
+        if (visit === 'none') env.noVisit(came);
         const all = ids.size === entry.stored.length;
         env.report(all ? 'info' : 'warn', `${who(run)}: ${ids.size} of ${entry.stored.length} fetched from storage`);
         const now = id => ids.get(String(id)) || id;
