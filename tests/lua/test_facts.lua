@@ -158,6 +158,7 @@ api = {
 	},
 }
 assert(loadfile("pack/ZooBreedingMaster/Main/zbm.facts.lua"))("ZBM.Facts")
+assert(loadfile("pack/ZooBreedingMaster/Main/zbm.fetch.lua"))("ZBM.Fetch")
 local Facts = package.loaded["ZBM.Facts"]
 
 -- the game calls a page's listener with AddEventListener's last argument (the view), then the page's value
@@ -196,11 +197,27 @@ check(info.mating == "polygyny" and info.social.max == 18 and info.fertilityAges
 local n = 0
 for _ in pairs(info.habitats) do n = n + 1 end
 check(n == 12 and info.habitats["103"].available.land == 1030 and info.habitats["105"].calculating == true, "the room of every habitat: the species' own, set aside or allowed")
-check(t.stored == 3 and t.errors == nil, "its stored adults, in an online Franchise zoo")
+check(t.errors == nil, "nothing failed")
 check(nFrames >= 8 * 3, "in steps, one frame in three (" .. nFrames .. " frames)")
 
 local s = ask("t1\tstored\tLion,Crab")
-check(s.stored.Lion == 3 and s.stored.Crab == 3, "the stored adults of a list of species")
+check(table.concat(s.stored.Lion, " ") == "a b c" and table.concat(s.stored.Crab, " ") == "a b c", "the stored adults of a list of species, by GUID")
+-- one whose body is in this zoo still, and one listed on the Market, can't be brought
+local fnBody = animals.AnimalGUIDToEntityID
+animals.AnimalGUIDToEntityID = function(_, guid) return guid == "a" and 7 or 0 end
+animals.GetMarketAnimalCompareMatesData = function(_, guid, nKind) return { bForSale = guid == "c" and nKind == 2 } end
+s = ask("t3\tstored\tLion")
+check(table.concat(s.stored.Lion, " ") == "b", "but for the ones already here, and the ones listed on the Market")
+animals.AnimalGUIDToEntityID, animals.GetMarketAnimalCompareMatesData = fnBody, nil
+local fnStored = api.planetHub.GetAdultsOfSpeciesInStorageSplitByGender
+api.planetHub.GetAdultsOfSpeciesInStorageSplitByGender = function(sSpecies)
+	local tMales = {}
+	for i = 1, sSpecies == "Lion" and 45 or 0 do tMales[i] = "m" .. i end
+	return { tMales, {} }
+end
+s = ask("t4\tstored\tCrab,Lion,Crab")
+check(#s.stored.Lion == 45 and s.stored.Lion[45] == "m45" and #s.stored.Crab == 0, "many, in steps, and none")
+api.planetHub.GetAdultsOfSpeciesInStorageSplitByGender = fnStored
 check(ask("t2\tstored\t") ~= nil, "an empty list is answered")
 
 nCalls = 0
@@ -238,7 +255,7 @@ end
 local c = ask("s3\tspecies\tCrab\t7\t")
 check(c.info.sexMax.female == 9 and c.info.sexMaxFrom == nil and c.info.leaderMale == nil and c.info.matingRaw == "99", "no mixed-group row: the API's limits; a rule ZBM can't read is told")
 bFranchise = false
-check(ask("s4\tspecies\tLion\t7\t").stored == nil, "offline: storage isn't asked")
+check(ask("s4\tstored\tLion,Crab").stored.Lion == nil, "offline: storage isn't asked")
 bFranchise = true
 
 -- a step that fails

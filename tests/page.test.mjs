@@ -238,14 +238,16 @@ function open(over = {}) {
     const on = {}, shows = [], hides = [], reports = [], asked = [];
     const disk = { slot: over.slot || {} };
     const subs = new Set(), moves = [];     // who watches the herd; the moves asked of the game, answered by p.moved()
+    const fetches = [], storage = over.storage || {};     // the visits to Animal Storage asked for; stored adults by species
     let shown = false, refreshed = 0;
     const engine = { on: (n, fn) => { on[n] = fn; }, trigger: (n, v) => {
         if (n === 'ZBM_Move') moves.push(v.split('\t'));
+        if (n === 'ZBM_Fetch') fetches.push(v.split('\t'));
         if (n !== 'ZBM_Ask') return;
         const [i, kind, sp] = v.split('\t');
         asked.push(kind);
-        const answer = kind === 'zoo' ? { mode: 'franchise', year: 71, month: 2, monthProp: 0.5, tcMax: 150, tcCount: 10 } : kind === 'stored' ? { stored: Object.fromEntries(sp.split(',').map((s, k) => [s, k])) }
-            : { destinations: z.dest, info: z.info[sp], stored: 2 };
+        const answer = kind === 'zoo' ? { mode: 'franchise', year: 71, month: 2, monthProp: 0.5, tcMax: 150, tcCount: 10 } : kind === 'stored' ? { stored: Object.fromEntries(sp.split(',').map(s => [s, storage[s] || []])) }
+            : { destinations: z.dest, info: z.info[sp] };
         queueMicrotask(() => on.ZBM_Answer(i, 1, 1, JSON.stringify(answer)));
     } };
     const page = { body: doc.createElement('div'), onShow: f => shows.push(f), onHide: f => hides.push(f), isShown: () => shown, show() { shown = true; shows.forEach(f => f()); }, hide(why = 'mod') { shown = false; hides.forEach(f => f(why)); } };
@@ -256,7 +258,7 @@ function open(over = {}) {
         report: (...a) => reports.push(a.join(' ')) });
     const tick = ms => { for (const [i, [fn, at]] of [...timers]) if (at === ms) { timers.delete(i); fn(); } };
     let seq = 0;
-    return { z, doc, mod, page, moves, refreshed: () => refreshed, later: ms => { now += ms; },
+    return { z, doc, mod, page, moves, fetches, storage, refreshed: () => refreshed, later: ms => { now += ms; },
         // the game's answer to the last move asked, and the herd after it
         async moved(ok = true, why = '') { on.ZBM_Moved(moves[moves.length - 1][0], ok, why); await settle(); },
         body: page.body, on, timers: ms => [...timers.values()].filter(t => t[1] === ms).length, disk, store, reports, asked, tick, button: () => button, snapshot: () => { seq += 1; const s = Object.assign(clone(z.snap), { seq }); for (const fn of [...subs]) fn({ seq, snapshot: s }); }, subscribed: () => subs.size > 0,
@@ -529,6 +531,43 @@ test('Move now: the moves are asked of the game one by one, the card follows the
     const again = await ready({ slot: p.disk.slot });
     again.mod.main.choose(sp);
     assert.match(middle(again), n > 2 ? new RegExp(`stopped, 1 of ${n} moved`) : /1 moved/);
+});
+
+test('Bring from storage: one visit for a species or for all, the counts after it, no second one meanwhile', async () => {
+    const p = open({ storage: { Wolf: ['w1', 'w2'], Lion: ['l1'] } });
+    await settle();
+    p.on.ZBM_Zoo({ key: 'f_hub_1' });
+    p.page.show();
+    p.snapshot();
+    await settle();
+    const button = words => p.body.all('BEAST_button').find(b => b.text() === words);
+    const off = words => button(words).classList.contains('BEAST_disabled');
+    assert.match(p.body.one('ZBM_right').text(), /In storage Adults 3 Species 2 Bring all from storage/);
+    p.press('Bring all from storage');
+    assert.deepEqual(p.fetches, [['f1', '0', 'Lion:l1,Wolf:w1,Wolf:w2']], 'the player\'s own: while the zoo is paused too');
+    assert.equal(off('Bring all from storage'), true, 'one visit at a time');
+    p.storage.Lion = [];
+    p.storage.Wolf = ['w2'];
+    const before = p.refreshed();
+    p.on.ZBM_Fetched('f1', 'l1=900,w1=901', '');
+    await settle();
+    assert.ok(p.refreshed() > before, 'the herd is read again');
+    assert.match(p.body.one('ZBM_right').text(), /In storage Adults 1 Species 1 Bring all from storage/);
+    assert.equal(off('Bring all from storage'), false);
+    assert.match(p.body.one('ZBM_right').text(), /2 of 3 came$/);
+    assert.ok(p.reports.some(r => /from storage: 2 of 3 in/.test(r)));
+    // one species; another has none, and no button
+    p.mod.main.choose('Wolf');
+    p.press('Bring 1 from storage');
+    assert.deepEqual(p.fetches[1], ['f2', '0', 'Wolf:w2']);
+    p.on.ZBM_Fetched('f2', '', 'Animal Storage didn\'t open');
+    await settle();
+    assert.equal(off('Bring 1 from storage'), false, 'it can be tried again');
+    assert.match(p.body.one('ZBM_right').text(), /Animal Storage didn't open$/, 'and why, where it was pressed');
+    assert.ok(p.reports.some(r => /warn from storage: 0 of 1 in .*: Animal Storage didn't open/.test(r)));
+    p.mod.main.choose('Lion');
+    assert.ok(!p.body.all('BEAST_button').some(b => /^Bring/.test(b.text())));
+    assert.ok(!/didn't open/.test(p.body.one('ZBM_right').text()));
 });
 
 test('a plan out of date: the card says what changed, and Plan again takes the place of Move now', async () => {
