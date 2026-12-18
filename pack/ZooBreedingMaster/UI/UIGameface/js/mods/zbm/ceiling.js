@@ -48,39 +48,48 @@ export function ceilingOf(model, species, info = {}, kinRule = 'pedigree') {
     return { size: full('S'), longevity: full('L'), pairs: list.length, able: able.length, top: able.slice(0, TOP_PAIRS), out };
 }
 
-// how tall the pane is, with the gap under it (zbm.css)
-const PAD_REM = 1.1111111111 + 0.5555555556, FIGURE_REM = 3.1, HEAD_REM = 1.5, PAIR_REM = 1.45;
-// how wide a full gene's figure, a chance and a habitat are
-const FULL_REM = 8, CHANCE_REM = 5, PLACE_REM = 9;
-export const ceilingRem = c => PAD_REM + Math.max(FIGURE_REM, HEAD_REM + (c ? c.top.length : 0) * PAIR_REM);
-// (the line that says why none can have one fits beside the two figures, as one pair's row does)
+// how tall the pane is, with the gap under it (zbm.css): its two boxes side by side, the taller one counts
+const PANE_REM = 2 * 0.5555555556 + 0.5555555556, BOX_REM = 2 * 0.4444444444 + 1.6666666667, ROW_REM = 1.8888888889 + 0.2777777778;
+export const ceilingRem = c => PANE_REM + BOX_REM + Math.max(2, c ? c.top.length || PERFECT_GENES.filter(g => c.out[g] > 0).length || 1 : 1) * ROW_REM;
 
-// why no pair can have a 100% young: the genes that rule them out, the most first. c: ceilingOf's, with no pair able
-export function noneWhy(c) {
-    if (!c.pairs) return 'No unrelated pairs share a habitat';
-    const genes = PERFECT_GENES.filter(g => c.out[g] > 0).sort((x, y) => c.out[y] - c.out[x]);
-    if (!genes.length) return 'None can yet: no genes known';
-    return `None can yet. ${genes.map((g, i) => `${PERFECT_NAME[g]}${i ? '' : ' rules out'} ${c.out[g]} of ${c.pairs}`).join(', ')}`;
-}
+// the box's one row when it has no pair's and no gene's to show. c: ceilingOf's, with no pair able
+export const noneWhy = c => (c.pairs ? 'No genes known for its pairs' : 'No unrelated pairs share a habitat');
 
-// c: ceilingOf's, or null until the game has told the species' rules. widthRem: the pane's inside
+// The game's management look (its Overview and Education screens, as Trade Center Master's Market Insights draws them): two
+// boxes, each a heading over cream rows. Full genes: a gene's row as the game's Compare Mates, its icon, its name and the
+// pill in the game's colours for a gene. Chance of a 100% young: a row a pair, its chance at the right; with none, a row a
+// gene that rules them out. c: ceilingOf's, or null until the game has told the species' rules
+// the boxes' widths (zbm.css .ZBM_box, .ZBM_infoRow, .ZBM_infoPlace, .ZBM_infoValue)
+const GENES_REM = 19, GAP_REM = 0.5555555556, BOX_PAD_REM = 0.4444444444, ROW_PAD_REM = 0.5555555556, PLACE_REM = 8, CHANCE_REM = 4.4;
+const GENE_ICON = Object.freeze({ size: 'img/icons/IconSize.svg', longevity: 'img/icons/IconLongevity.svg', fertility: 'img/icons/IconFertility.svg', immunity: 'img/icons/IconImmunity.svg' });
+// the game's traffic light for a gene (Trade Center Master's deskrows.js geneLevel)
+const level = v => (v < 0.33 ? 'bad' : v < 0.66 ? 'warn' : 'good');
+// widthRem: the pane's inside
 export function drawCeiling(ui, c, widthRem) {
-    const figure = (label, of) => ui.addTip(ui.add(ui.el('ZBM_figure ZBM_full'), ui.el('ZBM_figureName BEAST_soft', label),
-        ui.el('ZBM_fullValue BEAST_strong', c && of.share != null ? `${Math.floor(of.share * 100 + 1e-9)}%` : '–')), () => CEILING_TIPS.full(label, c ? of : null));
-    const pairs = ui.el('ZBM_pairs');
-    ui.add(pairs, ui.addTip(ui.add(ui.el('ZBM_row ZBM_pairsHead'), ui.el('BEAST_soft', 'Chance of a 100% young'), ui.el('ZBM_grow'),
-        ui.el('BEAST_soft', c ? `${c.able} of ${c.pairs} unrelated pair${c.pairs === 1 ? '' : 's'} can have one` : '–')), CEILING_TIPS.pairs));
-    if (c && !c.able) {
-        // cut to its room, the whole of it first in the tooltip
-        const why = noneWhy(c), shown = ui.fit(why, widthRem - 2 * FULL_REM - 0.4);
-        const tip = (shown === why ? [] : [why]).concat(c.pairs ? CEILING_TIPS.out : []);
-        pairs.appendChild(ui.addTip(ui.el('ZBM_row ZBM_pair BEAST_soft', shown), tip.length ? tip : null));
+    const box = (title, right, cls = '') => ui.add(ui.el(`ZBM_box${cls}`), ui.add(ui.el('ZBM_row ZBM_boxHead'), ui.el('BEAST_title ZBM_grow', title), right || null));
+    const row = (cls, ...kids) => ui.add(ui.el(`ZBM_row ZBM_infoRow${cls ? ` ${cls}` : ''}`), ...kids);
+    const icon = g => ui.icon(GENE_ICON[g], 'ZBM_infoIcon');
+    const genes = box('Full genes', null, ' ZBM_genes');
+    for (const [g, of] of [['size', c && c.size], ['longevity', c && c.longevity]]) {
+        const known = !!of && of.share != null, pct = known ? Math.floor(of.share * 100 + 1e-9) : null;
+        const fill = ui.el('ZBM_pillFill');
+        fill.style.width = `${known ? pct : 0}%`;
+        const pill = ui.add(ui.el(`ZBM_row ZBM_pill ZBM_pill_${known ? level(of.share) : 'none'}`), ui.add(ui.el('ZBM_pillTrack'), fill), ui.el('ZBM_pillValue BEAST_strong', known ? `${pct}%` : '–'));
+        genes.appendChild(ui.addTip(row('', icon(g), ui.el('ZBM_infoLabel', PERFECT_NAME[g]), pill), () => CEILING_TIPS.full(PERFECT_NAME[g], c ? of : null)));
     }
-    // a pair's row: its chance, the two, and where they live
-    const names = widthRem - 2 * FULL_REM - CHANCE_REM - PLACE_REM;
+    const count = c ? ui.el('BEAST_soft', `${c.able} of ${c.pairs} pair${c.pairs === 1 ? '' : 's'}`) : null;
+    const pairs = box('Chance of a 100% young', count ? ui.addTip(count, CEILING_TIPS.pairs) : null);
     for (const p of c ? c.top : []) {
-        ui.add(pairs, ui.add(ui.el('ZBM_row ZBM_pair'), ui.el('ZBM_pairChance BEAST_strong', chanceText(p.chance)),
-            ui.text('ZBM_pairNames', p.names, names - 0.4), ui.text('ZBM_pairPlace BEAST_soft', p.place, PLACE_REM - 0.2)));
+        const names = widthRem - GENES_REM - GAP_REM - 2 * BOX_PAD_REM - 2 * ROW_PAD_REM - PLACE_REM - CHANCE_REM;
+        pairs.appendChild(row('', ui.text('ZBM_infoLabel', p.names, names, { weight: 'bold' }), ui.text('ZBM_infoPlace BEAST_soft', p.place, PLACE_REM - 0.3), ui.el('ZBM_infoValue BEAST_strong', chanceText(p.chance))));
     }
-    return ui.add(ui.el('BEAST_pane ZBM_ceiling'), figure('Full Vitality', c && c.size), figure('Full Longevity', c && c.longevity), pairs);
+    if (c && !c.able) {
+        const out = PERFECT_GENES.filter(g => c.pairs && c.out[g] > 0).sort((x, y) => c.out[y] - c.out[x]);
+        for (const g of out) {
+            pairs.appendChild(ui.addTip(row('', icon(g), ui.el('ZBM_infoLabel', PERFECT_NAME[g]), ui.el('ZBM_infoValue', `rules out ${c.out[g]} of ${c.pairs}`)), CEILING_TIPS.out));
+        }
+        if (!out.length) pairs.appendChild(row('ZBM_dim', ui.el('ZBM_infoLabel BEAST_soft', noneWhy(c))));
+    }
+    if (!c) pairs.appendChild(row('ZBM_dim', ui.el('ZBM_infoLabel BEAST_soft', '–')));
+    return ui.add(ui.el('BEAST_pane ZBM_ceiling'), genes, pairs);
 }

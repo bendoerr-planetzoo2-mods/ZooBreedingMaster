@@ -556,9 +556,9 @@ test('the page: how near the herd is to a 100% young, for a species whose goal i
     const sp = p.z.species[0], pane = () => p.body.one('ZBM_middle').one('ZBM_ceiling');
     assert.equal(pane(), null, 'not with All species');
     p.mod.main.choose(sp);
-    assert.match(pane().text(), /^Full Vitality – /);
+    assert.match(pane().text(), /^Full genes Vitality – Longevity – /);
     await settle();
-    assert.match(pane().text(), /^Full Vitality \d+% Full Longevity \d+% Chance of a 100% young \d+ of \d+ unrelated pairs? can have one/);
+    assert.match(pane().text(), /^Full genes Vitality \d+% Longevity \d+% Chance of a 100% young \d+ of \d+ pairs? /);
     p.press('Average young');
     assert.equal(pane(), null);
     p.press('Push the ceiling');
@@ -572,9 +572,9 @@ test('the page: a long run\'s rows leave room for that pane over them', async ()
     p.mod.main.choose(sp);
     await settle();
     const rows = () => parseFloat(p.body.one('ZBM_short').style.height);
-    const under = rows(), { top } = ceilingOf(p.mod.herd.model(), sp, p.z.info[sp]);
+    const under = rows(), c = ceilingOf(p.mod.herd.model(), sp, p.z.info[sp]);
     p.press('Average young');
-    const gap = rows() - under, pane = ceilingRem({ top });
+    const gap = rows() - under, pane = ceilingRem(c);
     assert.ok(gap > pane - 2.1 && gap < pane + 2.1, `${gap.toFixed(1)}rem fewer for a pane of ${pane.toFixed(1)}`);
 });
 
@@ -593,7 +593,7 @@ test('the page: which pairs are close kin there goes by the species\' own settin
     await settle();
     p.mod.main.choose('Wolf');
     await settle();
-    const pairs = (key, value) => { p.mod.settings().set('Wolf', key, value); p.mod.main.draw(); return Number(p.body.one('ZBM_pairsHead').text().match(/of (\d+) unrelated/)[1]); };
+    const pairs = (key, value) => { p.mod.settings().set('Wolf', key, value); p.mod.main.draw(); return Number(p.body.one('ZBM_ceiling').all('ZBM_boxHead')[1].text().match(/of (\d+) pairs?$/)[1]); };
     const all = pairs('kin', 0.25);         // an uncle and his niece are 1/8
     assert.ok(all > 0);
     assert.deepEqual([pairs('kin', 1 / 16), pairs('tune.kinRule', 'genes')], [all - 1, all]);

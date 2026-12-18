@@ -746,42 +746,96 @@
   color: rgba(var(--brown-triplet), 0.72);
 }
 
-/* Push the ceiling: the full genes, and the pairs nearest a 100% young (ceiling.js has the heights too) */
+/* Push the ceiling, in the game's management look (its Overview and Education screens, as Trade Center Master's Market
+   Insights draws them): two boxes, a heading over cream rows; a gene's pill as the game's Compare Mates. ceiling.js has
+   the widths and heights too */
 .ZBM_ceiling {
   flex-direction: row;
   flex-shrink: 0;
-  align-items: flex-start;
+  align-items: stretch;
   margin-bottom: 0.5555555556rem;
 }
-.ZBM_full {
-  width: 8rem;
-  margin-right: 0;
-}
-.ZBM_fullValue {
-  font-size: 1.3333333333em;
-}
-.ZBM_pairs {
+.ZBM_box {
   display: flex;
   flex-direction: column;
+  padding: 0.4444444444rem;
+  border-radius: 0.6666666667rem;
+  background-color: var(--whiteBrown20);
+}
+.ZBM_box + .ZBM_box {
   flex: 1;
+  margin-left: 0.5555555556rem;
 }
-.ZBM_pairsHead {
-  align-items: flex-start;
-  height: 1.5rem;
-  font-size: 0.8888888889em;
+.ZBM_box.ZBM_genes {
+  width: 19rem;
+  flex-shrink: 0;
 }
-.ZBM_pair {
-  height: 1.45rem;
+.ZBM_boxHead {
+  align-items: flex-end;
+  min-height: 1.6666666667rem;
+  padding: 0 0.3333333333rem 0.1666666667rem;
+}
+.ZBM_infoRow {
+  box-sizing: border-box;
+  min-height: 1.8888888889rem;
+  margin-top: 0.2777777778rem;
+  padding: 0.1666666667rem 0.5555555556rem;
+  border-radius: 0.6666666667rem;
+  background-color: var(--white);
   white-space: nowrap;
 }
-.ZBM_pairChance {
-  width: 5rem;
+.ZBM_infoRow.ZBM_dim {
+  background-color: var(--brown10);
 }
-.ZBM_pairNames {
+.ZBM_infoIcon {
+  width: 1.3333333333rem;
+  height: 1.3333333333rem;
+  margin-right: 0.4444444444rem;
+}
+.ZBM_infoLabel {
   flex: 1;
 }
-.ZBM_pairPlace {
-  width: 9rem;
+.ZBM_infoPlace {
+  width: 8rem;
+}
+.ZBM_infoValue {
+  justify-content: flex-end;
+  min-width: 4.4rem;
+  text-align: right;
+}
+.ZBM_pill {
+  flex-shrink: 0;
+  height: 1.5555555556rem;
+  padding: 0 0.5rem 0 0.5555555556rem;
+  border-radius: 5.5rem;
+  color: var(--white);
+  background-color: var(--grey);
+}
+.ZBM_pill.ZBM_pill_good { background-color: var(--positive); }
+.ZBM_pill.ZBM_pill_warn { background-color: var(--warning); }
+.ZBM_pill.ZBM_pill_bad { background-color: var(--negative); }
+.ZBM_pillTrack {
+  display: flex;
+  position: relative;
+  flex-shrink: 0;
+  width: 3rem;
+  height: 0.5555555556rem;
+  border-radius: 0.2777777778rem;
+  background-color: rgba(var(--black-triplet), 0.5);
+  overflow: hidden;
+}
+.ZBM_pillFill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 0.2777777778rem;
+  background-color: var(--white);
+}
+.ZBM_pillValue {
+  justify-content: flex-end;
+  width: 2.8rem;
+  margin-left: 0.4444444444rem;
 }
 
 /* the moves, and a species' earlier runs: BEAST's rows on a pale well */

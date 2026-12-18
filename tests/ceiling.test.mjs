@@ -72,33 +72,37 @@ test('no pair can have a 100% young: which genes rule them out, the most first',
     const c = ceilingOf(modelOf([an('m1', 0, '1', genes(full, full, same, [X, Y])), an('f1', 1, '1', genes(full, full, same, [X, Y])),
         an('m2', 0, '2', genes(full, full, same, same)), an('f2', 1, '2', genes(full, full, same, same))]), 'Lion', INFO);
     assert.deepEqual([c.pairs, c.able, c.out], [2, 0, { size: 0, longevity: 0, fertility: 2, immunity: 1 }]);
-    assert.equal(noneWhy(c), 'None can yet. Fertility rules out 2 of 2, Immunity 1 of 2');
-    assert.equal(noneWhy(Object.assign({}, c, { out: { size: 0, longevity: 1, fertility: 1, immunity: 2 } })), 'None can yet. Immunity rules out 2 of 2, Longevity 1 of 2, Fertility 1 of 2', 'the most first');
-    assert.equal(noneWhy(Object.assign({}, c, { pairs: 0 })), 'No unrelated pairs share a habitat');
-    assert.equal(noneWhy(Object.assign({}, c, { out: { size: 0, longevity: 0, fertility: 0, immunity: 0 } })), 'None can yet: no genes known');
-    // on the pane, under its heading, what "rules out" means on hover; one row's room taken
-    const doc = fakeDocument(), ui = createUi({ document: doc, setTimeout: () => 0 }), pane = drawCeiling(ui, c, 57);
-    const line = pane.all('ZBM_pair')[0];
-    line.fire('mouseenter');
-    assert.deepEqual([line.text(), doc.body.one('ZBM_tip').children.length], ['None can yet. Fertility rules out 2 of 2, Immunity 1 of 2', 2]);
-    // cut to a narrow pane: the whole of it on hover
-    const cut = drawCeiling(ui, c, 30).all('ZBM_pair')[0];
-    cut.fire('mouseenter');
-    assert.ok(cut.text().endsWith('…') && doc.body.one('ZBM_tip').children[0].text() === noneWhy(c));
+    // on the pane: a row a gene that rules them out, the most first, with what that means on hover
+    const doc = fakeDocument(), ui = createUi({ document: doc, setTimeout: () => 0 });
+    const rows = cc => drawCeiling(ui, cc, 57).all('ZBM_box')[1].all('ZBM_infoRow');
+    const tip = e => { e.fire('mouseenter'); return doc.body.one('ZBM_tip').children.map(x => x.text()); };
+    assert.deepEqual(rows(c).map(r => r.text()), ['Fertility rules out 2 of 2', 'Immunity rules out 1 of 2']);
+    assert.deepEqual(rows(Object.assign({}, c, { out: { size: 0, longevity: 1, fertility: 1, immunity: 2 } })).map(r => r.text()),
+        ['Immunity rules out 2 of 2', 'Longevity rules out 1 of 2', 'Fertility rules out 1 of 2'], 'the most first');
+    assert.equal(rows(c)[0].all('BEAST_icon').length, 1, 'with the gene\'s icon');
+    assert.match(tip(rows(c)[0])[0], /^Ruled out: none of the pair's young can be 100% in that gene/);
+    // nothing to show of the pairs
+    assert.deepEqual(rows(Object.assign({}, c, { pairs: 0 })).map(r => r.text()), ['No unrelated pairs share a habitat']);
+    assert.deepEqual(rows(Object.assign({}, c, { out: { size: 0, longevity: 0, fertility: 0, immunity: 0 } })).map(r => r.text()), ['No genes known for its pairs']);
 });
 
-test('the pane: the shares rounded down, how many pairs have a chance, a row a pair, what it is on hover; dashes till the rules are known', () => {
+test('the pane: two boxes in the game\'s management look; the full genes as gene pills, the pairs as rows with their chance; dashes till the rules are known', () => {
     const doc = fakeDocument(), ui = createUi({ document: doc, setTimeout: () => 0 });
-    const c = { size: { share: 0.719, both: 5, one: 2, none: 1 }, longevity: { share: 0, both: 0, one: 0, none: 8 }, pairs: 3, able: 2, out: { size: 0, longevity: 0, fertility: 1, immunity: 0 }, top: [{ names: 'M1 × F1', place: 'Den', chance: 1 / 4 }, { names: 'M2 × F2', place: 'Plain', chance: 1 / 8 }] };
-    const pane = drawCeiling(ui, c, 57);
-    assert.deepEqual(pane.all('ZBM_full').map(f => f.text()), ['Full Vitality 71%', 'Full Longevity 0%']);
-    assert.equal(pane.one('ZBM_pairsHead').text(), 'Chance of a 100% young 2 of 3 unrelated pairs can have one');
-    assert.deepEqual(pane.all('ZBM_pair').map(p => p.text()), ['1 in 4 M1 × F1 Den', '1 in 8 M2 × F2 Plain']);
-    pane.one('ZBM_full').fire('mouseenter');
-    assert.match(doc.body.one('ZBM_tip').text(), /Vitality genes that are full.* Both full \(100%\): 5 · one: 2 · none: 1$/);
-    assert.equal(drawCeiling(ui, null, 57).text(), 'Full Vitality – Full Longevity – Chance of a 100% young –');
-    assert.match(drawCeiling(ui, Object.assign({}, c, { pairs: 1, able: 0, top: [] }), 57).text(), /0 of 1 unrelated pair can have one/);
-    assert.ok(ceilingRem(null) === ceilingRem(Object.assign({}, c, { top: [] })) && ceilingRem(c) > ceilingRem(null));
+    const tip = e => { e.fire('mouseenter'); return doc.body.one('ZBM_tip').text(); };
+    const c = { size: { share: 0.719, both: 5, one: 2, none: 1 }, longevity: { share: 0.4, both: 1, one: 4, none: 3 }, pairs: 3, able: 2, out: { size: 0, longevity: 0, fertility: 1, immunity: 0 },
+        top: [{ names: 'M1 × F1', place: 'Den', chance: 1 / 4 }, { names: 'M2 × F2', place: 'Plain', chance: 1 / 8 }] };
+    const [genes, pairs] = drawCeiling(ui, c, 57).all('ZBM_box');
+    assert.deepEqual([genes.one('BEAST_title').text(), pairs.one('ZBM_boxHead').text()], ['Full genes', 'Chance of a 100% young 2 of 3 pairs']);
+    assert.deepEqual(genes.all('ZBM_infoRow').map(r => r.text()), ['Vitality 71%', 'Longevity 40%'], 'rounded down, as the game shows genes');
+    assert.deepEqual(genes.all('ZBM_pill').map(p => p.className.split(' ').at(-1)), ['ZBM_pill_good', 'ZBM_pill_warn'], 'in the game\'s colours for a gene');
+    assert.deepEqual(genes.all('ZBM_pillFill').map(f => f.style.width), ['71%', '40%']);
+    assert.match(tip(genes.all('ZBM_infoRow')[0]), /Vitality genes that are full.* Both full \(100%\): 5 · one: 2 · none: 1$/);
+    assert.deepEqual(pairs.all('ZBM_infoRow').map(r => r.text()), ['M1 × F1 Den 1 in 4', 'M2 × F2 Plain 1 in 8']);
+    assert.match(tip(pairs.one('ZBM_boxHead').children[1]), /^100% in all four genes/);
+    // before the game has told the species' rules
+    const none = drawCeiling(ui, null, 57);
+    assert.deepEqual(none.all('ZBM_infoRow').map(r => r.text()), ['Vitality –', 'Longevity –', '–']);
+    assert.ok(ceilingRem(Object.assign({}, c, { top: c.top.concat(c.top, c.top) })) > ceilingRem(c) && ceilingRem(c) === ceilingRem(null), 'its height from its rows, at least two');
 });
 
 test('an earlier run\'s best young: its "1 in N" once it is 100%; the likelier way is up', () => {
