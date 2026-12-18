@@ -558,7 +558,7 @@ test('the page: how near the herd is to a 100% young, for a species whose goal i
     p.mod.main.choose(sp);
     assert.match(pane().text(), /^Full Vitality – /);
     await settle();
-    assert.match(pane().text(), /^Full Vitality \d+% Full Longevity \d+% Chance of a 100% young \d+ of \d+ unrelated pairs? ha(s|ve) one/);
+    assert.match(pane().text(), /^Full Vitality \d+% Full Longevity \d+% Chance of a 100% young \d+ of \d+ unrelated pairs? can have one/);
     p.press('Average young');
     assert.equal(pane(), null);
     p.press('Push the ceiling');

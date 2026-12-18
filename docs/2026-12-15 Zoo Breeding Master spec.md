@@ -203,6 +203,7 @@ The picked run's mark is ringed in pink (pink means selected).
 |---|---|
 | Full Vitality, Full Longevity | How many of the herd's genes for it are full (6 good letters of 6). Each animal has two and passes one on; with both full it shows 100%. The animals in habitats that can still breed or will, the young too. On hover: how many have both, one, none |
 | Chance of a 100% young | How many of the breeding pairs have any, and the best five: "1 in 16", the two, their habitat. Pairs are those sharing a habitat, without close kin by the species' own settings (7.4): the planner doesn't pair them, and the next run parts them. Bonded mates living together pair only with each other |
+| No pair has any | In the pairs' place, which genes rule them out and for how many pairs, the most first: "None can yet. Fertility rules out 2 of 2, Immunity 1 of 2". A gene rules a pair out when no young of theirs can be 100% in it (`kinstrands.js` `perfectWays`); for Fertility and Immunity its two genes must differ at all six places, so full genes alone don't show it |
 
 In Earlier runs, Best young is the best pair's "1 in N" once it is 100%, as in the moves table (5.3): there a run that raises the chance would else show as "100%, 100%".
 

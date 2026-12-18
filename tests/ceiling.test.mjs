@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { register } from 'node:module';
 register('./gameface-loader.mjs', import.meta.url);
 const load = name => import(new URL(`../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/${name}`, import.meta.url));
-const { TOP_PAIRS, ceilingOf, ceilingRem, drawCeiling } = await load('ceiling.js');
+const { TOP_PAIRS, ceilingOf, ceilingRem, drawCeiling, noneWhy } = await load('ceiling.js');
 const { bestOf, drawHistory } = await load('card.js');
 const { buildKinModel, normalizeSnapshot } = await load('kincore.js');
 const { createUi } = await load('ui.js');
@@ -14,7 +14,7 @@ const { fakeDocument } = await import('./helpers/dom.mjs');
 // a gene of two strands: full ones are all good letters (A, B). Fertility and Immunity are 100% where the two differ at
 // every place, so X with Y is
 const FULL = 'AAAAAA', FAIR = 'AAAAAC', X = 'ABABAB', Y = 'BABABA';
-const genes = (s, l, f = [X, Y]) => ({ S: s.join(''), L: l.join(''), F: f.join(''), I: f.join('') });
+const genes = (s, l, f = [X, Y], i = f) => ({ S: s.join(''), L: l.join(''), F: f.join(''), I: i.join('') });
 const BEST = genes([FULL, FULL], [FULL, FULL]);
 const an = (id, sex, hab, g, over = {}) => Object.assign({ id, guid: `g${id}`, name: id.toUpperCase(), species: 'Lion', sex, hab, loc: { 1: 'Den', 2: 'Plain', 3: 'Rock' }[hab] || 'Trade Centre', lt: hab ? 'habitat' : 'trade', age: 5, genes: g, fert: { state: 'fertile' } }, over);
 const INFO = { mating: 'mixed', fertilityAges: { maturity: 2, infertility: 12 } };
@@ -66,17 +66,38 @@ test('bonded mates living together pair only with each other; apart, or in a spe
     for (const herd of [couple.concat(single), [single].concat(couple)]) assert.deepEqual(of(herd, MONO), [1, 1, ['M × F']]);
 });
 
+test('no pair can have a 100% young: which genes rule them out, the most first', () => {
+    // two strands alike in Fertility: no young of the pair has two that differ at all six places
+    const same = [X, X], full = [FULL, FULL];
+    const c = ceilingOf(modelOf([an('m1', 0, '1', genes(full, full, same, [X, Y])), an('f1', 1, '1', genes(full, full, same, [X, Y])),
+        an('m2', 0, '2', genes(full, full, same, same)), an('f2', 1, '2', genes(full, full, same, same))]), 'Lion', INFO);
+    assert.deepEqual([c.pairs, c.able, c.out], [2, 0, { size: 0, longevity: 0, fertility: 2, immunity: 1 }]);
+    assert.equal(noneWhy(c), 'None can yet. Fertility rules out 2 of 2, Immunity 1 of 2');
+    assert.equal(noneWhy(Object.assign({}, c, { out: { size: 0, longevity: 1, fertility: 1, immunity: 2 } })), 'None can yet. Immunity rules out 2 of 2, Longevity 1 of 2, Fertility 1 of 2', 'the most first');
+    assert.equal(noneWhy(Object.assign({}, c, { pairs: 0 })), 'No unrelated pairs share a habitat');
+    assert.equal(noneWhy(Object.assign({}, c, { out: { size: 0, longevity: 0, fertility: 0, immunity: 0 } })), 'None can yet: no genes known');
+    // on the pane, under its heading, what "rules out" means on hover; one row's room taken
+    const doc = fakeDocument(), ui = createUi({ document: doc, setTimeout: () => 0 }), pane = drawCeiling(ui, c, 57);
+    const line = pane.all('ZBM_pair')[0];
+    line.fire('mouseenter');
+    assert.deepEqual([line.text(), doc.body.one('ZBM_tip').children.length], ['None can yet. Fertility rules out 2 of 2, Immunity 1 of 2', 2]);
+    // cut to a narrow pane: the whole of it on hover
+    const cut = drawCeiling(ui, c, 30).all('ZBM_pair')[0];
+    cut.fire('mouseenter');
+    assert.ok(cut.text().endsWith('…') && doc.body.one('ZBM_tip').children[0].text() === noneWhy(c));
+});
+
 test('the pane: the shares rounded down, how many pairs have a chance, a row a pair, what it is on hover; dashes till the rules are known', () => {
     const doc = fakeDocument(), ui = createUi({ document: doc, setTimeout: () => 0 });
-    const c = { size: { share: 0.719, both: 5, one: 2, none: 1 }, longevity: { share: 0, both: 0, one: 0, none: 8 }, pairs: 3, able: 2, top: [{ names: 'M1 × F1', place: 'Den', chance: 1 / 4 }, { names: 'M2 × F2', place: 'Plain', chance: 1 / 8 }] };
+    const c = { size: { share: 0.719, both: 5, one: 2, none: 1 }, longevity: { share: 0, both: 0, one: 0, none: 8 }, pairs: 3, able: 2, out: { size: 0, longevity: 0, fertility: 1, immunity: 0 }, top: [{ names: 'M1 × F1', place: 'Den', chance: 1 / 4 }, { names: 'M2 × F2', place: 'Plain', chance: 1 / 8 }] };
     const pane = drawCeiling(ui, c, 57);
     assert.deepEqual(pane.all('ZBM_full').map(f => f.text()), ['Full Vitality 71%', 'Full Longevity 0%']);
-    assert.equal(pane.one('ZBM_pairsHead').text(), 'Chance of a 100% young 2 of 3 unrelated pairs have one');
+    assert.equal(pane.one('ZBM_pairsHead').text(), 'Chance of a 100% young 2 of 3 unrelated pairs can have one');
     assert.deepEqual(pane.all('ZBM_pair').map(p => p.text()), ['1 in 4 M1 × F1 Den', '1 in 8 M2 × F2 Plain']);
     pane.one('ZBM_full').fire('mouseenter');
     assert.match(doc.body.one('ZBM_tip').text(), /Vitality genes that are full.* Both full \(100%\): 5 · one: 2 · none: 1$/);
     assert.equal(drawCeiling(ui, null, 57).text(), 'Full Vitality – Full Longevity – Chance of a 100% young –');
-    assert.match(drawCeiling(ui, Object.assign({}, c, { pairs: 1, able: 0, top: [] }), 57).text(), /0 of 1 unrelated pair has one$/);
+    assert.match(drawCeiling(ui, Object.assign({}, c, { pairs: 1, able: 0, top: [] }), 57).text(), /0 of 1 unrelated pair can have one/);
     assert.ok(ceilingRem(null) === ceilingRem(Object.assign({}, c, { top: [] })) && ceilingRem(c) > ceilingRem(null));
 });
 
