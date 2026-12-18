@@ -551,31 +551,39 @@ test('a habitat a run empties stays on its species\' list, through the whole pag
     assert.equal(JSON.parse(p.disk.slot.zoos.f_hub_1.text).emptied['77'], undefined, 'and saved');
 });
 
-test('the page: how near the herd is to a 100% young, for a species whose goal is Push the ceiling, once the game has told its rules', async () => {
+test('the page: a species\' pane, how near the herd is to a 100% young and its young\'s expected average, whatever its goal, once the game has told its rules', async () => {
     const p = await opened();
-    const sp = p.z.species[0], pane = () => p.body.one('ZBM_middle').one('ZBM_ceiling');
+    const sp = p.z.species[0], pane = () => p.body.one('ZBM_middle').one('ZBM_boxes');
     assert.equal(pane(), null, 'not with All species');
     p.mod.main.choose(sp);
-    assert.match(pane().text(), /^Full genes Vitality – Longevity – /);
+    assert.match(pane().text(), /^Full genes Vitality – Longevity – Expected young Average – Highest – Lowest – Chance of a 100% young –$/);
     await settle();
-    assert.match(pane().text(), /^Full genes Vitality \d+% Longevity \d+% Chance of a 100% young \d+ of \d+ pairs? /);
+    const known = pane().text();
+    assert.match(known, /^Full genes Vitality \d+% Longevity \d+% Expected young Average \S+ Highest \S+ Lowest \S+ Chance of a 100% young \d+ of \d+ pairs? /);
     p.press('Average young');
-    assert.equal(pane(), null);
-    p.press('Push the ceiling');
-    assert.ok(pane());
+    assert.equal(pane().text(), known, 'the same with either goal');
 });
 
 test('the page: a long run\'s rows leave room for that pane over them', async () => {
     const z = makeZoo(1), sp = z.species[0], at = 71 * 12 + 1.5, moves = Array.from({ length: 40 }, (_, i) => move(`M${i}`, 'moved'));
     const runs = [1, 2, 3].map(i => runAt(sp, at - i, { start: i })).concat(runAt(sp, at, { start: 9, moves }));
-    const p = await opened({ slot: { zoos: { k: { saved: 1, text: JSON.stringify({ runs }) } } } });
+    // a tall page, so the rows aren't held at their least
+    const boxOf = e => probeBox(e) || (e.classList.contains('ZBM_main') ? { left: 80, top: 60, width: 98 * 18, height: 90 * 18 } : null);
+    const p = await opened({ boxOf, slot: { zoos: { k: { saved: 1, text: JSON.stringify({ runs }) } } } });
+    p.mod.settings().set(sp, 'on', false);
     p.mod.main.choose(sp);
     await settle();
     const rows = () => parseFloat(p.body.one('ZBM_short').style.height);
-    const under = rows(), c = ceilingOf(p.mod.herd.model(), sp, p.z.info[sp]);
-    p.press('Average young');
-    const gap = rows() - under, pane = ceilingRem(c);
-    assert.ok(gap > pane - 2.1 && gap < pane + 2.1, `${gap.toFixed(1)}rem fewer for a pane of ${pane.toFixed(1)}`);
+    const under = rows(), pane = ceilingRem(ceilingOf(p.mod.herd.model(), sp, p.z.info[sp]));
+    // with none of the species left in the zoo, no pane
+    p.z.snap.animals = p.z.snap.animals.filter(a => a.species !== sp);
+    p.snapshot();
+    await settle();
+    p.mod.main.choose(sp);
+    await settle();
+    assert.equal(p.body.one('ZBM_middle').one('ZBM_boxes'), null);
+    const gap = rows() - under;
+    assert.ok(gap > pane - 2.1 && gap < pane + 2.1, `${gap.toFixed(1)}rem more without a pane of ${pane.toFixed(1)}`);
 });
 
 test('the page: which pairs are close kin there goes by the species\' own settings', async () => {
@@ -593,7 +601,7 @@ test('the page: which pairs are close kin there goes by the species\' own settin
     await settle();
     p.mod.main.choose('Wolf');
     await settle();
-    const pairs = (key, value) => { p.mod.settings().set('Wolf', key, value); p.mod.main.draw(); return Number(p.body.one('ZBM_ceiling').all('ZBM_boxHead')[1].text().match(/of (\d+) pairs?$/)[1]); };
+    const pairs = (key, value) => { p.mod.settings().set('Wolf', key, value); p.mod.main.draw(); return Number(p.body.one('ZBM_boxes').all('ZBM_boxHead')[2].text().match(/of (\d+) pairs?$/)[1]); };
     const all = pairs('kin', 0.25);         // an uncle and his niece are 1/8
     assert.ok(all > 0);
     assert.deepEqual([pairs('kin', 1 / 16), pairs('tune.kinRule', 'genes')], [all - 1, all]);
