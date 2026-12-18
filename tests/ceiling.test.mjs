@@ -108,6 +108,8 @@ test('the pane: three boxes in the game\'s management look; full genes and expec
     assert.deepEqual(tip(pairs.one('ZBM_boxHead').children[1]), ['100% in all four genes, the likeliest pairs first', 'Pairs that share a habitat, not close kin; bonded mates only with each other']);
     // before the game has told the species' rules
     const none = drawCeiling(ui, null, 57);
+    const edge = drawCeiling(ui, Object.assign({}, c, { young: Object.assign({}, c.young, { mean: 0.6596 }) }), 57).all('ZBM_box')[1].all('ZBM_pill')[0];
+    assert.deepEqual([edge.text(), edge.className.split(' ').at(-1)], ['66%', 'ZBM_pill_good'], 'its colour from the percent it shows');
     assert.deepEqual(none.all('ZBM_infoRow').map(r => r.text()), ['Vitality –', 'Longevity –', 'Average –', 'Highest –', 'Lowest –', '–']);
     assert.deepEqual(tip(none.all('ZBM_infoRow')[3]), ['The pair with the highest expected four-gene average in its young']);
     const more = n => Object.assign({}, c, { top: Array.from({ length: n }, () => c.top[0]) });
@@ -129,6 +131,8 @@ test('expected young: the young\'s expected four-gene average over the same pair
     assert.deepEqual([one.high.names, one.low.names], ['M × F', 'M × F'], 'one pair: the highest and the lowest');
     const none = ceilingOf(modelOf([an('m', 0, '1', undefined), an('f', 1, '1', undefined)]), 'Lion', INFO);
     assert.deepEqual([none.pairs, none.young], [1, { mean: null, high: null, low: null }]);
+    const part = ceilingOf(modelOf([an('m', 0, '1', BEST), an('f', 1, '1', poor), an('m2', 0, '2', undefined), an('f2', 1, '2', undefined)]), 'Lion', INFO);
+    assert.deepEqual([part.pairs, part.young.mean], [2, part.young.high.young], 'the average over the pairs with genes');
 });
 
 test('an earlier run\'s best young: its "1 in N" once it is 100%; the likelier way is up', () => {
