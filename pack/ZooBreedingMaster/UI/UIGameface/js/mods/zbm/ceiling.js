@@ -37,9 +37,10 @@ export function pairsOf(model, species, info = {}, kinRule = 'pedigree') {
 // counts as related
 // -> { size, longevity: { share (0..1; null: no gene data), both, one, none }, pairs: how many breed now, able: how many of
 // them have a chance, top: [{ names, place, chance }], the best TOP_PAIRS of those, out: per gene how many of the pairs
-// can't have a young 100% in it (perfectWays: no combination of the parents' genes gives it), young: { mean, high, low }:
-// the expected four-gene average of the pairs' young (explain.js pairFigures), its mean over the pairs with genes (0..1,
-// null with none) and the highest and lowest pair, { names, place, young } (ties by name; null with none) }
+// can't have a young 100% in it (perfectWays: no combination of the parents' genes gives it), judged: how many pairs
+// perfectWays knows the genes of, young: { mean, n, high, low }: the expected four-gene average of the pairs' young
+// (explain.js pairFigures), its mean over the n pairs with genes (0..1, null with none) and the highest and lowest pair,
+// { names, place, young } (ties by name; null with none) }
 export function ceilingOf(model, species, info = {}, kinRule = 'pedigree') {
     const herd = Array.from(model.animals.values()).filter(a => a.species === species && !a.exhibit && a.alive !== false && a.hab && !pastBreeding(a, info));
     const full = key => {
@@ -52,16 +53,18 @@ export function ceilingOf(model, species, info = {}, kinRule = 'pedigree') {
         return { share: all ? (n[1] + 2 * n[2]) / (2 * all) : null, both: n[2], one: n[1], none: n[0] };
     };
     const list = [], out = Object.fromEntries(PERFECT_GENES.map(g => [g, 0]));
+    let judged = 0;
     for (const { m, f, hab } of pairsOf(model, species, info, kinRule)) {
         const ways = perfectWays(m, f);
+        if (ways) judged += 1;
         for (const g of ways ? PERFECT_GENES : []) if (!ways[g]) out[g] += 1;
         list.push({ names: `${m.name} × ${f.name}`, place: placeName(model, hab), chance: ways ? PERFECT_GENES.reduce((p, g) => p * ways[g] / 4, 1) : 0, young: pairFigures(m, f).offspring });
     }
     const byName = (x, y) => (x.names < y.names ? -1 : x.names > y.names ? 1 : 0);
     const able = list.filter(p => p.chance > 0).sort((x, y) => y.chance - x.chance || byName(x, y)).map(({ names, place, chance }) => ({ names, place, chance }));
     const known = list.filter(p => p.young != null).sort((x, y) => y.young - x.young || byName(x, y)).map(({ names, place, young }) => ({ names, place, young }));
-    const young = { mean: known.length ? known.reduce((sum, p) => sum + p.young, 0) / known.length : null, high: known[0] || null, low: known[known.length - 1] || null };
-    return { size: full('S'), longevity: full('L'), pairs: list.length, able: able.length, top: able.slice(0, TOP_PAIRS), out, young };
+    const young = { mean: known.length ? known.reduce((sum, p) => sum + p.young, 0) / known.length : null, n: known.length, high: known[0] || null, low: known[known.length - 1] || null };
+    return { size: full('S'), longevity: full('L'), pairs: list.length, able: able.length, top: able.slice(0, TOP_PAIRS), out, judged, young };
 }
 
 // how tall the pane is, with the gap under it (zbm.css): its three boxes side by side, the tallest counts; Expected young has
@@ -106,7 +109,7 @@ export function drawCeiling(ui, c, widthRem) {
     }
     const young = box(ui, 'Expected young', null, ' ZBM_young'), yc = c ? c.young : {};
     for (const [key, v, p] of [['Average', yc.mean, null], ['Highest', yc.high && yc.high.young, yc.high], ['Lowest', yc.low && yc.low.young, yc.low]]) {
-        young.appendChild(ui.addTip(row(ui, '', ui.el('ZBM_infoLabel', key), pill(ui, v, Math.round)), () => YOUNG_TIPS[key](key === 'Average' ? c && c.pairs : p)));
+        young.appendChild(ui.addTip(row(ui, '', ui.el('ZBM_infoLabel', key), pill(ui, v, Math.round)), () => YOUNG_TIPS[key](key === 'Average' ? c && c.young.n : p)));
     }
     const count = c ? ui.addTip(ui.el('BEAST_soft', `${c.able} of ${c.pairs} pair${c.pairs === 1 ? '' : 's'}`), CEILING_TIPS.pairs) : null;
     const pairs = box(ui, 'Chance of a 100% young', count);
@@ -117,7 +120,7 @@ export function drawCeiling(ui, c, widthRem) {
     if (c && !c.able) {
         const out = PERFECT_GENES.filter(g => c.pairs && c.out[g] > 0).sort((x, y) => c.out[y] - c.out[x]);
         for (const g of out) {
-            pairs.appendChild(ui.addTip(row(ui, '', icon(g), ui.el('ZBM_infoLabel', PERFECT_NAME[g]), ui.el('ZBM_infoValue', `rules out ${c.out[g]} of ${c.pairs}`)), CEILING_TIPS.out));
+            pairs.appendChild(ui.addTip(row(ui, '', icon(g), ui.el('ZBM_infoLabel', PERFECT_NAME[g]), ui.el('ZBM_infoValue', `rules out ${c.out[g]} of ${c.judged}`)), CEILING_TIPS.out));
         }
         if (!out.length) pairs.appendChild(dim(ui, noneWhy(c)));
     }

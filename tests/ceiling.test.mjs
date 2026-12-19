@@ -88,12 +88,29 @@ test('no pair can have a 100% young: which genes rule them out, the most first',
     assert.deepEqual(rows(Object.assign({}, c, { out: { size: 0, longevity: 0, fertility: 0, immunity: 0 } })).map(r => r.text()), ['No genes known for its pairs']);
 });
 
+test('pairs without genes: not in the average nor among those a gene rules out; a gene with one way of four doesn\'t rule a pair out', () => {
+    const doc = fakeDocument(), ui = createUi({ document: doc, setTimeout: () => 0 });
+    const tip = e => { e.fire('mouseenter'); return doc.body.one('ZBM_tip').children.map(x => x.text()); };
+    const same = [X, X], full = [FULL, FULL];
+    const c = ceilingOf(modelOf([an('m1', 0, '1', genes(full, full, same, same)), an('f1', 1, '1', genes(full, full, same, same)),
+        an('m2', 0, '2', undefined), an('f2', 1, '2', undefined), an('m3', 0, '3', undefined), an('f3', 1, '3', undefined)]), 'Lion', INFO);
+    assert.deepEqual([c.pairs, c.judged, c.young.n], [3, 1, 1]);
+    const pane = drawCeiling(ui, c, 57), [, young, pairs] = pane.all('ZBM_box');
+    assert.deepEqual(pairs.all('ZBM_infoRow').map(r => r.text()), ['Fertility rules out 1 of 1', 'Immunity rules out 1 of 1']);
+    assert.deepEqual(tip(pairs.all('ZBM_infoRow')[0]).slice(0, 2), ['Ruled out: none of the pair\'s young can be 100% in that gene', 'Counted among the pairs with genes known']);
+    assert.equal(tip(young.all('ZBM_infoRow')[0])[0], 'Expected four-gene average in the young, over 1 pair with genes known');
+    // each parent passes its full Vitality gene half the time: one way in four to a young with both, so a chance
+    const half = genes([FULL, FAIR], [FULL, FULL]);
+    const one = ceilingOf(modelOf([an('m', 0, '1', half), an('f', 1, '1', half)]), 'Lion', INFO);
+    assert.deepEqual([one.able, one.out.size, one.top[0].chance], [1, 0, 1 / 4 * 1 / 2 * 1 / 2]);
+});
+
 test('the pane: three boxes in the game\'s management look; full genes and expected young as gene pills, the pairs as rows with their chance; dashes till the rules are known', () => {
     const doc = fakeDocument(), ui = createUi({ document: doc, setTimeout: () => 0 });
     const tip = e => { e.fire('mouseenter'); return doc.body.one('ZBM_tip').children.map(x => x.text()); };
-    const c = { size: { share: 0.719, both: 5, one: 2, none: 1 }, longevity: { share: 0.4, both: 1, one: 4, none: 3 }, pairs: 3, able: 2, out: { size: 0, longevity: 0, fertility: 1, immunity: 0 },
+    const c = { size: { share: 0.719, both: 5, one: 2, none: 1 }, longevity: { share: 0.4, both: 1, one: 4, none: 3 }, pairs: 3, able: 2, out: { size: 0, longevity: 0, fertility: 1, immunity: 0 }, judged: 3,
         top: [{ names: 'M1 × F1', place: 'Den', chance: 1 / 4 }, { names: 'M2 × F2', place: 'Plain', chance: 1 / 8 }],
-        young: { mean: 0.815, high: { names: 'M1 × F1', place: 'Den', young: 0.92 }, low: { names: 'M2 × F2', place: 'Plain', young: 0.3 } } };
+        young: { mean: 0.815, n: 3, high: { names: 'M1 × F1', place: 'Den', young: 0.92 }, low: { names: 'M2 × F2', place: 'Plain', young: 0.3 } } };
     const pane = drawCeiling(ui, c, 57), [genes, young, pairs] = pane.all('ZBM_box');
     assert.deepEqual(pane.children, [genes, young, pairs], 'side by side');
     assert.deepEqual([genes.one('BEAST_title').text(), young.one('BEAST_title').text(), pairs.one('ZBM_boxHead').text()], ['Full genes', 'Expected young', 'Chance of a 100% young 2 of 3 pairs']);
@@ -102,7 +119,7 @@ test('the pane: three boxes in the game\'s management look; full genes and expec
     assert.deepEqual(pane.all('ZBM_pill').map(p => p.className.split(' ').at(-1)), ['ZBM_pill_good', 'ZBM_pill_warn', 'ZBM_pill_good', 'ZBM_pill_good', 'ZBM_pill_bad'], 'in the game\'s colours for a gene');
     assert.deepEqual(pane.all('ZBM_pillFill').map(f => f.style.width), ['71%', '40%', '82%', '92%', '30%']);
     assert.match(tip(genes.all('ZBM_infoRow')[0]).join(' '), /Vitality genes that are full.* Both full \(100%\): 5 · one: 2 · none: 1$/);
-    assert.deepEqual(young.all('ZBM_infoRow').map(tip), [['Expected four-gene average in the young, over 3 pairs', 'Pairs that share a habitat, not close kin; bonded mates only with each other'],
+    assert.deepEqual(young.all('ZBM_infoRow').map(tip), [['Expected four-gene average in the young, over 3 pairs with genes known', 'Pairs that share a habitat, not close kin; bonded mates only with each other'],
         ['M1 × F1, Den', 'The pair with the highest expected four-gene average in its young'], ['M2 × F2, Plain', 'The pair with the lowest expected four-gene average in its young']]);
     assert.deepEqual(pairs.all('ZBM_infoRow').map(r => r.text()), ['M1 × F1 Den 1 in 4', 'M2 × F2 Plain 1 in 8']);
     assert.deepEqual(tip(pairs.one('ZBM_boxHead').children[1]), ['100% in all four genes, the likeliest pairs first', 'Pairs that share a habitat, not close kin; bonded mates only with each other']);
@@ -130,9 +147,11 @@ test('expected young: the young\'s expected four-gene average over the same pair
     const one = ceilingOf(modelOf([an('m', 0, '1', BEST), an('f', 1, '1', poor)]), 'Lion', INFO).young;
     assert.deepEqual([one.high.names, one.low.names], ['M × F', 'M × F'], 'one pair: the highest and the lowest');
     const none = ceilingOf(modelOf([an('m', 0, '1', undefined), an('f', 1, '1', undefined)]), 'Lion', INFO);
-    assert.deepEqual([none.pairs, none.young], [1, { mean: null, high: null, low: null }]);
+    assert.deepEqual([none.pairs, none.judged, none.young], [1, 0, { mean: null, n: 0, high: null, low: null }]);
     const part = ceilingOf(modelOf([an('m', 0, '1', BEST), an('f', 1, '1', poor), an('m2', 0, '2', undefined), an('f2', 1, '2', undefined)]), 'Lion', INFO);
-    assert.deepEqual([part.pairs, part.young.mean], [2, part.young.high.young], 'the average over the pairs with genes');
+    assert.deepEqual([part.pairs, part.young.n, part.young.mean], [2, 1, part.young.high.young], 'the average over the pairs with genes');
+    const tied = ceilingOf(modelOf([an('m2', 0, '2', BEST), an('f2', 1, '2', BEST), an('m1', 0, '1', BEST), an('f1', 1, '1', BEST)]), 'Lion', INFO).young;
+    assert.deepEqual([tied.high.names, tied.low.names], ['M1 × F1', 'M2 × F2'], 'a tie: the first by name is the highest');
 });
 
 test('an earlier run\'s best young: its "1 in N" once it is 100%; the likelier way is up', () => {

@@ -79,13 +79,13 @@ export const CEILING_TIPS = Object.freeze({
     full: (label, of) => [`Share of the herd's ${label.replace('Full ', '')} genes that are full; each animal has two`]
         .concat(of ? `Both full (100%): ${of.both} · one: ${of.one} · none: ${of.none}` : []),
     pairs: ['100% in all four genes, the likeliest pairs first', PAIRS_TIP],
-    out: ['Ruled out: none of the pair\'s young can be 100% in that gene', 'Fertility and Immunity: the young\'s two genes must differ at all six places'],
+    out: ['Ruled out: none of the pair\'s young can be 100% in that gene', 'Counted among the pairs with genes known', 'Fertility and Immunity: the young\'s two genes must differ at all six places'],
 });
-// the pane's Expected young rows (ceiling.js), by name. Average: of how many pairs (null: not known yet); the others: the
-// pair, { names, place } or null
+// the pane's Expected young rows (ceiling.js), by name. Average: of how many pairs with genes (null: not known yet); the
+// others: the pair, { names, place } or null
 const pairWords = p => (p ? [`${p.names}, ${p.place}`] : []);
 export const YOUNG_TIPS = Object.freeze({
-    Average: n => [`Expected four-gene average in the young, over ${n == null ? 'the' : n} pair${n === 1 ? '' : 's'}`, PAIRS_TIP],
+    Average: n => [`Expected four-gene average in the young, over ${n == null ? 'the' : n} pair${n === 1 ? '' : 's'} with genes known`, PAIRS_TIP],
     Highest: p => pairWords(p).concat('The pair with the highest expected four-gene average in its young'),
     Lowest: p => pairWords(p).concat('The pair with the lowest expected four-gene average in its young'),
 });

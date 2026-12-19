@@ -202,9 +202,9 @@ The picked run's mark is ringed in pink (pink means selected).
 | Box | Rows |
 |---|---|
 | Full genes | Vitality and Longevity: how many of the herd's genes for it are full (6 good letters of 6), as the game's gene pill, rounded down. Each animal has two and passes one on; with both full it shows 100%. The animals in habitats that can still breed or will, the young too. On hover: how many have both, one, none |
-| Expected young | Average: the expected four-gene average of the pairs' young, over the pairs. Highest, Lowest: the pair with the highest and the lowest; its names and habitat on hover. Gene pills, rounded as the run card's Average young |
+| Expected young | Average: the expected four-gene average of the pairs' young, over the pairs whose genes are known (its tooltip says how many). Highest, Lowest: the pair with the highest and the lowest; its names and habitat on hover. Gene pills, rounded as the run card's Average young |
 | Chance of a 100% young | How many of the pairs have any, and the best five: the two, their habitat, "1 in 16". Long names end in "…", whole on hover |
-| No pair has any | In the pairs' place, a row a gene that rules them out and for how many pairs, the most first: "Fertility rules out 2 of 2". A gene rules a pair out when no young of theirs can be 100% in it (`kinstrands.js` `perfectWays`); for Fertility and Immunity its two genes must differ at all six places, so full genes alone don't show it |
+| No pair has any | In the pairs' place, a row a gene that rules them out and for how many of the pairs whose genes are known, the most first: "Fertility rules out 2 of 2". A gene rules a pair out when no young of theirs can be 100% in it (`kinstrands.js` `perfectWays`); for Fertility and Immunity its two genes must differ at all six places, so full genes alone don't show it |
 
 The pairs are those sharing a habitat, without close kin by the species' own settings (7.4): the planner doesn't pair them, and the next run parts them. Bonded mates living together pair only with each other. So Average can differ from the run card's Average young, which counts every breeding pair at the run.
 

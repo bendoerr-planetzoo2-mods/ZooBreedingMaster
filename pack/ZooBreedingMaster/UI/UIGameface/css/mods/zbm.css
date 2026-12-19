@@ -7,7 +7,7 @@
    no rule for all of them. Every class here with both, BEAST's rows and headings in our tables too */
 .ZBM_main, .ZBM_left, .ZBM_room, .ZBM_view, .ZBM_search, .ZBM_searchFrame, .ZBM_group, .ZBM_spPill, .ZBM_season, .ZBM_laneName,
 .ZBM_mark, .ZBM_wait, .ZBM_portrait, .ZBM_chip, .ZBM_tableHead, .ZBM_line, .ZBM_fact, .ZBM_drop, .ZBM_list, .ZBM_listRow,
-.ZBM_tip, .ZBM_tableRow, .ZBM_tableHead > .BEAST_cell, .ZBM_tableRow > .BEAST_cell {
+.ZBM_tip, .ZBM_boxHead, .ZBM_tableRow, .ZBM_tableHead > .BEAST_cell, .ZBM_tableRow > .BEAST_cell {
   box-sizing: border-box;
 }
 
