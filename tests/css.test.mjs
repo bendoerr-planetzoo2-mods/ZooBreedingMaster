@@ -22,11 +22,11 @@ test('every ZBM class the page uses has a style, and every style a use', () => {
     const styled = new Set(css.match(/\.ZBM_\w+/g).map(c => c.slice(1)));
     const used = new Set((js.match(/ZBM_[A-Za-z]\w*/g) || []).filter(c => !/^ZBM_(Zoo|Ask|Answer|ZooAsk|StoreReset|Move|Moved|Fetch|Fetched|Visit|VisitEnd|VisitHello|VisitOver|VisitRows)$/.test(c)));
     // classes put together from a part: `ZBM_mark_${kind}` and the like
-    const parts = ['ZBM_mark_', 'ZBM_chip_', 'ZBM_c_', 'ZBM_h_'];
-    const built = { ZBM_mark_: ['done', 'none', 'run', 'next'], ZBM_chip_: ['plan', 'old', 'run'], ZBM_c_: ['state', 'sex', 'animal', 'from', 'to', 'why', 'average', 'best'], ZBM_h_: ['open', 'date', 'kind', 'state', 'figure', 'best', 'count'] };
+    const parts = ['ZBM_mark_', 'ZBM_chip_', 'ZBM_c_', 'ZBM_h_', 'ZBM_pill_'];
+    const built = { ZBM_mark_: ['done', 'none', 'run', 'next'], ZBM_chip_: ['plan', 'old', 'run'], ZBM_c_: ['state', 'sex', 'animal', 'from', 'to', 'why', 'average', 'best'], ZBM_h_: ['open', 'date', 'kind', 'state', 'figure', 'best', 'count'], ZBM_pill_: ['good', 'warn', 'bad', 'none'] };
     for (const c of ['up', 'down', 'good', 'warn']) used.add(`ZBM_${c}`);     // the trend arrow's (card.js change)
     for (const p of parts) for (const x of built[p]) used.add(p + x);
-    const plain = new Set(['ZBM_mark_done']);      // the mark as it is
+    const plain = new Set(['ZBM_mark_done', 'ZBM_pill_none']);      // the mark as it is
     assert.deepEqual([...used].filter(c => !parts.includes(c) && !styled.has(c) && !plain.has(c)).sort(), []);
     assert.deepEqual([...styled].filter(c => !used.has(c)).sort(), []);
 });
