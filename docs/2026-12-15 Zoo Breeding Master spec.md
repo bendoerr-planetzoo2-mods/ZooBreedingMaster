@@ -1,6 +1,6 @@
 # Zoo Breeding Master: spec (2026-12-15)
 
-Status: draft 13: the herd's figures for every species in the game's management look (6.6). Draft 12 was how near a species is to young with 100% in all four genes (6.6), draft 11 tooltips that say what the settings and figures mean (3.5), draft 10 a species keeping to the habitats it lives in, and its habitats up front (7.2), draft 9 planning with stored animals in full (8.4), draft 8 how stored animals are brought (8.2), draft 7 Thin out now (9.1), draft 6 how Auto runs (4.12), its fixed rules (7.7), what the timeline's waits are (6.3), a reason in full on hover (5.4). Draft 5 was a plan that goes out of date (4.8), no quarantine step (7.6) and the moves in ZBM itself (11.1). Draft 4 was the main page's agreed look (3.4, 5.2 to 5.4, 6.3, 6.5). Every question is answered (section 15). Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and the mock-ups (section 16).
+Status: draft 14: Find a habitat for animals sent from Animal Storage, PZ2QoL's as it is (8.5). Draft 13 was the herd's figures for every species in the game's management look (6.6), draft 12 how near a species is to young with 100% in all four genes (6.6), draft 11 tooltips that say what the settings and figures mean (3.5), draft 10 a species keeping to the habitats it lives in, and its habitats up front (7.2), draft 9 planning with stored animals in full (8.4), draft 8 how stored animals are brought (8.2), draft 7 Thin out now (9.1), draft 6 how Auto runs (4.12), its fixed rules (7.7), what the timeline's waits are (6.3), a reason in full on hover (5.4). Draft 5 was a plan that goes out of date (4.8), no quarantine step (7.6) and the moves in ZBM itself (11.1). Draft 4 was the main page's agreed look (3.4, 5.2 to 5.4, 6.3, 6.5). Every question is answered (section 15). Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and the mock-ups (section 16).
 
 ## 1. Bottom line
 
@@ -18,6 +18,7 @@ Status: draft 13: the herd's figures for every species in the game's management 
 | Run card | One run: before and after figures, every move with its reason | Both views | New (data from Auto mode's run output) |
 | Programme panel | All species: what runs, what's next, what waits. One species: its Auto, settings, Bring from storage, Thin out | The page's right side | Replaces the Species board's toolbar and the Breeding window's settings |
 | The breeding algorithm | Plans, Auto mode, Thin out, strands | Unchanged | Kept as it is (section 10) |
+| Find a habitat | Sends the selection from Animal Storage to the zoo and puts each animal in the best habitat for it, one at a time | A button under the game's Send to Zoo; a card in the zoo | Kept as it is (8.5) |
 
 1.4. **Dropped:** the Species board's habitat columns and drag and drop, moving animals by hand, the Kin planner, kin badges, inbreeding alerts and their mutes, Find a mate, Compare Mates, Genealogy, Market picks, Thin out's extra board choices (9.3), and options that don't change plans (7.6). PZ2QoL's saved data is not imported: ZBM starts fresh in every zoo.
 
@@ -27,7 +28,7 @@ Status: draft 13: the herd's figures for every species in the game's management 
 
 2.1. A button in the zoo's left toolbar, where the game keeps its own tools and PZ2QoL kept its launcher. It opens the main page on All species.
 
-2.2. ZBM works only in a zoo: the herd and moves exist only there. Animal Trading & Storage is the hub, where the zoo's calls stop. Bring from storage (8.2) passes through the hub and back.
+2.2. ZBM works only in a zoo: the herd and moves exist only there. Animal Trading & Storage is the hub, where the zoo's calls stop. Bring from storage (8.2) passes through the hub and back; Find a habitat (8.5) starts there.
 
 2.3. Reading stored animals needs an online Franchise (8.4).
 
@@ -319,6 +320,21 @@ Everything else is per species, per zoo.
 | Stop | During the visit: nothing is moved; what was fetched stays in the trade centre |
 | What Auto sent away | Stays away, as at the trade centre, and a year's hold holds there too (7.7). An animal the player brings (8.2) Auto may use again; one sent with the game's own Send to Zoo it leaves alone as before |
 
+8.5. **Find a habitat:** PZ2QoL's, as it is, for the young the player keeps in storage and any other stored animal. In Animal Storage, under the game's Send to Zoo, a button "Find a habitat (N)" for the selection, select all included. One press sends the selection to the zoo with the game's own Send to Zoo. Back in the zoo, each animal goes to the best habitat the game allows for it, one at a time.
+
+| Rule | What happens |
+|---|---|
+| The button | The game's own button, with its habitat pin icon. Greyed out, and why under it, when nothing is selected or the game greys out its Send to Zoo. Not there while the selection is on its way: the game shows Cancel then |
+| Franchise | Works there too: the press is the player's yes, as in PZ2QoL |
+| Back in the zoo | The game would open its Move Animals screen for all of them, with one destination. ZBM takes them instead. The game's screen opens as ever without ZBM's zoo page, for more animals than were sent, and for exhibit animals. The game's own Send to Zoo or Return to Zoo, or Trading & Storage opened again, drops a press; one older than 10 minutes counts for nothing |
+| The best habitat | Of those the game allows and a keeper can reach: its own habitat, then one where a parent lives, then one with its species (the largest group first), then any other (the least crowded first). One the game calls too crowded comes after the others of its kind |
+| Skipped, and the run goes on | No longer in the zoo or alive, already on its way, already in a habitat, no finished habitat, no habitat takes the species, no keeper can reach one, the game refused the move (also listed, pregnant or at the vet: 8.3), the game didn't confirm it within 12 s |
+| One at a time | Each move is the game's own Move for one animal, confirmed by the game: on its way, or there. Then BEAST's pause (11.2), at least 8 s after a refusal in a Franchise zoo. While the zoo is paused the next move waits; while the game waits on the Franchise server, up to 10 s |
+| The card | At the top of the zoo's screen, in the middle, as PZ2QoL's: how many came, a bar, Sent and Skipped, the animal, where it goes and why ("with a parent"), and Stop. At the end: "Sent N of M to a habitat", where they went and why others were skipped (five lines of each at most), Zoo Breeding Master (the main page) and Close |
+| Stop | The animal in hand is finished; the rest stay at the trade centre |
+| Afterwards | The herd is read again |
+| Proof | PZ2QoL's: proven, the owner's own play. ZBM's hand-over, its button through BEAST's component hook, and its card: offline (the tests) until a session in the game |
+
 ## 9. Thin out
 
 9.1. **Thin out now** on a species' panel runs Thin out alone, with the species' settings, as a run of its own (a card, kind "Thin out").
@@ -351,9 +367,11 @@ Everything else is per species, per zoo.
 | `kinprogtune.js` | The option values (section 7) |
 | `kin.lua` | The park side: the move engine (`Kin.Move`, without its quarantine step, 7.6), species info (group and mating rules), the park-world guard |
 | `kinmoves.js` | Running a plan's moves, Stop, destinations |
-| `storagefetch.lua`, `storagesend.lua`, `tradejump.lua` | The game's calls for Bring from storage (8.2); the code is ZBM's own |
+| `storagefetch.lua`, `storagesend.lua`, `tradejump.lua` | The game's calls for Bring from storage (8.2) and Find a habitat's hand-over (8.5); the code is ZBM's own |
+| `storagesendcore.js` | Find a habitat (8.5): the ranking, the skip reasons, the confirmation, the pacing, Stop and the summary, as they are |
+| `storagesend.js` | Find a habitat's button and card, on ZBM's own Lua and BEAST's component hook |
 
-10.2. **Parity:** PZ2QoL's own breeding tests (about 8,000 lines: `kinprogramme`, `kinauto*`, `kincull`, `kinstrands`, `kin`) come with the code and must pass unchanged. A replay test runs ZBM's planner and PZ2QoL's at `d9e56bf` on the same inputs, the test suite's generated zoos and rosters from the owner's saves, and requires the same moves. Any difference is a bug until the owner says otherwise.
+10.2. **Parity:** PZ2QoL's own breeding tests (about 8,000 lines: `kinprogramme`, `kinauto*`, `kincull`, `kinstrands`, `kin`) come with the code and must pass unchanged. A replay test runs ZBM's planner and PZ2QoL's at `d9e56bf` on the same inputs, the test suite's generated zoos and rosters from the owner's saves, and requires the same moves. Any difference is a bug until the owner says otherwise. Find a habitat's core is PZ2QoL's word for word (`tests/storagesend_parity.test.mjs`), and its facts for one animal are those of PZ2QoL's `StorageSend.Facts` on the same stand-in game (`tests/lua/test_facts.lua`).
 
 10.3. **Crash guards** stay as PZ2QoL has them (phase 4 plan 6.3): park calls only while the park world ticks and never during the start screen or a world switch; storage reads at most 40 at a time, not within 1 s of a change, 10 s quiet after the game's own quick trade and release.
 
@@ -367,7 +385,7 @@ Everything else is per species, per zoo.
 | E4 settings | The global setting (7.5) | Built |
 | E5 park animal fetching | The herd: animals, genes, parents, places | Designed, not built |
 | E6 per-zoo store areas | Not needed: ZBM splits its own slot by zoo (12.1) | Not built |
-| E8 component hooks | The left-toolbar button | Built |
+| E8 component hooks | The left-toolbar button; Find a habitat's button in Animal Storage's panel (8.5) | Built |
 | E9 park moves | Not needed: ZBM moves the animals itself, one at a time, each confirmed by the game, on BEAST's park tick. It is the only mod that does; the code can go to BEAST if another needs it | Not built |
 | E10 the UI mode | Not needed: the park tick says when the park isn't live, and the game answers each move itself (release 1 plan 9.16) | Designed, not built |
 | The park tick | Auto's schedule and the move engine | Built (phase 2) |

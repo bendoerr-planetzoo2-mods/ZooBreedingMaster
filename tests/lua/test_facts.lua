@@ -1,9 +1,10 @@
 -----------------------------------------------------------------------
 --  ZBM.Facts (zbm.facts.lua; release 1 plan Z4): the date, a species'
---  places and rules, its stored adults; the work in steps, one frame in
---  three. With PZ2QOL set to the PZ2QoL checkout, the same species asked of
---  PZ2QoL's own code on the same fake game gives the same answer; without
---  it that part is a counted skip (CI has no checkout).
+--  places and rules, its stored adults, Find a habitat's facts for one
+--  animal; the work in steps, one frame in three. With PZ2QOL set to the
+--  PZ2QoL checkout, the same species and the same animal asked of PZ2QoL's
+--  own code on the same fake game give the same answers; without it those
+--  parts are counted skips (CI has no checkout).
 --  Run from the repo root with Lua 5.3: lua5.3 tests/lua/test_facts.lua
 --  Grade: offline. The game's calls below are stand-ins.
 -----------------------------------------------------------------------
@@ -284,6 +285,61 @@ if fnKin then
 else
 	print("skipped: 0 of 1 compared (set PZ2QOL to the PZ2QoL checkout)")
 end
+
+-- Find a habitat: one animal sent from storage (place). A lion cub at the trade centre, its parents in habitat 103 with a
+-- zebra in 104; 102 too crowded, 106 out of a keeper's reach, 100 and 101 not allowed
+local tSaved = {}
+for _, k in ipairs({ "EntityIDToAnimalGUID", "GetSpecies", "AnimalGUIDToEntityID", "GetParents" }) do tSaved[k] = animals[k] end
+local tGuidOf = { [7] = "g7", [21] = "g21", [22] = "g22", [30] = "g30" }
+local tHabOf = { [21] = 103, [22] = 103, [30] = 104 }
+animals.EntityIDToAnimalGUID = function(_, e) return tGuidOf[e] end
+animals.GetSpecies = function(_, e) return e == 30 and "Zebra" or tGuidOf[e] and "Lion" or nil end
+animals.AnimalGUIDToEntityID = function(_, g) return ({ g21 = 21, g22 = 22 })[g] or 0 end
+animals.GetParents = function(_, g) return g == "g7" and { "g21", "g22" } or { "", "" } end
+animals.GetName = function(_, e) return e == 7 and "Kesi" or "Other" end
+animals.IsAlive = function() return true end
+animals.CurrentLocationType_Habitat, animals.CurrentLocationType_TradeCentre = 1, 2
+animals.GetCurrentLocationType = function(_, e) return tHabOf[e] and 1 or 2 end
+animals.GetAnimalTransportData = function() return { bHasTransportJob = false } end
+animals.GetAssignedHabitatEntityID = function(_, e) return tHabOf[e] or 0 end
+APIS.habitat.GetAnimalsInHabitat = function(_, h) return h == 103 and { 21, 22 } or h == 104 and { 30 } or {} end
+APIS.habitat.IsHabitatTooCrowded = function(_, h) return h == 102 end
+APIS.staff = { CanStaffDeliverAnimalToFacility = function(_, _, h) return h ~= 106 end }
+APIS.franchise.IsDatabaseOperationInProgress = function() return false end
+local p
+p, nFrames, sId = ask("p1\tplace\t7")
+local tHab = {}
+for _, h in ipairs(p.habitats) do tHab[h.id] = h end
+check(sId == "p1" and p.id == "7" and p.species == "Lion" and p.name == "Kesi" and p.guid == "g7" and p.alive == true and p.lt == "trade" and p.moving == false and p.assigned == "" and p.busy == false and p.mode == "franchise",
+	"place: the animal, where it is, its GUID for the move")
+check(#p.parentHabs == 1 and p.parentHabs[1] == "103", "place: its parents' habitat, once")
+check(#p.habitats == 12 and tHab["103"].ok == true and tHab["103"].same == 2 and tHab["103"].total == 2 and tHab["104"].same == 0 and tHab["104"].total == 1, "place: every finished habitat, its animals and those of its species")
+check(tHab["101"].ok == false and tHab["100"].ok == false and string.find(tHab["100"].reason, "saltwater") ~= nil and tHab["101"].same == nil, "place: where the game doesn't let it go, and why")
+check(tHab["102"].crowded == true and tHab["103"].crowded == false and tHab["106"].reach == false and tHab["103"].reach == true, "place: too crowded, out of a keeper's reach")
+check(nFrames >= 5 * 3 and p.errors == nil, "place: in steps, 8 habitats a step (" .. nFrames .. " frames)")
+check(ask("p2\tplace\t999").gone == true, "place: one no longer in the zoo is gone")
+local fnAnimals = APIS.animals
+APIS.animals = nil
+check(ask("p3\tplace\t7").error == "nopark", "place: no park")
+APIS.animals = fnAnimals
+check(Facts.Ask({}, "x\tplace\t") == false and Facts.Ask({}, "x\tplace\tseven") == false, "place: an ask with no animal is refused")
+-- PZ2QoL's own StorageSend.Facts on the same game: the same, but for its trade-centre fields (its Bring to the trade
+-- centre's) and ZBM's GUID (for zbm.moves.lua)
+local fnSend = fnKin and loadfile((string.gsub(sRef, "[/\\]$", "")) .. "/mods/PZ2QoL/Main/pz2qol.storagesend.lua")
+if fnSend then
+	package.loaded["pz2qol.kin"] = package.loaded["PZ2QoL.Kin"]
+	fnSend("PZ2QoL.StorageSend")
+	local tRef
+	package.loaded["PZ2QoL.StorageSend"]:Facts({ TriggerEventAtNextAdvance = function(_, _, _, s) tRef = parse(s) end }, "r", "7")
+	for _, k in ipairs({ "boxed", "claimed", "tc", "tcMax", "tcNow" }) do tRef[k] = nil end
+	p.guid = nil
+	local bOk, sWhy = same(p, tRef, "place")
+	check(bOk, "place: as PZ2QoL's: " .. tostring(sWhy))
+	print("compared with PZ2QoL: 1 of 1 (place)")
+else
+	print("skipped: 0 of 1 compared (place; set PZ2QOL to the PZ2QoL checkout)")
+end
+for k, fn in pairs(tSaved) do animals[k] = fn end
 
 -- no table for a species: the API's own limits, and why
 local c = ask("s3\tspecies\tCrab\t7\t")
