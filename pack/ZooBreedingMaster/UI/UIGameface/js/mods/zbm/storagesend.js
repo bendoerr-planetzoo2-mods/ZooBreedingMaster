@@ -153,6 +153,8 @@ export function createSendRun(env) {
     let lastSeq = null;
     let card = null;
     const guids = new Map();    // entity id -> GUID, from its facts, for the move
+    const known = new Map();    // entity id -> its last facts
+    const confirmed = new Set(); // entity ids whose move zbm.moves.lua confirmed
 
     const el = (cls, text) => {
         const e = env.document.createElement('div');
@@ -241,11 +243,18 @@ export function createSendRun(env) {
     }
 
     // the game's facts for one animal (zbm.facts.lua place), with the species' name for a skip reason; its GUID kept for
-    // the move
+    // the move. zbm.moves.lua answers "moved" only once the game has the animal on its way or there (its taken()), the
+    // check moveConfirmed makes: the core's look after such a move is that answer, not a new ask that could wait behind
+    // others in the queue past the 12 s
     async function facts(id) {
-        const v = await env.ask('place', String(id));
+        const key = String(id);
+        if (confirmed.delete(key) && known.has(key)) return Object.assign({}, known.get(key), { moving: true });
+        const v = await env.ask('place', key);
+        // a step that failed leaves the habitats cut short (asks.js logs why): a skip, as PZ2QoL's missing answer was
+        if (v && v.errors) return { id: key, error: 'the game\'s answer was incomplete' };
         if (v && v.species) v.speciesName = env.species(v.species);
-        if (v && v.guid) guids.set(String(id), String(v.guid));
+        if (v && v.guid) guids.set(key, String(v.guid));
+        if (v) known.set(key, v);
         return v;
     }
 
@@ -264,7 +273,10 @@ export function createSendRun(env) {
             }
             if (tries && !r.moved && ['It is already there', 'Already being moved'].includes(r.why)) r = { moved: true, why: '' };
             if (run) run.paused = !!(r.again && r.paused);
-            if (!r.again) return { ok: r.moved === true, detail: r.why };
+            if (!r.again) {
+                if (r.moved === true) confirmed.add(String(id));
+                return { ok: r.moved === true, detail: r.why };
+            }
             if (!r.paused) tries += 1;
             if (tries >= TRIES) return { ok: false, detail: 'No answer from the game' };
             if (run && run.stopping) return { ok: false, detail: 'Stopped before the move' };
@@ -277,7 +289,11 @@ export function createSendRun(env) {
     async function startRun(seq, csv) {
         const ids = parseIdList(csv);
         if (!ids.length) return;
-        if (run && run.state.running) return; // one run at a time
+        if (run && run.state.running) {
+            // one run at a time. Hard to reach: another hand-over needs a visit to Animal Storage
+            env.report('warn', `Find a habitat: ${ids.length} more animal${ids.length === 1 ? '' : 's'} came during a run and stay at the trade centre`);
+            return;
+        }
         if (card) closeCard();
         run = { seq, stopping: false, paused: false, ids, state: { running: true, total: ids.length, index: 0, current: null, log: [], finished: false } };
         render();

@@ -20,7 +20,7 @@ function panel(state) {
     const p = {
         state, renders: 0, sends: 0,
         setState(s) { Object.assign(p.state, s); p.renders += 1; },
-        onSelectSendToZoo: () => { p.sends += 1; },
+        onSelectSendToZoo: () => { p.sends += 1; if (p.onSend) p.onSend(); },
     };
     p.onGetActionsContent = s => {
         if (s.isMovingAnAnimal) return [h(Button, { label: '[AnimalExchange_TradeMoveCancelButton]' })];
@@ -94,8 +94,10 @@ test('Animal Storage: one press arms Lua for the selection, then presses the gam
     t.b.after({}, p);
     const button = ours(p).children[0];
     assert.equal(button.attributes.label, 'lit:Find a habitat (70)', 'select all');
+    p.onSend = () => t.sent.push(['the game\'s Send to Zoo']);
     button.attributes.onSelect();
-    assert.deepEqual(t.sent, [['ZBM_SendArm', '70']]);
+    assert.deepEqual(t.sent, [['ZBM_SendArm', '70'], ['the game\'s Send to Zoo']], 'the count first, so Lua knows the animals before the game sends them');
+    t.sent.pop();
     assert.equal(p.sends, 1, 'the panel\'s own Send to Zoo, once');
     // the game's Send to Zoo event that follows is the button's
     t.on.AnimalStorage_SendToZoo(ids);
@@ -168,6 +170,7 @@ test('the zoo: Lua\'s animals, one move at a time to the best habitat, then the 
         { id: '8', guid: 'g8', habitats: habs },
         { id: '9', guid: 'g9', species: 'Zebra', habitats: [hab(500, { ok: false })] },
     ]);
+    const before = z.reports.length;
     assert.deepEqual(z.sent, [['ZBM_SendHello', '']], 'a page that starts asks for what came meanwhile');
     z.on.ZBM_SendArrived(1, '7,8,9');
     assert.deepEqual(z.sent[1], ['ZBM_SendAck', '1']);
@@ -176,6 +179,10 @@ test('the zoo: Lua\'s animals, one move at a time to the best habitat, then the 
     await z.settle();
     assert.deepEqual(z.moves, [['7', 'g7', '501'], ['8', 'g8', '500']], 'with a parent, then with its species; the GUID from its facts');
     assert.ok(z.asked.every(a => a[0] === 'place'));
+    // the first animal twice (for the zoo's mode, then for itself), the others once: a move zbm.moves.lua confirmed isn't
+    // asked about again
+    assert.deepEqual(z.asked.map(a => a[1]), ['7', '7', '8', '9']);
+    assert.equal(z.reports.length, before + 2, 'the start and the summary in the log');
     const text = z.card().text();
     assert.match(text, /^Find a habitat 3 animals from storage Sent 2 Skipped 1 3 \/ 3 Sent 2 of 3 to a habitat · skipped 1\. 1 → Habitat 500 1 → Habitat 501 1 skipped: no habitat accepts Plains Zebra Zoo Breeding Master Close$/);
     assert.equal(z.card().one('ZBM_sendFill').style.width, '100%');
@@ -184,9 +191,48 @@ test('the zoo: Lua\'s animals, one move at a time to the best habitat, then the 
     assert.equal(z.opened(), 1);
     z.press('Close');
     assert.equal(z.doc.body.children.length, 0);
+    const nAsked = z.asked.length;
     z.on.ZBM_SendArrived(1, '7,8,9');
     await z.settle();
     assert.equal(z.moves.length, 2, 'the same hand-over again: nothing');
+    assert.equal(z.asked.length, nAsked, 'not even asked about: no second run');
+    assert.equal(z.doc.body.children.length, 0, 'and no card');
+});
+
+test('the zoo: another hand-over during a run is said in the log; an answer cut short is a skip', async () => {
+    const habs = [hab(500)];
+    let z;
+    z = zoo([{ id: '7', guid: 'g7', habitats: habs }, { id: '8', guid: 'g8', habitats: habs, errors: ['habitats: no habitats today'] }], {
+        onMove: todo => { if (todo.id === '7') z.on.ZBM_SendArrived(2, '20,21'); },
+    });
+    z.on.ZBM_SendArrived(1, '7,8');
+    await z.settle();
+    assert.deepEqual(z.sent.slice(-2), [['ZBM_SendAck', '1'], ['ZBM_SendAck', '2']]);
+    assert.ok(z.reports.includes('warn Find a habitat: 2 more animals came during a run and stay at the trade centre'));
+    assert.deepEqual(z.moves.map(m => m[0]), ['7'], 'no second run');
+    assert.deepEqual(z.r.state().log.map(e => [e.id, e.ok, e.reason || '']), [['7', true, ''], ['8', false, 'the game\'s answer was incomplete']]);
+});
+
+test('the zoo: Stop while the zoo is paused ends the asks; "already there" counts as moved only when asked again', async () => {
+    const paused = { moved: false, why: 'paused', again: true, paused: true };
+    let z;
+    z = zoo([{ id: '7', guid: 'g7', habitats: [hab(500)] }], {
+        answers: { 7: Array.from({ length: 50 }, () => Object.assign({}, paused)) },
+        onMove: () => { if (z.moves.length === 1) z.press('Stop'); },
+    });
+    z.on.ZBM_SendArrived(1, '7');
+    await z.settle();
+    assert.equal(z.moves.length, 1, 'no more asks once Stop is pressed');
+    assert.deepEqual([z.r.state().stopped, z.r.state().log[0].reason], [true, 'refused: Stopped before the move']);
+    const there = { moved: false, why: 'It is already there', again: false, paused: false };
+    const once = zoo([{ id: '7', guid: 'g7', habitats: [hab(500)] }], { answers: { 7: [Object.assign({}, there)] } });
+    once.on.ZBM_SendArrived(1, '7');
+    await once.settle();
+    assert.equal(once.r.state().log[0].ok, false, 'on the first ask it says nothing of this move');
+    const again = zoo([{ id: '7', guid: 'g7', habitats: [hab(500)] }], { answers: { 7: [{ moved: false, why: 'busy', again: true }, Object.assign({}, there)] } });
+    again.on.ZBM_SendArrived(1, '7');
+    await again.settle();
+    assert.equal(again.r.state().log[0].ok, true, 'asked again, the first ask made it');
 });
 
 test('the zoo: paused, the next move waits for it; Stop ends the run before the next animal', async () => {

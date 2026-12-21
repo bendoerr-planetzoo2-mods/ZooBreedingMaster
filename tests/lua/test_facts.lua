@@ -318,6 +318,13 @@ check(tHab["101"].ok == false and tHab["100"].ok == false and string.find(tHab["
 check(tHab["102"].crowded == true and tHab["103"].crowded == false and tHab["106"].reach == false and tHab["103"].reach == true, "place: too crowded, out of a keeper's reach")
 check(nFrames >= 5 * 3 and p.errors == nil, "place: in steps, 8 habitats a step (" .. nFrames .. " frames)")
 check(ask("p2\tplace\t999").gone == true, "place: one no longer in the zoo is gone")
+-- a zoo of 9 habitats: one more than a step's 8, so the last step has one
+local tNine = { table.unpack(HABS, 1, 9) }
+local fnAll = APIS.habitat.GetAllCompleteHabitats
+APIS.habitat.GetAllCompleteHabitats = function() return tNine end
+local p9 = ask("p4\tplace\t7")
+check(#p9.habitats == 9 and p9.habitats[9].id == "108", "place: 9 habitats, every one in the answer")
+APIS.habitat.GetAllCompleteHabitats = fnAll
 local fnAnimals = APIS.animals
 APIS.animals = nil
 check(ask("p3\tplace\t7").error == "nopark", "place: no park")
