@@ -333,7 +333,8 @@ Everything else is per species, per zoo.
 | The card | At the top of the zoo's screen, in the middle, as PZ2QoL's: how many came, a bar, Sent and Skipped, the animal, where it goes and why ("with a parent"), and Stop. At the end: "Sent N of M to a habitat", where they went and why others were skipped (five lines of each at most), Zoo Breeding Master (the main page) and Close |
 | Stop | The animal in hand is finished; the rest stay at the trade centre |
 | Afterwards | The herd is read again |
-| Proof | PZ2QoL's: proven, the owner's own play. ZBM's hand-over, its button through BEAST's component hook, and its card: offline (the tests) until a session in the game |
+| Proof | PZ2QoL's: proven, the owner's own play. ZBM's: proven in one session (2026-12-21, Kalahari Cradle #2, build 316c8d0). The button showed under Send to Zoo, read "Find a habitat (14)" with select all, and showed its tooltip. Two stored juveniles came back without the Move Animals screen (Lua: "2 animals to the zoo's page"). Both were placed in 14 s: a Thomson's Gazelle to Gazelle 01 "with its species", a Gemsbok to Wild Dog 06+, a Gemsbok habitat. The card's buttons worked. Not yet seen in the game: a skip, Stop, a paused zoo |
+| Auto at the same time | Auto plans with animals waiting at the trade centre (Trade center breeders, 7.2), so the same arrival can be in both. Seen 2026-12-21: 10 s after the hand-over, Gemsbok's Auto planned the same juvenile to "the habitat with the most room". Find a habitat moved her first, and Auto's move was refused ("Already being moved"). Whichever moves first places the animal; the other skips it |
 
 ## 9. Thin out
 
