@@ -14,6 +14,7 @@ import { createPlanner } from './planner.js';
 import { createRunner, settleRuns } from './runner.js';
 import { createSettings } from './settings.js';
 import { createSpeciesNamer } from './speciesnamecore.js';
+import { createSendRun } from './storagesend.js';
 import { createZooStore } from './zoostore.js';
 
 const NAME = 'ZooBreedingMaster';
@@ -106,6 +107,10 @@ export function install(env) {
         if (r.here.size) main.brought();
         return r;
     }
+    // Find a habitat (spec 8.5): the animals the player sent from Animal Storage with it, placed one at a time
+    const pauseMs = () => Math.max(1, Number(env.pause()) || 1.5) * 1000;
+    const send = createSendRun({ document: env.document, body: env.document.body, engine: env.engine, ask: asks.ask, move: moves.move, pauseMs, species,
+        openMain: () => env.page.show(), refresh: shared.refresh, setTimeout: env.setTimeout, clearTimeout: env.clearTimeout, now: env.now, report });
     runner = createRunner(Object.assign({}, shared, {
         move: moves.move, bring, missed: planner.missed, noVisit: planner.noVisit, months: planner.months, pinned: id => settings.pinned(herd.model(), id),
         unticked: (sp, to) => settings.unticked(sp, herd.model(), to),
@@ -115,7 +120,7 @@ export function install(env) {
             if (animal) settings.ranFrom(animal.species, herd.model(), from, to, new Set(runner.sent().map(m => String(m.id))));
             if (planner.months() != null) noteModMove(settings.ledger, herd.model(), id, from, to, planner.months() / 12);
         },
-        pauseMs: () => Math.max(1, Number(env.pause()) || 1.5) * 1000,
+        pauseMs,
     }));
     const auto = createAuto(Object.assign({}, shared, { runner }));
     zoo.onReady(() => auto.open());
@@ -136,7 +141,7 @@ export function install(env) {
     });
     env.addButton({ mod: NAME, id: 'main', icon: ICON, label: 'Zoo Breeding Master', order: 10,
         onClick: () => (env.page.isShown() ? env.page.hide() : env.page.show()), isOn: () => env.page.isShown() });
-    return { zoo, herd, planner, runner, auto, main, fetch, settings: () => settings };
+    return { zoo, herd, planner, runner, auto, main, fetch, send, settings: () => settings };
 }
 
 export async function start(mod) {

@@ -82,7 +82,8 @@ local BEASTEntry = {
 			end,
 		})
 	end,
-	-- a visit to Animal Storage (zbm.fetch.lua): no Move Animals screen for the animals it sent, and none of the player's filters
+	-- a visit to Animal Storage (zbm.fetch.lua): no Move Animals screen for the animals it sent, nor for those sent with Find a
+	-- habitat, and none of the player's filters
 	AddBEASTHooks = function(fnAdd)
 		local function fetch()
 			return global.require("ZBM.Fetch")

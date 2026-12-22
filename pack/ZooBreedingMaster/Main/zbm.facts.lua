@@ -16,12 +16,18 @@
 --    species  <species> <animal's entity id> <habitats, comma separated>
 --             the habitats: the species' own and those set aside for it;
 --             those the game allows it into are added
+--    place    <animal's entity id>: Find a habitat's facts for one animal
+--             sent from storage, as PZ2QoL's StorageSend.Facts
+--             (pz2qol.storagesend.lua at d9e56bf): where it is, its
+--             parents' habitats, and each finished habitat: allowed,
+--             reachable, too crowded, its animals and those of its species
 --  and gets JSON in parts: ZBM_Answer(id, part, parts, text).
 --
 --  Work: on BEAST's park tick, under its park guard, one step every
 --  EVERY_FRAMES frames: the game's species tables (once a session), the
 --  habitats a species may go to, its rules, the room of AREA_BATCH
---  habitats, the conception table, STORED_BATCH stored adults, the text.
+--  habitats, the conception table, STORED_BATCH stored adults, one animal
+--  and then AREA_BATCH habitats for it (place), the text.
 --  PZ2QoL did an ask in one frame. BEAST switches off a tick over twice its budget on
 --  20 of 30 runs; one in three can't reach that.
 --  Only reads. A step that fails leaves its part out (tOut.errors says so).
@@ -931,6 +937,133 @@ local function stepAncestors(tJob, tAPIs)
 	return #tJob.tFront == 0 or tJob.nGeneration > ANCESTORS
 end
 
+-----------------------------------------------------------------------
+-- Find a habitat: one animal sent from storage (PZ2QoL's StorageSend.Facts,
+-- pz2qol.storagesend.lua at d9e56bf, read in steps; storagesendcore.js
+-- reads the answer)
+-----------------------------------------------------------------------
+local function known(v)
+	return v ~= nil and v ~= 0 and v ~= "" and v ~= "0"
+end
+
+local tLocationKinds = {
+	{ "CurrentLocationType_Habitat", "habitat" }, { "CurrentLocationType_TradeCentre", "trade" },
+	{ "CurrentLocationType_VetSurgery", "vet" }, { "CurrentLocationType_Quarantine", "quarantine" },
+	{ "CurrentLocationType_FreeRoaming", "escaped" }, { "CurrentLocationType_BeingCarried", "transit" },
+}
+
+local function locationKind(animals, e)
+	local n = call(animals, "GetCurrentLocationType", e)
+	if n == nil then
+		return "other"
+	end
+	for _, k in ipairs(tLocationKinds) do
+		local bOk, v = pcall(function() return animals[k[1]] end)
+		if bOk and v ~= nil and v == n then
+			return k[2]
+		end
+	end
+	return "other"
+end
+
+-- the animal, its parents' habitats, and the list of finished habitats
+local function stepPlaceAnimal(tJob, tAPIs)
+	local tOut = tJob.tOut
+	tOut.id = tJob.sPlace
+	tJob.tPlaceHabs = {}
+	local animals = tAPIs.animals
+	if animals == nil then
+		tOut.error = "nopark"
+		return true
+	end
+	tOut.mode = gameMode(tAPIs)
+	local e = tJob.nEntity
+	local sSpecies = call(animals, "GetSpecies", e)
+	local guid = call(animals, "EntityIDToAnimalGUID", e)
+	if sSpecies == nil or not known(guid) then
+		tOut.gone = true
+		return true
+	end
+	tJob.guid, tJob.sSpecies = guid, sSpecies
+	tOut.guid = idString(guid)
+	tOut.species = sSpecies
+	tOut.name = call(animals, "GetName", e) or ""
+	tOut.alive = call(animals, "IsAlive", e) ~= false
+	tOut.lt = locationKind(animals, e)
+	local tTransport = call(animals, "GetAnimalTransportData", e)
+	tOut.moving = type(tTransport) == "table" and tTransport.bHasTransportJob == true
+	local nAssigned = call(animals, "GetAssignedHabitatEntityID", e)
+	tOut.assigned = known(nAssigned) and idString(nAssigned) or ""
+	-- the game is still waiting on a Franchise server request
+	tOut.busy = call(tAPIs.franchise, "IsDatabaseOperationInProgress") == true
+	-- where its parents live (a juvenile belongs with its mother)
+	local tParentHabs, tParentSeen = array(), {}
+	local tParents = call(animals, "GetParents", guid)
+	for _, pg in pairs(type(tParents) == "table" and tParents or {}) do
+		if known(pg) then
+			local pe = call(animals, "AnimalGUIDToEntityID", pg)
+			if known(pe) and call(animals, "IsAlive", pe) ~= false then
+				local ph = call(animals, "GetAssignedHabitatEntityID", pe)
+				if known(ph) and not tParentSeen[idString(ph)] then
+					tParentSeen[idString(ph)] = true
+					tParentHabs[#tParentHabs + 1] = idString(ph)
+				end
+			end
+		end
+	end
+	tOut.parentHabs = tParentHabs
+	-- every finished habitat, once
+	local tHabitats = call(tAPIs.habitat, "GetAllCompleteHabitats")
+	if type(tHabitats) ~= "table" then
+		tHabitats = call(tAPIs.habitat, "GetHabitats") or {}
+	end
+	local tSeen = {}
+	for _, h in pairs(tHabitats) do
+		if not tSeen[idString(h)] then
+			tSeen[idString(h)] = true
+			tJob.tPlaceHabs[#tJob.tPlaceHabs + 1] = h
+		end
+	end
+	tOut.habitats = array()
+	tJob.iHab = 1
+	return true
+end
+
+-- the next AREA_BATCH habitats: may it go there (the Move screen's own checks), can a keeper reach it, and who lives there
+local function stepPlaceHabitats(tJob, tAPIs)
+	local tOut, tHabs = tJob.tOut, tJob.tPlaceHabs
+	if tOut.habitats == nil then
+		return true
+	end
+	local animals, habitat = tAPIs.animals, tAPIs.habitat
+	local nLast = math.min(#tHabs, tJob.iHab + AREA_BATCH - 1)
+	for i = tJob.iHab, nLast do
+		local h = tHabs[i]
+		local sH = idString(h)
+		local bOk, sReason = habitatOk(tAPIs, h, { tJob.guid })
+		local tHab = { id = sH, name = entityName(h) or ("Habitat " .. sH), ok = bOk == true, reason = sReason }
+		if bOk then
+			tHab.reach = call(tAPIs.staff, "CanStaffDeliverAnimalToFacility", tJob.nEntity, h) ~= false
+			tHab.crowded = call(habitat, "IsHabitatTooCrowded", h) == true
+			local tMembers = call(habitat, "GetAnimalsInHabitat", h)
+			local nTotal, nSame = 0, 0
+			if type(tMembers) == "table" then
+				for _, m in ipairs(tMembers) do
+					nTotal = nTotal + 1
+					if call(animals, "GetSpecies", m) == tJob.sSpecies then
+						nSame = nSame + 1
+					end
+				end
+			end
+			tHab.total = nTotal
+			tHab.same = nSame
+		end
+		tOut.habitats[#tOut.habitats + 1] = tHab
+	end
+	tJob.iHab = nLast + 1
+	return tJob.iHab > #tHabs
+end
+
 local function stepText(tJob)
 	local tText = {}
 	encode(tJob.tOut, tText)
@@ -953,6 +1086,7 @@ local KINDS = {
 	zoo = { { "zoo", stepZoo }, { "text", stepText }, { "send", stepSend } },
 	species = { { "tables", stepDb }, { "places", stepPlaces }, { "rules", stepRules }, { "conception", stepConception },
 		{ "room", stepAreas }, { "text", stepText }, { "send", stepSend } },
+	place = { { "animal", stepPlaceAnimal }, { "habitats", stepPlaceHabitats }, { "text", stepText }, { "send", stepSend } },
 }
 
 -- the ask's next step; true when the ask is done (or can't go on)
@@ -1013,6 +1147,12 @@ Facts.Ask = function(oView, sAsk)
 		for s in string.gmatch(tPart[3] or "", "[^,]+") do
 			tJob.tList[#tJob.tList + 1] = s
 		end
+	elseif sKind == "place" then
+		tJob.nEntity = tonumber(tPart[3])
+		if tJob.nEntity == nil then
+			return false
+		end
+		tJob.sPlace = tPart[3]
 	elseif sKind == "stock" or sKind == "species" then
 		if tPart[3] == nil or tPart[3] == "" then
 			return false
