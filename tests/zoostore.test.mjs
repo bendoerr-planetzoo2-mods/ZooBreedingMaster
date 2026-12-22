@@ -330,7 +330,7 @@ test('park.js: asks Lua by event, takes its answer, and logs the zoo\'s data onc
     const { zoo } = install({ engine: { on: (n, fn) => { handlers[n] = fn; }, trigger: (n, v) => sent.push([n, v]) }, store,
         document: fakeDocument(), page: { body: node(), onShow() {}, onHide() {}, isShown: () => false }, settings: null, addButton() {}, subscribe() {},
         loc: { exists: () => false, translate: s => s }, seasons: () => [], setTimeout: () => 1, clearTimeout: () => {}, now: () => 1, report: (...a) => reports.push(a) });
-    assert.deepEqual(sent, [['ZBM_ZooAsk', 'key']]);
+    assert.deepEqual(sent, [['ZBM_ZooAsk', 'key'], ['ZBM_SendHello', '']]);
     store.load();
     handlers.ZBM_Zoo({ key: A });
     assert.equal(zoo.data().x, 1);

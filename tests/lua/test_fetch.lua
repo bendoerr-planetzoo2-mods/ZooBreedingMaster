@@ -2,7 +2,9 @@
 --  ZBM.Fetch (zbm.fetch.lua; release 1 plan Z8): a visit to Animal
 --  Storage and back: when it may begin, the rows found by GUID, the game's
 --  Send to Zoo, its Move Animals screen kept shut for our animals only,
---  the player's filters, and one answer whatever happens.
+--  the player's filters, and one answer whatever happens. Find a habitat:
+--  the animals the player sent with it go to the zoo's page instead of the
+--  Move Animals screen (PZ2QoL's tests/lua/test_storagesend.lua part 1).
 --  Run from the repo root with Lua 5.3: lua5.3 tests/lua/test_fetch.lua
 --  Grade: offline. The game's calls below are stand-ins.
 -----------------------------------------------------------------------
@@ -367,6 +369,79 @@ id = ask("Lion:g1")
 frames(0.1)
 oHub.tOn.ZBM_VisitHello("")
 check(oHub.last("ZBM_Visit")[2] == id, "a hub page that loads late is told")
+
+-- Find a habitat: the arm from the hub page, the one Move Animals request it takes, the zoo's page
+local nWall = 5000
+api.time.GetPerformanceTimer = function() return nWall end
+api.time.PerformanceTimeToMilliseconds = function(n) return n * 1000 end
+reset()
+Fetch.Attach(oZoo)
+oZoo.tSent = {}
+check(setNewMode("AnimalMovementMode", { tSelectedAnimals = { 101, 102 } }), "not armed: the game's Move screen")
+Fetch.OnWorld("hub-open")
+oHub.tOn.ZBM_SendArm("2")
+Fetch.OnWorld("hub-close")
+check(not setNewMode("AnimalMovementMode", { tSelectedAnimals = { 101, 102 } }), "armed: the Move screen isn't opened")
+local tArrived = oZoo.last("ZBM_SendArrived")
+check(tArrived ~= nil and tArrived[3] == "101,102", "the animals go to the zoo's page")
+check(setNewMode("Demolish", {}), "other modes as ever")
+check(setNewMode("AnimalMovementMode", { tSelectedAnimals = { 101 } }), "the arm is used once")
+local nBefore = #oZoo.tSent
+oZoo.tOn.ZBM_SendAck(tostring(tArrived[2] - 1))
+oZoo.tOn.ZBM_SendHello("")
+check(#oZoo.tSent == nBefore + 1, "an acknowledgement of another hand-over doesn't count")
+nBefore = #oZoo.tSent
+oZoo.tOn.ZBM_SendHello("")
+check(#oZoo.tSent == nBefore + 1 and oZoo.tSent[#oZoo.tSent][2] == tArrived[2], "a page that starts again is told again")
+oZoo.tOn.ZBM_SendAck(tostring(tArrived[2]))
+oZoo.tOn.ZBM_SendHello("")
+check(#oZoo.tSent == nBefore + 1, "not once it acknowledged them")
+oHub.tOn.ZBM_SendArm("1")
+check(setNewMode("AnimalMovementMode", { tSelectedAnimals = { 101, 102 } }), "more animals than were sent: the game's")
+oHub.tOn.ZBM_SendArm("5")
+check(setNewMode("AnimalMovementMode", { tSelectedAnimals = { 101 }, bIsExhibit = true }), "exhibit animals: the game's")
+oHub.tOn.ZBM_SendArm("5")
+check(setNewMode("AnimalMovementMode", { tSelectedAnimals = { "g1" } }), "animals not named by entity id: the game's")
+oHub.tOn.ZBM_SendArm("5")
+check(setNewMode("AnimalMovementMode", { tSelectedAnimals = { 101 }, tReturnUIMode = {} }), "a Move screen that returns elsewhere: the game's")
+oHub.tOn.ZBM_SendArm("5")
+check(setNewMode("AnimalMovementMode", { tSelectedAnimals = { 101 }, nReturnManagementScreen = 2 }), "one that returns to a management screen: the game's")
+oHub.tOn.ZBM_SendArm("5")
+oHub.tOn.ZBM_SendDisarm("")
+check(setNewMode("AnimalMovementMode", { tSelectedAnimals = { 101 } }), "the game's own Send to Zoo pressed: the game's")
+oHub.tOn.ZBM_SendArm("5")
+nWall = nWall + 601
+check(setNewMode("AnimalMovementMode", { tSelectedAnimals = { 101 } }), "an arm over ten minutes old: the game's")
+oHub.tOn.ZBM_SendArm("5")
+Fetch.OnWorld("hub-open")
+check(setNewMode("AnimalMovementMode", { tSelectedAnimals = { 101 } }), "Trading & Storage opened again: the arm is gone")
+oHub.tOn.ZBM_SendArm("x")
+oHub.tOn.ZBM_SendArm("0")
+check(setNewMode("AnimalMovementMode", { tSelectedAnimals = { 101 } }), "an arm that can't be read: none")
+oHub.tOn.ZBM_SendArm("2")
+Fetch.OnWorld("park-close")
+oZoo.tSent = {}
+check(setNewMode("AnimalMovementMode", { tSelectedAnimals = { 101 } }) and oZoo.last("ZBM_SendArrived") == nil, "no zoo page: the game's")
+Fetch.Attach(oZoo)
+oHub.tOn.ZBM_SendArm("2")
+check(not setNewMode("AnimalMovementMode", { tSelectedAnimals = { 103 } }) and oZoo.last("ZBM_SendArrived")[3] == "103", "fewer than were sent: taken")
+Fetch.OnWorld("park-close")
+Fetch.Attach(oZoo)
+oZoo.tSent = {}
+oZoo.tOn.ZBM_SendHello("")
+check(oZoo.last("ZBM_SendArrived") == nil, "the next zoo's page isn't given the last zoo's animals")
+-- a visit's animals are the visit's, armed or not
+id = ask("Lion:g1")
+frames(0.1)
+Fetch.OnWorld("hub-open")
+rows(id)
+oHub.tOn.ZBM_SendArm("1")
+Fetch.OnWorld("hub-close")
+tLate = tPending
+tPending = {}
+frames(0.1)
+oZoo.tSent = {}
+check(not setNewMode("AnimalMovementMode", { tSelectedAnimals = tLate }) and oZoo.last("ZBM_SendArrived") == nil, "a visit's animal stays in the trade centre, not placed")
 
 print(nFailed == 0 and "all passed" or (nFailed .. " failed"))
 os.exit(nFailed == 0 and 0 or 1)

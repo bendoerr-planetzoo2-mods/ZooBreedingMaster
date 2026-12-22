@@ -1,7 +1,8 @@
 // Zoo Breeding Master's script on BEAST's hub page: the visit to Animal Storage that brings animals to the zoo (spec 8.2;
 // release 1 plan Z8). ZBM.Fetch (zbm.fetch.lua) opens Storage, knows which animals are wanted and presses the game's Send
 // to Zoo; this page tells it which rows there are, once the list is there, and covers Storage with a card meanwhile.
-// createVisit takes everything it needs, so Node tests it.
+// createVisit takes everything it needs, so Node tests it. And Find a habitat's button in Storage's panel (spec 8.5;
+// storagesend.js), through BEAST's component hook.
 //
 //   Lua -> page  ZBM_Visit(id, "species=n,species=n")   Storage is being opened for these animals
 //   page -> Lua  ZBM_VisitRows "id<TAB>slot,slot,..."   every row that could be sent
@@ -9,6 +10,7 @@
 //   Lua -> page  ZBM_VisitEnd(id)                       sent, or given up: the card goes
 //   page -> Lua  ZBM_VisitHello ""                      this page is ready (Lua tells a visit already begun)
 import { createSpeciesNamer } from './speciesnamecore.js';
+import { PANEL_ROOT, createSendButton } from './storagesend.js';
 
 const NAME = 'ZooBreedingMaster';
 // what the game's own Send to Zoo refuses or treats as a group: a shoal, one on its way, one listed on the Market
@@ -110,4 +112,16 @@ export async function start() {
         setTimeout: (fn, ms) => globalThis.setTimeout(fn, ms), clearTimeout: t => globalThis.clearTimeout(t),
         report: tell,
     });
+    // Find a habitat: the game's own Button under its Send to Zoo. Without the game's parts, no button; the visit still works
+    try {
+        const [{ addComponentHook }, preact, { Button }, { stringLiteral }, { currentGamemodeIs }, { GameMode }] = await Promise.all([import('/js/beast/hooks.js'),
+            import('/js/common/lib/preact.js'), import('/js/project/components/Button.js'), import('/js/common/util/LocalisationUtil.js'),
+            import('/js/project/data/SimulationDataModel.js'), import('/js/project/data/GameTypes.js')]);
+        const button = createSendButton({ engine: globalThis.engine, h: preact.h, Button, stringLiteral, franchise: () => currentGamemodeIs(GameMode.Franchise),
+            now: () => Date.now(), report: tell });
+        addComponentHook({ mod: NAME, id: 'findHabitat', root: PANEL_ROOT, after: button.after });
+    }
+    catch (e) {
+        tell('error', `"Find a habitat" is off: ${(e && e.message) || e}`);
+    }
 }

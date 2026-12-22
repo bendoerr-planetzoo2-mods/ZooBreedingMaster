@@ -22,6 +22,21 @@
 --  START_S for the zoo isn't made any more ("wait").
 --  The hub page's events are told in hub.js.
 --
+--  Find a habitat (PZ2QoL's StorageSend, pz2qol.storagesend.lua at d9e56bf):
+--  the player's own press in Animal Storage, under the game's Send to Zoo
+--  (js/mods/zbm/storagesend.js). The hub page says how many animals it
+--  sends (ZBM_SendArm "n"), then presses the game's Send to Zoo. Back in the
+--  zoo the game would open its Move Animals screen for all of them, with one
+--  destination: that one request is taken instead (Fetch.SetNewMode), and
+--  the animals go to the zoo's page, which places them one at a time:
+--    Lua -> park page  ZBM_SendArrived(seq, "entity id,...")
+--    park page -> Lua  ZBM_SendAck "seq", ZBM_SendHello "" (a page that
+--                      starts again gets what it hasn't acknowledged)
+--    hub page -> Lua   ZBM_SendDisarm "": the game's own Send to Zoo or
+--                      Return to Zoo, pressed without the mod's button
+--  An arm is used once, by the first such request, and not after ARM_S.
+--  Without the zoo's page the game's own Move screen opens, as in PZ2QoL.
+--
 --  The player's filters in Animal Storage could hide a wanted animal, so a
 --  visit has none: as Storage opens the game would load the player's
 --  (Fetch.LoadFilters), and as it closes it keeps the visit's
@@ -33,6 +48,7 @@ local api      = global.api
 local pcall    = global.pcall
 local type     = global.type
 local tostring = global.tostring
+local tonumber = global.tonumber
 local ipairs   = global.ipairs
 local pairs    = global.pairs
 local next     = global.next
@@ -46,6 +62,7 @@ local START_S = 10      -- a visit not begun by then isn't made: the page asks a
 local STILL_S = 0.5     -- the zoo's clock standing still this long: paused (as ZBM.Moves)
 local OPEN_S  = 20      -- Animal Storage not open by then
 local LAND_S  = 10      -- sent animals not in the zoo by then; after the answer, not handed over by then
+local ARM_S   = 600     -- Find a habitat: an arm older than this is ignored (PZ2QoL's nArmSeconds)
 local STORAGE_MODE = "StartScreen.Globe.AnimalStorageHubMode"
 Fetch.STORAGE_MODE = STORAGE_MODE
 
@@ -60,6 +77,10 @@ if type(S.tFetch) ~= "table" then
 	S.tFetch = { tJob = nil, tHub = global.setmetatable({}, { __mode = "v" }), tFilters = nil }
 end
 local F = S.tFetch
+-- Find a habitat. tArm: { nCount, nTime }; tArrived: { nSeq, sIds, bAcked }; tPark.oView: the zoo's page, weak as the hub's
+if F.tPark == nil then
+	F.tPark, F.nSeq = global.setmetatable({}, { __mode = "v" }), 0
+end
 
 local function log(sLevel, sText)
 	pcall(function() global.require("BEAST.Log").Append(sLevel, "ZooBreedingMaster", "storage: " .. sText) end)
@@ -67,6 +88,12 @@ end
 
 local function now()
 	local bOk, n = pcall(function() return api.time.GetTotalTimeUnscaled() end)
+	return bOk and type(n) == "number" and n or 0
+end
+
+-- the wall clock, in seconds: an arm is made in Animal Storage and used in the zoo (PZ2QoL's own clock for it)
+local function wall()
+	local bOk, n = pcall(function() return api.time.PerformanceTimeToMilliseconds(api.time.GetPerformanceTimer()) / 1000 end)
 	return bOk and type(n) == "number" and n or 0
 end
 
@@ -254,12 +281,76 @@ Fetch.Tick = function()
 	answer(tJob, tAPIs, tJob.sWhy)
 end
 
--- around the game's BaseUIMode.SetNewMode: its Move Animals screen isn't opened for the animals a visit sent
+-----------------------------------------------------------------------
+-- Find a habitat: the animals the player sent with it go to the zoo's page
+-----------------------------------------------------------------------
+local function deliver()
+	local t, oView = F.tArrived, F.tPark.oView
+	if t ~= nil and not t.bAcked and oView ~= nil then
+		pcall(oView.TriggerEventAtNextAdvance, oView, "ZBM_SendArrived", t.nSeq, t.sIds)
+	end
+end
+
+-- true when this Move Animals request is the animals sent with Find a habitat, now the page's to place (PZ2QoL's
+-- StorageSend._TryTake). Its online switch isn't here: PZ2QoL took the press as the player's yes in Franchise too
+local function take(tParams)
+	local tArm = F.tArm
+	-- the first Move screen request after a send is the one for those animals; an arm is never used twice
+	F.tArm = nil
+	if tArm == nil or wall() - tArm.nTime > ARM_S then
+		return false
+	end
+	if type(tParams) ~= "table" or tParams.bIsExhibit or tParams.tReturnUIMode ~= nil or tParams.nReturnManagementScreen ~= nil then
+		log("warn", "Find a habitat: the Move screen was asked for other animals")
+		return false
+	end
+	local tIDs = tParams.tSelectedAnimals
+	if type(tIDs) ~= "table" or #tIDs == 0 or #tIDs > tArm.nCount then
+		log("warn", "Find a habitat: " .. (type(tIDs) == "table" and #tIDs or 0) .. " animals came for " .. tArm.nCount .. " sent")
+		return false
+	end
+	local tOut = {}
+	for _, e in ipairs(tIDs) do
+		if type(e) ~= "number" then
+			return false
+		end
+		tOut[#tOut + 1] = idString(e)
+	end
+	if F.tPark.oView == nil then
+		log("warn", "Find a habitat: no zoo page; the game's Move screen opens")
+		return false
+	end
+	F.nSeq = F.nSeq + 1
+	F.tArrived = { nSeq = F.nSeq, sIds = table.concat(tOut, ","), bAcked = false }
+	deliver()
+	log("info", "Find a habitat: " .. #tOut .. " animals to the zoo's page")
+	return true
+end
+
+-- the hub page's arm, just before it presses the game's Send to Zoo
+Fetch.Arm = function(v)
+	local n = math.tointeger(tonumber(v))
+	if n ~= nil and n > 0 then
+		F.tArm = { nCount = n, nTime = wall() }
+	end
+end
+
+-- around the game's BaseUIMode.SetNewMode: its Move Animals screen isn't opened for the animals a visit sent, nor for those
+-- sent with Find a habitat
 Fetch.SetNewMode = function(fnNext, sMode, tParams, ...)
 	if sMode == "AnimalMovementMode" and F.tDue ~= nil and type(tParams) == "table" and type(tParams.tSelectedAnimals) == "table" then
 		local bOk, bOurs = pcall(function() return handedOver(tParams.tSelectedAnimals, api.world.GetWorldAPIs().animals) end)
 		if bOk and bOurs then
 			return
+		end
+	end
+	if sMode == "AnimalMovementMode" and F.tArm ~= nil then
+		local bOk, bTaken = pcall(take, tParams)
+		if bOk and bTaken then
+			return
+		end
+		if not bOk then
+			log("error", "Find a habitat: " .. tostring(bTaken))
 		end
 	end
 	return fnNext(sMode, tParams, ...)
@@ -285,7 +376,14 @@ Fetch.Ask = function(oView, sAsk)
 end
 
 Fetch.Attach = function(oView)
+	F.tPark.oView = oView
 	listen(oView, "ZBM_Fetch", function(v) Fetch.Ask(oView, v) end)
+	listen(oView, "ZBM_SendHello", deliver)
+	listen(oView, "ZBM_SendAck", function(v)
+		if F.tArrived ~= nil and tonumber(v) == F.tArrived.nSeq then
+			F.tArrived.bAcked = true
+		end
+	end)
 end
 
 -----------------------------------------------------------------------
@@ -377,6 +475,8 @@ Fetch.AttachHub = function(oView)
 	listen(oView, "ZBM_VisitHello", tellVisit)
 	listen(oView, "ZBM_VisitRows", Fetch.Rows)
 	listen(oView, "ZBM_VisitOver", Fetch.Over)
+	listen(oView, "ZBM_SendArm", Fetch.Arm)
+	listen(oView, "ZBM_SendDisarm", function() F.tArm = nil end)
 end
 
 -- around the game's loading of the player's filters as Storage opens, just before it asks for the list
@@ -405,11 +505,13 @@ Fetch.OnWorld = function(sEvent)
 		if tJob == nil or tJob.sStage == "ask" then
 			F.tDue = nil    -- the player's own visit: what comes from it is theirs
 		end
+		F.tArm = nil        -- an arm is made in this visit, or none
 		tellVisit()
 	elseif sEvent == "hub-close" and tJob ~= nil and tJob.sStage == "open" then
 		-- the player went back before anything was sent
 		over(tJob, "back", "Nothing was sent")
 	elseif sEvent == "park-close" then
-		F.tJob, F.tDue = nil, nil
+		-- what was handed over belongs to the zoo that closes, as does its page
+		F.tJob, F.tDue, F.tArrived, F.tPark.oView = nil, nil, nil, nil
 	end
 end

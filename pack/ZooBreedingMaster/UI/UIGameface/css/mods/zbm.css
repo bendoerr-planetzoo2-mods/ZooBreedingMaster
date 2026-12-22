@@ -1198,6 +1198,75 @@
   display: flex;
 }
 
+/* ----- Find a habitat (storagesend.js, spec 8.5). In Animal Storage's panel: the game's own Button under its Send to Zoo,
+   in a row with the reason it can't be pressed now (PZ2QoL's pz2qol_storagesend.css: its gap, the note's size) */
+.ZBM_sendRow {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  margin-top: 0.4rem;
+}
+.ZBM_sendNote {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin-top: 0.35rem;
+  font-size: 0.82rem;
+  color: rgba(var(--brown-triplet), 0.72);
+}
+/* in the zoo: the run's card in the page's frame, where PZ2QoL's sat (the top of the screen, in the middle, 24rem wide);
+   under BEAST's pages (z-index 54 and 55), so a page opened from it covers it */
+.ZBM_sendCard {
+  z-index: 53;
+  left: 50%;
+  top: 6.5rem;
+  width: 24rem;
+  height: auto;
+  transform: translateX(-50%);
+}
+.ZBM_sendBody {
+  flex: none;
+  padding: 0.8333333333rem 1.1111111111rem 1.1111111111rem;
+}
+/* the game's ProgressBar.css, as .ZBM_roomTrack */
+.ZBM_sendTrack {
+  display: flex;
+  flex-shrink: 0;
+  height: 0.5555555556rem;
+  margin-top: 0.5555555556rem;
+  border-radius: 0.2222222222rem;
+  overflow: hidden;
+  background-color: var(--brown20);
+}
+.ZBM_sendFill {
+  display: flex;
+  width: 0;
+  border-radius: 0.2222222222rem;
+  background-color: var(--positive);
+}
+.ZBM_sendCounts {
+  margin-top: 0.4444444444rem;
+}
+.ZBM_sendCounts > .BEAST_strong {
+  margin-right: 0.8333333333rem;
+}
+.ZBM_sendLine {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 0.5555555556rem;
+}
+.ZBM_sendList {
+  display: flex;
+  flex-direction: column;
+  margin-top: 0.4444444444rem;
+}
+.ZBM_sendButtons {
+  margin-top: 0.8333333333rem;
+}
+.ZBM_sendButtons > .BEAST_button {
+  margin-left: 0.5555555556rem;
+}
+
 /* ----- the visit to Animal Storage (hub.js): a card in the page's frame, only as big as what it says, over the dim */
 .ZBM_visitCover {
   display: flex;
