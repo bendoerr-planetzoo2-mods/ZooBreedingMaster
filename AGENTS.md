@@ -38,7 +38,7 @@ Read this first. Updated: 2026-12-23.
 |---|---|
 | Say what it does | The subject completes "If applied, this commit will …": imperative, capitalised, no full stop, no scope or prefix |
 | Start with a gitmoji | The emoji itself, not its shortcode. Read the [whole list](https://raw.githubusercontent.com/carloscuesta/gitmoji/refs/heads/master/packages/gitmojis/src/gitmojis.json) and choose by intention |
-| Plain words | No plan, spec, session or step codes (`S37b`, `B8`, `E5`). Mods by their full names |
+| Plain words | No plan, spec, session or step codes (`Z5`, `S38`, `spec 4.12`). Mods by their full names |
 | Short | At most 72 characters, not counting the gitmoji but counting the PR number GitHub adds, such as ` (#102)` |
 | Body | Usually none: the PR has the detail. If there is one, it says what and why, with no manual line wrapping |
 | Attribution | No "Co-Authored-By: Claude" or "Generated with" lines, in commits or PRs |
