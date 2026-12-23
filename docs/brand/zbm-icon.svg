@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <title>Zoo Breeding Master — The Lineage Heart</title>
+  <rect id="background" width="120" height="120" fill="#2B2027" rx="12" />
+  <defs>
+    <mask id="lineage-cutout" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="120" height="120">
+      <rect width="120" height="120" fill="white" />
+      <g id="family-tree" fill="black">
+        <circle cx="40" cy="41" r="7" />
+        <circle cx="80" cy="41" r="7" />
+        <circle cx="60" cy="77" r="7" />
+        <path d="M40 41 V58 H80 V41 M60 58 V77" fill="none" stroke="black" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+    </mask>
+  </defs>
+  <g id="lineage-heart">
+    <path id="heart-silhouette" d="M60 104 C50 94 12 68 12 40 C12 13 43 7 60 30 C77 7 108 13 108 40 C108 68 70 94 60 104Z" fill="#D9A0AF" mask="url(#lineage-cutout)" />
+  </g>
+</svg>
