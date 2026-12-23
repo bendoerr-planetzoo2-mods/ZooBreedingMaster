@@ -26,7 +26,15 @@ It replaces PZ2QoL's Species board and Breeding window.
 
 ## How AI is used here
 
-AI agents wrote most of the code and the documentation. Ben Doerr merged pull requests #1 to #20, which built it. Other AI agents reviewed and approved each of #5 to #20. The first four had no review: the spec and plan (#1, #2), then the project's setup and the carried-over algorithm (#3, #4). The tests can check that the carried-over algorithm makes the same moves as PZ2QoL's own code.
+**AI wrote most of the code and documentation in Zoo Breeding Master. I directed all of it.**
+
+I've been a software engineer for 20 years, and software craftsmanship is what I've built my name on. I won't put that name on anything that doesn't meet the standards I've held my whole career. That includes Zoo Breeding Master.
+
+So no, it isn't vibe coded. Vibe coding tends to chase one thing, "it works", at the cost of everything else. I hold Zoo Breeding Master to four: it has to work, perform well, be good to use and be maintainable.
+
+I work with AI the way a principal engineer works with junior engineers. I'm involved in every part of the project: I set the direction, make the calls and decide when something is good enough. I leave the typing to the AI, and it's very fast at it.
+
+If the past year of AI has taught me anything, it's that the value of my work is in the outcome, and for me the outcome is more than "it works".
 
 ## Install
 
