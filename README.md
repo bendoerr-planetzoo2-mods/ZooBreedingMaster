@@ -1,28 +1,26 @@
-# Zoo Breeding Master
+<p align="center">
+  <img src="docs/brand/zbm-wordmark.svg" width="500" alt="Zoo Breeding Master: animal breeding toolkit, a Planet Zoo 2 BEAST mod">
+</p>
+
+<h3 align="center">Master the family tree.</h3>
+
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#if-something-looks-wrong">Something wrong?</a> ·
+  <a href="#faq">FAQ</a> ·
+  <a href="#how-ai-is-used-here">AI use</a> ·
+  <a href="#for-developers">For developers</a>
+</p>
 
 A Planet Zoo 2 mod that plans each species' breeding, shows you every move it plans and why, and makes the moves when you say so, or by itself with Auto.
 
-[Install](#install) · [Something wrong?](#if-something-looks-wrong) · [AI use](#how-ai-is-used-here) · [For developers](#for-developers)
-
 Open it from the heart button in the zoo's tools, on the left. For each species, it:
 
-- **Plans the breeding groups** with PZ2QoL's breeding algorithm, carried over unchanged. Tests check that it makes the same moves as PZ2QoL.
+- **Plans the breeding groups**, using PZ2QoL's breeding algorithm.
 - **Shows each run as a card:** every move, the reason for it, and the herd's figures before and after.
-- **Runs on Manual or on Auto.** On Manual, nothing moves until you press a button: **Move now**, **Bring from storage** or **Find a habitat**. On Auto, it runs the species by itself, every so often.
-- **Thins out a species**, and brings animals back from Animal Storage. A zoo can't take an animal out of storage itself, so **Bring from storage** takes the game to the Animal Storage screen and back, and the animals arrive at the zoo's Trade Center.
+- **Runs on Manual or on Auto.** On Manual, nothing moves until you press a button. On Auto, it runs the species by itself, every so often.
+- **Thins out a species**, and brings animals back from Animal Storage.
 - **Finds each animal a habitat.** In Animal Storage, **Find a habitat** sends the animals you pick to the zoo and puts each one in the best habitat for it.
-
-It replaces PZ2QoL's Species board and Breeding window.
-
-## Is it safe to install?
-
-- **In your zoo, it only moves animals.** It moves them between your habitats and Animal Storage, with the game's own calls. It never buys, sells, releases or deletes an animal.
-- **By default, spare adults go to Animal Storage.** Adults that won't breed, over what a group needs, leave the zoo for your Animal Storage, where they stay yours. To keep them in the zoo, set **Spare adults** to **Leave them**.
-- **Nothing runs by itself until you turn Auto on**, one species at a time. Every species starts on Manual.
-- **A run never moves an animal while the zoo is paused.** It waits, and carries on when the zoo does.
-- **Its own data isn't in your zoo saves.** Its settings and run history are kept in your player profile, which is separate from your saves. The moves it makes are saved with your zoo, like moves you make yourself.
-- **It never goes online.** Nothing in its code makes a network connection.
-- **It's easy to remove.** It's one folder, which you can delete whenever the game is closed. Its settings and history stay in your player profile, unused.
 
 ## How AI is used here
 
@@ -39,17 +37,20 @@ If the past year of AI has taught me anything, it's that the value of my work is
 ## Install
 
 > [!NOTE]
+> **Questions or trouble?** Come and ask on [Discord](https://discord.gg/xZvnJqwAX9).
+
+> [!NOTE]
 > There's no download yet. Version 0.1.0 is still being built.
+
+> [!CAUTION]
+> **Compatibility:** Don't use it with other mods that change the game's interface, unless they're BEAST mods too. Those mods take over a whole game screen, and Zoo Breeding Master won't show up on a screen another mod has taken.
 
 1. Install [BEAST](https://github.com/bendoerr/BEAST) first, in its newest version. Early test builds of BEAST 0.1 lack parts Zoo Breeding Master needs.
 2. Close the game.
 3. Open the game's folder. In Steam, right-click Planet Zoo 2, then **Manage** > **Browse local files**.
 4. Put the `ZooBreedingMaster` folder in `Win64\ovldata`, next to the `BEAST` folder.
 5. Start the game, open a zoo, and press the heart button in the tools on the left.
-6. Try a species on Manual first: press **Run programme**, read the planned moves on its card, then press **Move now** or **Discard**.
-
-> [!CAUTION]
-> Don't install it alongside PZ2QoL. PZ2QoL replaces both screens Zoo Breeding Master appears on, the zoo and Animal Storage, so BEAST keeps its mods off there and shows a notice saying so.
+6. Pick a species and press **Run programme**. Its card shows the planned moves. Press **Move now** or **Discard**.
 
 **Updating?** Close the game and replace the old `ZooBreedingMaster` folder with the new one. Your settings and run history are kept, because they're in your player profile.
 
@@ -57,11 +58,31 @@ If the past year of AI has taught me anything, it's that the value of my work is
 
 ## If something looks wrong
 
-- **A run is making moves you don't want.** Press **Stop** on its card. The move under way finishes, and no more are made.
-- **Auto is moving animals you'd rather move yourself.** Switch **Auto** off in the species' panel. Its runs stop after the move under way, and the species is on Manual.
-- **Some adults have left the zoo.** By default, spare adults go to your Animal Storage, where they stay yours. Bring them back with **Bring from storage** in the species' panel. To keep them in the zoo, set **Spare adults** to **Leave them**.
-- **No heart button, or a message says BEAST's mods are off.** Check BEAST's line at the bottom left of the main menu. It names the mods that loaded, and the ones that were skipped or failed, and says why any were skipped. If another mod, such as PZ2QoL, has replaced the same screens, remove it while the game is closed. If the game was just updated, look for a newer BEAST and Zoo Breeding Master.
-- **Found a bug?** Report it on the [issue tracker](https://github.com/bendoerr/ZooBreedingMaster/issues). Say which species, what you pressed, and what the run's card showed. If you have [BEAST Debug](https://github.com/bendoerr/BEAST/tree/main/packs/BEASTDebug), copy its log into the report too.
+> [!NOTE]
+> **Questions or trouble?** Come and ask on [Discord](https://discord.gg/xZvnJqwAX9).
+
+- **A run is making moves you don't want.** Press **Stop** on its card. It finishes the move under way and makes no more.
+- **Auto is moving animals you'd rather move yourself.** Switch **Auto** off in the species' panel.
+- **Some adults have left the zoo.** They're in your Animal Storage. Get them back with **Bring from storage** in the species' panel. To keep them in the zoo, set **Spare adults** to **Leave them**.
+- **There's no heart button, or a message says BEAST's mods are off.** The line at the bottom left of the main menu names the mods that loaded, and says why any were skipped. Another mod may have replaced the same screens, or the game was updated and you need a newer BEAST.
+- **Found a bug?** You can also [open an issue](https://github.com/bendoerr/ZooBreedingMaster/issues) or talk to me on [Discord](https://discord.gg/xZvnJqwAX9). Say which species it was, what you pressed and what the run's card showed. If you have [BEAST Debug](https://github.com/bendoerr/BEAST/tree/main/packs/BEASTDebug), paste its log too.
+
+## FAQ
+
+**Will it sell or release my animals?**<br>
+No. It only moves them between your habitats and Animal Storage.
+
+**Does it run on its own?**<br>
+Only if you turn Auto on for a species. Every species starts on Manual.
+
+**Does it change my save?**<br>
+It moves animals, and the game saves that like any move you make yourself. Its own settings and history are in your player profile, not your save.
+
+**Why isn't it moving anything?**<br>
+Check that the zoo isn't paused. It waits until the zoo is running again.
+
+**Why does the game jump to Animal Storage?**<br>
+**Bring from storage** has to go there, because a zoo can't take animals out of storage itself. Then it comes back, and the animals are in the zoo's Trade Center.
 
 That's all you need to play. Everything below is for developers.
 
@@ -80,6 +101,7 @@ Zoo Breeding Master is a BEAST mod: Lua that registers it and makes the game's c
 | `tests/` | Node and Python tests, and Lua tests in `tests/lua/` |
 | `tools/` | The bare-global check for the Lua, and a reader for the game's mating rules |
 | `docs/` | The spec and the release 1 plan |
+| `docs/brand/` | The logo, colours and typefaces |
 
 **Build:** use BEAST's `tools/build_pack.py` from a BEAST checkout, with `--src` pointing at `pack/ZooBreedingMaster`. [AGENTS.md](AGENTS.md) has the full command.
 
