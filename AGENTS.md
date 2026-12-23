@@ -1,6 +1,6 @@
 # Agent guide: Zoo Breeding Master
 
-Read this first. Updated: 2026-12-20.
+Read this first. Updated: 2026-12-23.
 
 ## 1. Bottom line
 
@@ -31,6 +31,19 @@ Read this first. Updated: 2026-12-20.
 2.9. **Auto never asks** (spec 4.12). No review, notice, warning or restart button in Auto, and no state that waits for the player. What it did belongs on the timeline and the run cards.
 
 2.10. **The look follows the game.** ZBM's pages follow BEAST's `DESIGN.md`: the game's own colours, sizes, icons, words and controls, with BEAST's shared classes (`fieldkit.css`) and Trade Center Master's table rows. A departure from the game needs the owner's explicit approval; review advice is not approval.
+
+2.11. Commit subjects and PR titles are for readers who have never seen the plans. GitHub makes the PR title the commit subject on `main`, so write both the same way:
+
+| Rule | Detail |
+|---|---|
+| Say what it does | The subject completes "If applied, this commit will …": imperative, capitalised, no full stop, no scope or prefix |
+| Start with a gitmoji | The emoji itself, not its shortcode. Read the [whole list](https://raw.githubusercontent.com/carloscuesta/gitmoji/refs/heads/master/packages/gitmojis/src/gitmojis.json) and choose by intention |
+| Plain words | No plan, spec, session or step codes (`S37b`, `B8`, `E5`). Mods by their full names |
+| Short | At most 72 characters, not counting the gitmoji but counting the PR number GitHub adds, such as ` (#102)` |
+| Body | Usually none: the PR has the detail. If there is one, it says what and why, with no manual line wrapping |
+| Attribution | No "Co-Authored-By: Claude" or "Generated with" lines, in commits or PRs |
+
+2.11.1. Example: `✨ Add a record for each run, with its figures and a reason per move (#5)`, not `Z2: the run's record, the card's figures, Why for every move, and compaction (#5)`.
 
 ## 3. Environment
 
