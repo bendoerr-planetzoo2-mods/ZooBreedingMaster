@@ -1,9 +1,11 @@
 // Breeding programme: the best layout of one species' breeders across its
-// habitats. The same zoo always gives the same plan.
+// habitats. The same zoo and options give the same plan, unless the time cap
+// cuts the search short.
 //
 // A layout's score, summed over the habitats:
 //   + each breeding pair: its young's expected genes x the chance of
-//     conception x how long the pair can breed, and the goal's bonuses
+//     conception x how long the pair can breed, and the goal's and the
+//     strand bonus
 //   + a little per distinct family line (room to swap partners later)
 //   - related fertile pairs living together, adults over the habitat's room,
 //     breeders over the group make-up
@@ -314,8 +316,9 @@ export function groupRule(info = {}, choice = 'auto') {
     }, caps.male > 0 && Math.floor(caps.male) === 1 ? { oneMale: true } : {}, gameLimits(info, caps));
     const mine = parseRatio(choice);
     if (mine) return out(mine === 'mixed' ? null : mine, 'yours');
-    // only the leader male and the leader female mate (the monogamous pack
-    // species): one breeding pair per habitat, its leaders (packLeaders)
+    // only the leader male and the leader female mate (African wild dog, grey
+    // wolf, small-clawed otter, Eurasian beaver, siamang, golden lion tamarin):
+    // one breeding pair per habitat, its leaders (packLeaders)
     if (info && info.leaderMale === true && info.leaderFemale === true) return Object.assign(out({ m: 1, f: 1 }, 'leaders'), { pack: true });
     // only the group's leader male mates (the game's mating rules,
     // info.leaderMale; Plains zebra): a harem, one breeding male per habitat,
@@ -1003,7 +1006,7 @@ function overStructure(ctx, nm, nf) {
 
 // A pack's leaders (rule.pack), as the game has them: per sex the leader
 // now (the alpha flag) while it stays at home, else the eldest adult of that
-// sex there. Ages come to a tenth of a year, so animals of the same age
+// sex there (Social_LeadershipRules). Ages come to a tenth of a year, so animals of the same age
 // (littermates) may each be the one promoted: all of them are returned
 // (lower id first). A staying adult that can't breed leads when it is the
 // leader now or among the eldest. -> { m: [...], f: [...] }: breeders'

@@ -1,6 +1,6 @@
 // The main page: holds what is chosen and puts the parts together (specieslist.js, timeline.js, card.js, panel.js). park.js
 // gives it BEAST's page and data.
-// Each of the three columns is drawn again on its own, so typing in the search, or a list left open, survives new data.
+// The page's three columns are each drawn again on its own, so typing in the search, or a list left open, survives new data.
 // Runs of a species on Auto are planned by auto.js, the others here. runner.js moves both.
 import { createUi, RECHECK_MS } from './ui.js';
 import { cardRows, drawCard, drawHistory, drawLast, planCard } from './card.js';

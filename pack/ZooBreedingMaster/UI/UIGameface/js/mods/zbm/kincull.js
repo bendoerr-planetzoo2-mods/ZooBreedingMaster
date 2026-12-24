@@ -5,7 +5,8 @@
 // for the young. What goes, in this order:
 //   - poor genes, from full habitats or not. This overrules the breeding core
 //   - in a pack, an animal that does not lead and has under retireYears of
-//     breeding left: past that it can't be traded
+//     breeding left. An elderly one can only be rehomed, and would fill the
+//     trade centre
 //   - adults over the game's most of a sex
 //   - over the target, the animals with the least keep value
 // What stays: the player's keeps, pregnant females, animals on the move, each
@@ -18,7 +19,7 @@
 //
 // opts.herd (Auto mode) holds the habitats to their targets together. One by
 // one, a strong habitat would lose animals better than those that stay
-// elsewhere.
+// elsewhere. It also keeps a best strand's last carrier, whatever the goal.
 import { ownGrades, fertilityText, Sex } from './kincore.js';
 import { TRADE } from './kinboardcore.js';
 import { habitatCapacity, estimateSpacePerAdult, groupRule, packLeaderOf, perfectStateOf, ratioKey, relatedBy, youngByHabitat } from './kinprogramme.js';
@@ -420,7 +421,7 @@ export function cullPlan(model, species, info = {}, { options = {} } = {}) {
         const fixedForLimit = a => heldForLimit(a) || core.has(a.id) || protectedBest.has(a.id) || lastOne(a);
         const limitTier = a => (heldForLimit(a) ? 2 : fixedForLimit(a) ? 1 : 0);
         const why = new Map();
-        // the player's choices first
+        // the player's choices first, even half of a bonded pair
         // (never a pregnant one: she can't be sold and has to give birth first)
         for (const { a } of scored) if (cullIds.has(a.id) && !a.moving && !a.preg && !a.away) why.set(a.id, 'your choice');
         // the player's sends come on top: they do not make room for another to stay
