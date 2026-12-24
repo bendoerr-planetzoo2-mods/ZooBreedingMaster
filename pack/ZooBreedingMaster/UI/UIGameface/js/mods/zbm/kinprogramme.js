@@ -167,7 +167,7 @@ export const PROGRAMME_DEFAULTS = Object.freeze({
     // interbirth: a pack whose leader female has
     // young under this many years old skips a year of that anyway (an
     // African wild dog mother doesn't litter two summers running), so one
-    // year less is lost. 0: off (in simulations it lost more litters)
+    // year less is lost. 0: off (with it on, simulations lost more litters)
     packMourn: false,
     mourner: 'both',
     mournWeight: 0.5,

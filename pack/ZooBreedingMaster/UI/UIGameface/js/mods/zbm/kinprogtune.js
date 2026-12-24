@@ -8,7 +8,8 @@
 
 export const TUNE_PREF = 'progTune';
 
-// Options the player can't change, under every tuning
+// Options the player can't change, under every tuning. Nor can they change
+// exactLimit, which stays at its default (kinprogramme.js)
 export const FIXED_OPTIONS = Object.freeze({ defaultCapacity: 4 });
 
 // The tuning keys that are global settings, not per species

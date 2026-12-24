@@ -258,7 +258,7 @@ export function settleAction(l, e, x, ok, { clock, realNow, why = '', noFail = f
     else delete l.leave[e.g];
 }
 
-// A move of a plan that isn't Auto mode's: kept like one of Auto mode's,
+// A move that a run made, of any kind: kept
 // so the animal stays put for Auto mode's cooldown. from: its habitat
 // before the move (or TRADE).
 export function noteModMove(l, model, id, from, to, clock) {

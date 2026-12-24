@@ -23,7 +23,8 @@
 -- That one request is taken instead (Fetch.SetNewMode), and the zoo's page places the animals one
 -- at a time:
 --   hub page -> Lua   ZBM_SendArm "n"      n animals are coming; then it presses Send to Zoo
---                     ZBM_SendDisarm ""    the game's own Send to Zoo or Return to Zoo was pressed
+--                     ZBM_SendDisarm ""    the player pressed the game's own Send to Zoo or Return to
+--                                          Zoo, not the mod's button
 --   Lua -> park page  ZBM_SendArrived(seq, "entity id,...")
 --   park page -> Lua  ZBM_SendAck "seq"
 --                     ZBM_SendHello ""     the page started again: it gets what it hasn't
