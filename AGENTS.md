@@ -6,7 +6,7 @@ Read this first. Updated: 2026-12-23.
 
 1.1. Zoo Breeding Master (ZBM) is a Planet Zoo 2 mod: the breeding mod, loaded through BEAST. It keeps PZ2QoL's breeding algorithm and gives it a new UI. Spec: `docs/2026-12-15 Zoo Breeding Master spec.md`. Build plan: `docs/2026-12-15 Zoo Breeding Master release 1 plan.md`. Work the plan's steps in order; each step is one PR.
 
-1.2. Sister repos: `bendoerr/BEAST` (the loader; its phase 4 plan points to this plan for part C), `bendoerr/planet-zoo-2-mods` (PZ2QoL at `d9e56bf`: the breeding algorithm's source, read and cloned for parity, never changed; plan 7), `bendoerr/TradeCenterMaster` (the look, the table rows and Market Insights' species list).
+1.2. Sister repos: `bendoerr-planetzoo2-mods/BEAST` (the loader; its phase 4 plan points to this plan for part C), `bendoerr/planet-zoo-2-mods` (PZ2QoL at `d9e56bf`: the breeding algorithm's source, read and cloned for parity, never changed; plan 7), `bendoerr-planetzoo2-mods/TradeCenterMaster` (the look, the table rows and Market Insights' species list).
 
 1.3. If the codebase or the game contradicts a step, stop, record the deviation and its reason in the plan's section 9, then continue.
 
