@@ -1,6 +1,4 @@
-// node --test tests/kinauto.test.mjs
-// Auto mode's deciding part (kinautocore.js) and its memory
-// (kinautoledger.js). Design: docs/DESIGN-autopilot.md section 16.
+// Auto mode's deciding part (kinautocore.js) and its memory (kinautoledger.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildKinModel, Sex } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kincore.js';
@@ -240,10 +238,9 @@ test('the last breeding male or female of a species is never sent to the trade c
 
 // Runs over and over on a zoo that does not change otherwise: they stop
 // finding work (no animal goes back and forth).
-// One adult male per group (Sable antelope, 2026-10-23): keepers carry each
-// move in their own time, and a late one left two males in one habitat and
-// none in the other. A male the run brings in waits until the male leaving
-// that habitat has gone.
+// One adult male per group (Sable antelope): keepers carry each move in their
+// own time, so a male the run brings in waits until the male leaving that
+// habitat has gone.
 const HAREM = habs => Object.assign(INFO(habs), { mating: 'polygyny', sexMax: { male: 1, female: 5 } });
 const withMoves = (model, moves, over = {}) => {
     const input = Object.assign({ model, species: 'Lion', info: HAREM(HABS), destinations: DEST(HABS), assignments: null, settings: { thin: false }, view: {}, tradeFree: null }, over);
@@ -307,7 +304,7 @@ test('one male per group: a waiting move is ready once the male has left, and dr
 });
 
 // The game's most adults per sex (leopards: one male and one female to a
-// mixed group, one male alone; 2026-10-26). A held send (the trade centre
+// mixed group, one male alone). A held send (the trade centre
 // full, a carrier) leaves the programme short of the place it planned with:
 // the moves into a habitat that would then be over the limit are dropped,
 // a female's young with her. Thin out sends an extra one away even when Auto
@@ -357,15 +354,15 @@ test("the game's most per sex: Thin out sends a second male away even in Auto mo
     assert.ok(both.notes.some(t => /H1 holds more adult males than the game allows \(1\): N[xy] \(hands off\) must stay/.test(t)), JSON.stringify(both.notes));
 });
 
-// Cradle #2's leopards (2026-10-27): young Kwame (not yet of age) with a new
-// female; Auto mode had moved Fadil there. Kwame marked hands off holds the
-// habitat's one place for a male, Fadil goes, even in Auto mode's cooldown.
+// Young Kurt (not yet of age) lives with a female, and Auto mode has moved
+// Felix there. Kurt marked hands off holds the
+// habitat's one place for a male, Felix goes, even in Auto mode's cooldown.
 test("the game's most per sex: a young male marked hands off holds his place against Auto mode's", () => {
-    const model = buildKinModel(snap([an('fadil', M, '3', [], { age: 10, genes: G('A', 'B') }), an('kwame', M, '3', [], { age: 1.5, infertile: true }), an('z', M, '2'), an('h', F, '2')]));
-    const r = planAutoRun({ model, species: 'Lion', info: LEOPARD(HABS), destinations: DEST(HABS), assignments: null, settings: { thin: true }, view: { cooled: ['fadil'], pinned: ['kwame'] }, tradeFree: null, ratio: '1:1' });
-    const out = r.moves.find(m => m.id === 'fadil');
+    const model = buildKinModel(snap([an('felix', M, '3', [], { age: 10, genes: G('A', 'B') }), an('kurt', M, '3', [], { age: 1.5, infertile: true }), an('z', M, '2'), an('h', F, '2')]));
+    const r = planAutoRun({ model, species: 'Lion', info: LEOPARD(HABS), destinations: DEST(HABS), assignments: null, settings: { thin: true }, view: { cooled: ['felix'], pinned: ['kurt'] }, tradeFree: null, ratio: '1:1' });
+    const out = r.moves.find(m => m.id === 'felix');
     assert.ok(out && out.to === TRADE && /extra male/.test(out.reason), JSON.stringify([r.moves, r.held, r.notes]));
-    assert.ok(!r.moves.some(m => m.id === 'kwame'), JSON.stringify(r.moves));
+    assert.ok(!r.moves.some(m => m.id === 'kurt'), JSON.stringify(r.moves));
 });
 
 test('a youngster about to grow up counts as a breeder, an adult in looks not yet of age too', () => {
@@ -378,9 +375,8 @@ test('a youngster about to grow up counts as a breeder, an adult in looks not ye
     assert.deepEqual([s.infertile, s.age], [true, 1], 'far from it: as it is');
 });
 
-// Only the leader pair mates and the eldest leads (African wild dogs,
-// 2026-10-27: old dogs led three of four packs and none bred): an adult too
-// old to breed leaves a group where another can still breed; a group of old
+// Only the leader pair mates and the eldest leads (African wild dogs): an
+// adult too old to breed leaves a group where another can still breed; a group of old
 // ones only stays, and so do the player's keeps.
 test('an old leader that blocks its group goes; a group of old ones only stays', () => {
     const PACK = Object.assign(INFO(HABS), { mating: 'monogamy', leaderMale: true, leaderFemale: true });
@@ -398,11 +394,8 @@ test('an old leader that blocks its group goes; a group of old ones only stays',
     assert.ok(!off.moves.some(m => m.id === 'o'), 'no trade centre: stays');
 });
 
-// Packs (2026-10-28, Cradle #2's wild dogs: the leaders' young would average
-// 55-68 in a herd of 69, strong dogs aged out as pack members, and elderly
-// ones filled the trade centre): Thin out sends one that does not lead
-// before it is too old to breed, and the programme makes the best pairs
-// the leaders.
+// Packs: Thin out sends one that does not lead before it is too old to breed,
+// and the programme makes the best pairs the leaders.
 test('Auto mode: packs get their best pairs as leaders; one that does not lead goes while it can be traded', () => {
     const PACK = Object.assign(INFO(HABS), { mating: 'monogamy', leaderMale: true, leaderFemale: true });
     // each pack's leaders share their strands (half the young's Fertility
@@ -483,7 +476,7 @@ test('runs settle: a zoo left alone needs no more moves after a few runs, and no
 
 // --------------------------------------------------------------- watching
 
-// The player's own moves hold nothing (the developer, 2026-10-27): a run
+// The player's own moves hold nothing: a run
 // places an animal the player just moved like any other; hands off keeps one.
 test("the player's own moves hold nothing: only hands off keeps an animal", () => {
     const model = buildKinModel(snap(RISKY()));
@@ -618,10 +611,8 @@ test('ledger: memories run out, gone animals are forgotten, the saved size stays
     assert.equal(savedSize(e), JSON.stringify(e).length + 15);
 });
 
-// 2026-10-28, the developer: after a reload the wild dog run's moves were
-// gone from the log and Asha's fresh cooldown with them: the history had
-// filled the budget, the whole log went first, and the history went in the
-// order the animals first moved.
+// A long history must not push the last run's moves and a fresh cooldown out
+// of the save.
 test('ledger: the saved log keeps its newest entries and each species\' last run; notes, then the oldest history give way', () => {
     const NOTE = 'The trade centre is full: some animals stay until there is room (sell or release the ones waiting there).';
     const make = () => {
@@ -630,12 +621,12 @@ test('ledger: the saved log keeps its newest entries and each species\' last run
             setSpeciesSettings(l, sp, { on: true });
             l.sp[sp].last = { real: sp === 'Dog' ? 1 : 2, run: 1, moves: 0, skipped: 0, note: '', notes: [NOTE, NOTE] };
         }
-        // Asha first moved long ago (her key comes first) and again just now
-        l.hist.asha = [['Wild Dog 04', '34', 48.569]];
+        // Ashley first moved long ago (her key comes first) and again just now
+        l.hist.ashley = [['Wild Dog 04', '34', 48.569]];
         for (let i = 0; i < 60; i++) l.hist['g' + String(i).padStart(3, '0')] = [['Habitat ' + i, 'h' + i, 47.5 + i / 100]];
         // the dogs' run 7, then the gazelles' runs 8 to 20
         let n = 0;
-        const entry = (sp, c) => ({ i: ++n, t: 48, real: 1793232547726, c, sp, g: '01a18027-423b-7a4b-a1e5-55ef649fa988', n: 'An animal ' + n, sex: 1, a: 'move', f: 'Wild Dog 03', fh: '27', to: 'Wild Dog 04', toh: '34', r: 'to lead a pack (only the leaders breed)', st: 'programme', o: 'ok' });
+        const entry = (sp, c) => ({ i: ++n, t: 48, real: 1793232547726, c, sp, g: 'bbbbbbbb-1111-2222-3333-444455556666', n: 'An animal ' + n, sex: 1, a: 'move', f: 'Wild Dog 03', fh: '27', to: 'Wild Dog 04', toh: '34', r: 'to lead a pack (only the leaders breed)', st: 'programme', o: 'ok' });
         for (let k = 0; k < 7; k++) l.log.push(entry('Dog', 7));
         for (let c = 8; c <= 20; c++) for (let k = 0; k < 3; k++) l.log.push(entry('Gazelle', c));
         return l;
@@ -659,7 +650,7 @@ test('ledger: the saved log keeps its newest entries and each species\' last run
     assert.equal(b.log.length, LOG_FLOOR);
     assert.ok(Object.values(b.sp).every(s => !s.last.notes));
     assert.ok(Object.keys(b.hist).length < 61);
-    assert.deepEqual(b.hist.asha, [['Wild Dog 04', '34', 48.569]], "Asha's fresh cooldown stays");
+    assert.deepEqual(b.hist.ashley, [['Wild Dog 04', '34', 48.569]], "Ashley's fresh cooldown stays");
     assert.ok(!b.hist.g000, 'the oldest move goes first');
     assert.ok(full > atFloor);
     // nothing to trim: nothing changes
@@ -684,7 +675,7 @@ test('ledger: park times are kept to 0.001 year, older saves too', () => {
 });
 
 // The fine tuning's "Splitting a bonded pair" reaches Thin out in Auto mode
-// too (2026-10-28: on Never, Thin out still split flamingo pairs).
+// too.
 test('Auto mode: Thin out follows the pair setting', () => {
     // room for 4: the breeding core a, b and c, and the pair p and q (weaker genes)
     const WEAK = Object.assign(G('E', 'F'), { F: 'EEEEEEEEEFFF', I: 'EEEEEEEEEFFF' });
@@ -720,17 +711,17 @@ test("Auto mode: Thin out holds the herd to its habitats' targets together, the 
     assert.equal(AUTO_CULL.herd, true);
 });
 
-// Packs and mourning (2026-10-28): a leader pair's bond ends when either
+// Packs and mourning: a leader pair's bond ends when either
 // moves, and the mate left behind mourns 4 seasons (African wild dog) and
-// can't breed. Cradle #2's case: Chibeka goes to lead with Matla; Mosi,
+// can't breed. Chester goes to lead with Marlo; Monty,
 // who will lead nothing, goes after her, so the mourning falls on him.
 const MOURN_PACK = habs => Object.assign(INFO(habs), { mating: 'monogamy', leaderMale: true, leaderFemale: true, fertilityAges: { maturity: 1.5, infertility: 10 } });
 const MOURN_ZOO = () => [
-    an('Mosi', M, '1', [], { age: 7.7, alpha: true, mates: ['Chibeka'], genes: { F: 'BABBBBBBABBB', I: 'BBBBBBHHHHHH', S: 'AAAAAACCCCCC', L: 'AAAAAACCCCCC' } }),
-    an('Chibeka', F, '1', [], { age: 3.9, alpha: true, mates: ['Mosi'], genes: { F: 'BBABBBABBAAA', I: 'HHHHHHBBBBBB', S: 'AAAAAACCCCCC', L: 'AAAAAACCCCCC' } }),
-    an('Amare', M, '2', [], { age: 5.9, alpha: true, genes: { F: 'ABABABABAABA', I: 'HHHHHHAAAAAA', S: 'AAAAAACCCCCC', L: 'AAAAAACCCCCC' } }),
-    an('Thembile', F, '2', [], { age: 3.6, alpha: true, genes: { F: 'BBBABAAAABBB', I: 'EEEEEECCCCCC', S: 'AAAAAACCCCCC', L: 'AAAAAACCCCCC' } }),
-    an('Matla', M, '', [], { age: 2.6, genes: { F: 'ABAAAABABABB', I: 'EEEEEECCCCCC', S: 'AAAAAACCCCCC', L: 'AAAAAACCCCCC' } }),
+    an('Monty', M, '1', [], { age: 7.7, alpha: true, mates: ['Chester'], genes: { F: 'BABBBBBBABBB', I: 'BBBBBBHHHHHH', S: 'AAAAAACCCCCC', L: 'AAAAAACCCCCC' } }),
+    an('Chester', F, '1', [], { age: 3.9, alpha: true, mates: ['Monty'], genes: { F: 'BBABBBABBAAA', I: 'HHHHHHBBBBBB', S: 'AAAAAACCCCCC', L: 'AAAAAACCCCCC' } }),
+    an('Amber', M, '2', [], { age: 5.9, alpha: true, genes: { F: 'ABABABABAABA', I: 'HHHHHHAAAAAA', S: 'AAAAAACCCCCC', L: 'AAAAAACCCCCC' } }),
+    an('Theo', F, '2', [], { age: 3.6, alpha: true, genes: { F: 'BBBABAAAABBB', I: 'EEEEEECCCCCC', S: 'AAAAAACCCCCC', L: 'AAAAAACCCCCC' } }),
+    an('Marlo', M, '', [], { age: 2.6, genes: { F: 'ABAAAABABABB', I: 'EEEEEECCCCCC', S: 'AAAAAACCCCCC', L: 'AAAAAACCCCCC' } }),
 ];
 const mournInput = (over = {}) => Object.assign({ model: buildKinModel(snap(MOURN_ZOO(), ['1', '2'])), species: 'Lion', info: MOURN_PACK(['1', '2']), destinations: DEST(['1', '2']), assignments: null, settings: { thin: false }, view: {}, tradeFree: null }, over);
 const mournRun = (view = {}, over = {}) => {
@@ -741,59 +732,57 @@ const mournRun = (view = {}, over = {}) => {
 test('Auto mode: a pack leader pair split by the run: the one that leads goes first, its mate waits for it', () => {
     assert.equal(programmeOptionsFor(normalizeSpecies({})).packMourn, true, 'Auto mode counts the mourning');
     assert.ok(!('packMourn' in programmeOptionsFor(normalizeSpecies({}), 'auto', null, { bondBreakCost: 'high' })), "the player's own pair setting keeps the flat cost");
-    // the plan of the 'stayer' rule: Chibeka to lead with Matla, Mosi to the trade centre
+    // the plan of the 'stayer' rule: Chester to lead with Marlo, Monty to the trade centre
     const input = mournInput();
     const prep = prepareAutoRun(input);
-    const moves = [['Chibeka', '2'], ['Matla', '2'], ['Mosi', TRADE], ['Amare', '1'], ['Thembile', '1']].map(([id, to]) => ({ id, to, reason: 'breeding programme' }));
-    const r = finishAutoRun(input, prep, { moves, groups: [{ hab: '2', leaders: ['Matla', 'Chibeka'] }, { hab: '1', leaders: ['Amare', 'Thembile'] }] });
-    const w = r.waits.find(x => x.id === 'Mosi');
-    assert.ok(w && w.kind === 'leader' && w.at === '1' && w.after.includes('Chibeka'), JSON.stringify(r.waits));
-    assert.match(waitText(w), /NChibeka has left/);
-    const chibeka = r.waits.findIndex(x => x.id === 'Chibeka');
-    assert.ok(chibeka < r.waits.indexOf(w), 'the waits in order: she goes before him');
+    const moves = [['Chester', '2'], ['Marlo', '2'], ['Monty', TRADE], ['Amber', '1'], ['Theo', '1']].map(([id, to]) => ({ id, to, reason: 'breeding programme' }));
+    const r = finishAutoRun(input, prep, { moves, groups: [{ hab: '2', leaders: ['Marlo', 'Chester'] }, { hab: '1', leaders: ['Amber', 'Theo'] }] });
+    const w = r.waits.find(x => x.id === 'Monty');
+    assert.ok(w && w.kind === 'leader' && w.at === '1' && w.after.includes('Chester'), JSON.stringify(r.waits));
+    assert.match(waitText(w), /NChester has left/);
+    const chester = r.waits.findIndex(x => x.id === 'Chester');
+    assert.ok(chester < r.waits.indexOf(w), 'the waits in order: she goes before him');
 });
 
 test('Auto mode: an animal moved once in its cooldown may move again for a large gain, never back where it came from', () => {
-    // Matla came from habitat 2 to the trade centre lately (moved once)
-    const view = { cooled: new Set(['Matla']), once: new Set(['Matla']), recentFrom: new Map([['Matla', new Set(['2'])]]) };
+    // Marlo came from habitat 2 to the trade centre lately (moved once)
+    const view = { cooled: new Set(['Marlo']), once: new Set(['Marlo']), recentFrom: new Map([['Marlo', new Set(['2'])]]) };
     const model = buildKinModel(snap(MOURN_ZOO(), ['1', '2']));
-    assert.deepEqual(Array.from(locksOf(model, 'Lion', view, 0.1).waive), [['Matla', ['2']]]);
-    assert.ok(!locksOf(model, 'Lion', view, 0.1).pins.has('Matla'));
-    assert.ok(locksOf(model, 'Lion', view).pins.has('Matla'), 'off: locked');
+    assert.deepEqual(Array.from(locksOf(model, 'Lion', view, 0.1).waive), [['Marlo', ['2']]]);
+    assert.ok(!locksOf(model, 'Lion', view, 0.1).pins.has('Marlo'));
+    assert.ok(locksOf(model, 'Lion', view).pins.has('Marlo'), 'off: locked');
     // (off unless asked: AUTO_LIMITS.waiveGain; no bonds here, so no mourning)
     assert.equal(AUTO_LIMITS.waiveGain, null);
     const on = { waiveGain: 0.1, model: buildKinModel(snap(MOURN_ZOO().map(a => Object.assign({}, a, { mates: [] })), ['1', '2'])) };
-    assert.ok(!mournRun(view, { model: on.model }).r.moves.concat(mournRun(view, { model: on.model }).r.waits).some(x => x.id === 'Matla'), 'off: he stays');
+    assert.ok(!mournRun(view, { model: on.model }).r.moves.concat(mournRun(view, { model: on.model }).r.waits).some(x => x.id === 'Marlo'), 'off: he stays');
     const { r } = mournRun(view, on);
-    const m = r.moves.concat(r.waits).find(x => x.id === 'Matla');
-    assert.ok(m && m.to === '1' && !m.reversal, `he goes to lead with Chibeka: ${JSON.stringify(r.moves.concat(r.waits))}`);
+    const m = r.moves.concat(r.waits).find(x => x.id === 'Marlo');
+    assert.ok(m && m.to === '1' && !m.reversal, `he goes to lead with Chester: ${JSON.stringify(r.moves.concat(r.waits))}`);
     // from habitat 1 lately: never back there
-    const back = mournRun(Object.assign({}, view, { recentFrom: new Map([['Matla', new Set(['1'])]]) }), on).r;
-    assert.ok(!back.moves.concat(back.waits).some(y => y.id === 'Matla' && y.to === '1'), JSON.stringify(back.moves));
+    const back = mournRun(Object.assign({}, view, { recentFrom: new Map([['Marlo', new Set(['1'])]]) }), on).r;
+    assert.ok(!back.moves.concat(back.waits).some(y => y.id === 'Marlo' && y.to === '1'), JSON.stringify(back.moves));
     // moved twice in it, or hands off: he stays
-    for (const v of [{ cooled: view.cooled, recentFrom: view.recentFrom }, Object.assign({ pinned: new Set(['Matla']) }, view)]) {
+    for (const v of [{ cooled: view.cooled, recentFrom: view.recentFrom }, Object.assign({ pinned: new Set(['Marlo']) }, view)]) {
         const x = mournRun(v, on).r;
-        assert.ok(!x.moves.concat(x.waits).some(y => y.id === 'Matla'), JSON.stringify(v));
+        assert.ok(!x.moves.concat(x.waits).some(y => y.id === 'Marlo'), JSON.stringify(v));
     }
     // the ledger: one move in the cooldown, then two
     const l = emptyLedger();
     const mv = (clock, to) => {
-        const e = { id: 'Matla', to };
+        const e = { id: 'Marlo', to };
         settleAction(l, logAction(l, model, e, { run: 1, clock, realNow: 0, species: 'Lion' }), e, true, { clock, realNow: 0 });
     };
     mv(3, '1');
-    assert.ok(ledgerView(l, model, 3.5, 0).once.has('Matla'));
+    assert.ok(ledgerView(l, model, 3.5, 0).once.has('Marlo'));
     mv(3.5, '2');
-    assert.ok(ledgerView(l, model, 3.6, 0).cooled.has('Matla'));
-    assert.ok(!ledgerView(l, model, 3.6, 0).once.has('Matla'), 'twice in a year: no more');
+    assert.ok(ledgerView(l, model, 3.6, 0).cooled.has('Marlo'));
+    assert.ok(!ledgerView(l, model, 3.6, 0).once.has('Marlo'), 'twice in a year: no more');
 });
 
 // ------------------------------------------------ the player's own pens
 
 // A pen the player stocked by hand counts as one of the species' places in
-// Auto mode's run (2026-10-28: Matla, alone in the owner's new pen, which
-// was not assigned to wild dogs, was moved into Wild Dog 02 before his mate
-// came). Habitats 1 and 2 are assigned; k lives alone in pen 3; pack 2 is
+// Auto mode's run. Habitats 1 and 2 are assigned; k lives alone in pen 3; pack 2 is
 // led by a female sharing his strands, and s, in pack 1, suits him.
 const PEN_HABS = ['1', '2', '3', '4'];
 const PEN_INFO = () => Object.assign(INFO(PEN_HABS), { mating: 'monogamy', leaderMale: true, leaderFemale: true });

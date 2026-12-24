@@ -1,5 +1,4 @@
-"""The bare-global check goes red on a planted bare global and green on a clean file (release 1
-plan Z0: shown red before it's trusted green).
+"""The bare-global check goes red on a planted bare global and green on a clean file.
 
 usage: python tests/test_check_globals.py [LUAC]   (default luac5.3; locally cobra-tools' luac.exe)
 """

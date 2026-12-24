@@ -1,6 +1,4 @@
-// The runs that move animals (release 1 plan Z5; spec 4.3 to 4.11): one move at a time, refusals, the moves that wait, Stop,
-// a plan's turn, what is stored, a run a quit left open; whether a plan still fits the zoo; the ask to the game. On a
-// stand-in herd and a hand-driven clock.
+// The runs that move animals (runner.js, plancheck.js, moves.js), on a stand-in herd and a hand-driven clock.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
@@ -517,7 +515,7 @@ test('what a plan was made without', () => {
 
 test('a move with no pair yet says when the animal is too young to breed', () => {
     const info = { fertilityAges: { maturity: 4, infertility: 16 } };
-    const model = { animals: new Map([['n', { id: 'n', name: 'Nyasha', species: 'Lion', sex: 0, age: 3.9, hab: '2' }], ['o', { id: 'o', name: 'Old', species: 'Lion', sex: 0, age: 5, hab: '2' }]]), groups: new Map() };
+    const model = { animals: new Map([['n', { id: 'n', name: 'Nyssa', species: 'Lion', sex: 0, age: 3.9, hab: '2' }], ['o', { id: 'o', name: 'Old', species: 'Lion', sex: 0, age: 5, hab: '2' }]]), groups: new Map() };
     const why = (id, reason) => explainMoves({ after: model, info, moves: [{ id, to: '2', reason }] })[0].why;
     assert.equal(why('n', 'breeding programme'), 'too young until 4 years');
     assert.equal(why('n', 'no place in a breeding group'), 'no place in a breeding group', 'the planner\'s own reason stays');

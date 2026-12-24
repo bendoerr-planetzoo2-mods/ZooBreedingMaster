@@ -1,7 +1,4 @@
-// node --test tests/engines_equivalence.test.mjs
-// Design section 0a: with no Autopilot option set, Suggest fixes, the
-// Breeding programme and Thin out answer exactly what they answered before
-// Autopilot existed (golden file recorded from that code).
+// With no Auto option set, the plans are the ones recorded before Auto existed (engines_golden.json).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

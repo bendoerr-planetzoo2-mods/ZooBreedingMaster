@@ -1,10 +1,4 @@
-// node --test tests/kinauto_season.test.mjs
-// Auto mode and a seasonal breeder (kinautocore.js seasonHold): a pack's
-// breeding pair stays together through its breeding season and the month
-// before it, and earlier in the year where its new leader would not be of
-// age for the season; at most AUTO_LIMITS.packsPerRun packs change their
-// breeding leaders in one run (stageRestructures). Simulation and reasons:
-// docs/PLAN-best-breeder.md 6.1 b and e.
+// Auto mode and a seasonal breeder (kinautocore.js seasonHold, stageRestructures).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildKinModel, Sex } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kincore.js';

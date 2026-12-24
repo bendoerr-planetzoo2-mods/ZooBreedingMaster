@@ -1,4 +1,4 @@
-// A run card's Why (spec 5.4): every reason the planner gives, in a few words for the row and in full for the tooltip.
+// A run card's Why (why.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -13,15 +13,15 @@ const say = (why, over, others = []) => { const m = move(why, over); const { row
 const pair = { offspring: 0.841, top: 0.96, chance: 0 };
 
 test('to breed: the best mate named in the row, how good their young are and the other mates in the tooltip', () => {
-    assert.deepEqual(say('To breed with Madu', pair), ['To breed with Madu', 'Madu is her mate in Habitat 2: their young average 84%, 96% at best']);
-    assert.deepEqual(say('To breed with Madu or 2 others', { ...pair, sex: Sex.Male, mates: ['Madu', 'Nia', 'Zola'] }),
-        ['To breed with Madu', 'Madu is his best mate in Habitat 2: their young average 84%, 96% at best', 'Other mates there: Nia and Zola']);
+    assert.deepEqual(say('To breed with Maddy', pair), ['To breed with Maddy', 'Maddy is her mate in Habitat 2: their young average 84%, 96% at best']);
+    assert.deepEqual(say('To breed with Maddy or 2 others', { ...pair, sex: Sex.Male, mates: ['Maddy', 'Nia', 'Zoey'] }),
+        ['To breed with Maddy', 'Maddy is his best mate in Habitat 2: their young average 84%, 96% at best', 'Other mates there: Nia and Zoey']);
     // a young of 100%: its chance, as the Best young column has it
-    assert.equal(say('To breed with Madu', { offspring: 0.9, top: 1, chance: 1 / 16 })[1], 'Madu is her mate in Habitat 2: their young average 90%, and 1 in 16 is 100%');
-    assert.equal(say('To breed with Madu')[1], 'Madu is her mate in Habitat 2', 'genes not known');
+    assert.equal(say('To breed with Maddy', { offspring: 0.9, top: 1, chance: 1 / 16 })[1], 'Maddy is her mate in Habitat 2: their young average 90%, and 1 in 16 is 100%');
+    assert.equal(say('To breed with Maddy')[1], 'Maddy is her mate in Habitat 2', 'genes not known');
     // the mate still too young: the other sex's word
-    assert.deepEqual(say('To breed with Kafele or 1 other, from 2.5 years old', { ...pair, mates: ['Kafele', 'Madu'] }),
-        ['To breed with Kafele', 'Kafele is still too young: he breeds from 2.5 years old', 'Their young will average 84%, 96% at best', 'Other mates there: Madu']);
+    assert.deepEqual(say('To breed with Kafele or 1 other, from 2.5 years old', { ...pair, mates: ['Kafele', 'Maddy'] }),
+        ['To breed with Kafele', 'Kafele is still too young: he breeds from 2.5 years old', 'Their young will average 84%, 96% at best', 'Other mates there: Maddy']);
     assert.equal(say('To breed with Kafele, from 2 years old', { sex: Sex.Male })[1], 'Kafele is still too young: she breeds from 2 years old');
     assert.equal(say('To breed with Koi 2, from 2 years old', { sex: Sex.Unisex })[1], 'Koi 2 is still too young: it breeds from 2 years old');
     assert.equal(namesText(['a', 'b', 'c', 'd', 'e', 'f']), 'a, b, c, d, e and f');
@@ -37,7 +37,7 @@ test('no mate where it goes: who comes to the habitat it leaves', () => {
 test('a pack: its new leader with the best mate there, the one who led it', () => {
     const lead = 'to lead a pack (only the leaders breed)';
     assert.deepEqual(say(lead, { ...pair, mates: ['Kito'] }), ['To lead a pack', 'Only a pack\'s leaders breed, and she is to lead the one in Habitat 2', 'Her mate there is Kito: their young average 84%, 96% at best']);
-    assert.match(say(`from the trade centre ${lead}`, { ...pair, mates: ['Kito', 'Madu'] })[2], /^Her best mate there is Kito: /);
+    assert.match(say(`from the trade centre ${lead}`, { ...pair, mates: ['Kito', 'Maddy'] })[2], /^Her best mate there is Kito: /);
     assert.deepEqual(say(`${lead}, from 2 years old`, { ...pair, mates: ['Kito'] }).slice(2), ['Her mate there is Kito: their young will average 84%, 96% at best', 'One of the two is still too young: they breed from 2 years old']);
     assert.equal(say(lead).length, 2, 'no mate there yet');
     const led = 'it led its pack: a better pair leads now (only the leaders breed)';
@@ -58,7 +58,7 @@ test('thinned out for its genes: weaker only when they are; with little room kep
 });
 
 test('what became of a move comes first, in the row and in the tooltip', () => {
-    assert.deepEqual(say('To breed with Madu', { ...pair, note: 'waits until Kito has left' }), ['Waits until Kito has left · To breed with Madu', 'Waits until Kito has left', 'Madu is her mate in Habitat 2: their young average 84%, 96% at best']);
+    assert.deepEqual(say('To breed with Maddy', { ...pair, note: 'waits until Kito has left' }), ['Waits until Kito has left · To breed with Maddy', 'Waits until Kito has left', 'Maddy is her mate in Habitat 2: their young average 84%, 96% at best']);
     // a reason of some other version: as it is, and the tooltip only with a note
     assert.deepEqual([say('some reason'), say('some reason', { note: 'pregnant' })], [['Some reason'], ['Pregnant · Some reason', 'Pregnant', 'Some reason']]);
 });

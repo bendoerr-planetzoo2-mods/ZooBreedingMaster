@@ -1,17 +1,15 @@
-// node --test tests/replay.test.mjs   (local only)
+// The replay on real herds, local only:
 //   ZBM_ROSTERS=<Helix data.json>[;<data.json>...] ZBM_SPECIES=<Helix app/data/species.json>
 //   ZBM_MATING=<tools/mating_rules.py output> PZ2QOL=<PZ2QoL fork checkout at d9e56bf>
-// The replay on the owner's herds (release 1 plan Z3, 3.3): every species of
-// every zoo in the rosters through ZBM's planner and PZ2QoL's, which must
-// make the same Auto runs, programmes and Thin outs. The rosters are the
-// owner's save data (Helix `scripts/pz.sh roster`) and the mating rules the
-// game's (animals.fdb), both never committed. Without them, or without
-// PZ2QOL: skipped with a counted line. A roster that gives no zoo fails, so
-// a run that compares nothing can't pass.
+// ZBM's planner and PZ2QoL's must make the same Auto runs, programmes and
+// Thin outs for every species of every zoo in the rosters. The rosters are
+// save data (Helix `scripts/pz.sh roster`) and the mating rules the game's
+// (animals.fdb), both never committed. Without them, or without PZ2QOL, it is
+// skipped with a counted line. A roster that gives no zoo fails, so a run that
+// compares nothing can't pass.
 //
-// The search runs without its wall-clock limit on both sides (only its
-// evaluation count stops it), so a slow moment can't make the two differ.
-// Auto's run is planAutoRun's three steps with that one change.
+// The search runs without its wall-clock limit on both sides, so a slow moment
+// can't make the two differ.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -30,9 +28,9 @@ const copy = v => JSON.parse(JSON.stringify(v));
 const pz2qolTune = tune => Object.assign({}, tune, { defaultCapacity: '4' });
 const TIMELESS = { timeBudgetMs: Infinity };
 
-// per species: Auto (the owner's tuning) at the defaults and at Strict with
-// no trade-centre breeders; the programme at the owner's tuning and at
-// Average young; Thin out at the owner's tuning
+// per species: Auto (the starting tuning) at the defaults and at Strict with
+// no trade-centre breeders; the programme at the starting tuning and at
+// Average young; Thin out at the starting tuning
 const PER_SPECIES = 5;
 const READY = ROSTERS.length > 0 && !!SPECIES && !!MATING;
 const zoos = [], files = [];
@@ -73,7 +71,7 @@ function autoRun(lib, input) {
     return lib.auto.finishAutoRun(input, prep, r);
 }
 
-test('replay: ZBM plans the owner\'s herds as PZ2QoL at d9e56bf', { skip: SKIP }, async () => {
+test('replay: ZBM plans real herds as PZ2QoL at d9e56bf', { skip: SKIP }, async () => {
     const at = REF.check(assert);
     assert.ok(Object.keys(mating).length > 0, `ZBM_MATING=${MATING} has no species' mating rules`);
     for (const f of files) assert.ok(f.zoos > 0, `${f.file} gives no zoo (no animal with a zoo's name in status and a habitat in hab)`);

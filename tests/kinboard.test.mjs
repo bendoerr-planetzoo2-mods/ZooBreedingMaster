@@ -1,4 +1,3 @@
-// node --test tests/kinboard.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildKinModel, normalizeStored, Sex } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kincore.js';

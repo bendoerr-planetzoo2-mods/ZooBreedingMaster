@@ -1,4 +1,3 @@
-// node --test tests/kinprogrammedeep.test.mjs
 // The breeding programme's deep engine (kinprogramme.js solveDeep).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,9 +28,8 @@ function rng(seed) {
 }
 
 // A random zoo with families (young inherit one strand per stat from each
-// parent), bonds and the trade centre: the generator of the 2026-10-18
-// exact-solver benchmark (docs/RESEARCH-breeding-optimisation.md), so the
-// regression zoos below are the benchmark's own.
+// parent), bonds and the trade centre: the generator of the exact-solver
+// benchmark, so the regression zoos below are the benchmark's own.
 const STATS = ['F', 'I', 'S', 'L'];
 function makeZoo(n, makeup, seed) {
     const r = rng(seed * 7919 + n * 31 + makeup.length);
@@ -177,9 +175,8 @@ test('deep: never below its warm start or Classic (random zoos, with and without
 });
 
 test('deep: reaches the proven optimum where Classic falls short (benchmark zoos)', () => {
-    // optima proven by the exact solver (HiGHS; 2026-10-19 again, with monogamous mates
-    // paired only with each other and bond costs only for monogamy: 40 1:3 seed 1 now has
-    // only polygynous mates and Classic already reaches its optimum, so seed 4)
+    // optima proven by the exact solver (HiGHS), with monogamous mates paired only with each
+    // other and bond costs only for monogamy
     for (const [n, makeup, seed, optimum] of [[20, 'monogamy', 1, 3.002778], [40, '1:3', 4, 9.963160]].slice(0, LONG ? 2 : 1)) {
         const z = makeZoo(n, makeup, seed);
         const c = classic(z);
@@ -274,7 +271,7 @@ test('deep: a continued run that is stopped at once keeps the better plan it con
     const z = makeZoo(40, 'monogamy', 1);
     const c = classic(z);
     let calls = 0;
-    // 2026-10-19 (monogamous bonds modelled): first better than Classic after ~5000 polls
+    // first better than Classic after ~5000 polls
     const part = deep(z, { starts: 8, warm: c.moves, stop: () => ++calls > 5000 });
     assert.ok(part.score > c.score + 1e-6, 'the stopped run beat Classic');
     let n = 0;

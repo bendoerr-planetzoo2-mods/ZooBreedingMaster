@@ -1,13 +1,4 @@
------------------------------------------------------------------------
---  ZBM.Fetch (zbm.fetch.lua; release 1 plan Z8): a visit to Animal
---  Storage and back: when it may begin, the rows found by GUID, the game's
---  Send to Zoo, its Move Animals screen kept shut for our animals only,
---  the player's filters, and one answer whatever happens. Find a habitat:
---  the animals the player sent with it go to the zoo's page instead of the
---  Move Animals screen (PZ2QoL's tests/lua/test_storagesend.lua part 1).
---  Run from the repo root with Lua 5.3: lua5.3 tests/lua/test_fetch.lua
---  Grade: offline. The game's calls below are stand-ins.
------------------------------------------------------------------------
+-- ZBM.Fetch on a fake game.
 local nFailed = 0
 local function check(bOk, sWhat)
 	if bOk then
@@ -175,7 +166,7 @@ check(here(answer()) == "g1=101,g2=102,g3=103" and answer()[4] == "", "the answe
 check(notes("trade centre 167 of 250, now 167 of 250") == 1, "the trade centre's room before and after, in the log")
 check(setNewMode("AnimalMovementMode", { tSelectedAnimals = { 101 } }), "the player's own Move opens it for them at once")
 
--- when the game hands the sent animals over. Seen in the game 2026-12-17: after the visit's answer, as the player had
+-- when the game hands the sent animals over. Seen in the game: after the visit's answer, as the player had
 -- pressed Esc meanwhile
 local function visit(sWhen)
 	reset()

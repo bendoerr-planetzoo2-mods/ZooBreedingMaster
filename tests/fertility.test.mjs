@@ -1,7 +1,4 @@
-// node --test tests/fertility.test.mjs
-// Fertility over an animal's life: too young, not mature yet, fertile, the
-// last fertile years, too old; and what that means for kin risks, Suggest
-// fixes, Find a mate and the breeding programme.
+// Fertility over an animal's life, and what it means for the plans.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildKinModel, fertilityOf, fertilityText, fertilityTag, mateCandidates, Sex } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kincore.js';

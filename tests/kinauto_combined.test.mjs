@@ -1,9 +1,4 @@
-// node --test tests/kinauto_combined.test.mjs
-// Auto mode's guards on one run together (kinautocore.js finishAutoRun):
-// Thin out's herd cull, the breeding season's hold, the staging of
-// restructures (at most AUTO_LIMITS.packsPerRun packs a run), the pack waits
-// (new leaders first, the mate that leads first) and the notes. Each was
-// built on its own (2026-10-28); these are the cases where they meet.
+// Auto mode's guards together on one run (kinautocore.js finishAutoRun).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildKinModel, Sex } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kincore.js';
@@ -64,7 +59,7 @@ test('staging: a pack pair split by the run waits whole (no mate goes alone); a 
     // pack 5 (her wait: it does not breed now) gives its male to lead pack 1,
     // whose change waits: he goes anyway and joins pack 1 under its leader, to
     // be promoted when it leaves; pack 5's mourning costs no litter now, later
-    // it would (the simulator, 2026-10-29: holding such changes whole, -0.9 at year 15)
+    // it would
     const back = runWith(ZOO(), SWAPS.concat([{ id: 'm5', to: '1', reason: 'to lead a pack' }, { id: 'm1', to: TRADE, reason: 'a better pair leads now' },
         { id: 'n5', to: '5', reason: 'to lead a pack' }]), { info: PACK(null) });
     assert.deepEqual(heldIds(back), ['m1'], JSON.stringify(back.held));
@@ -133,12 +128,10 @@ test('notes: what the player can act on comes before what waits for the season o
 });
 
 test('a pen the player stocked (a place of the species): its pair is held with the change it is part of', () => {
-    // packs 1-4 assigned, pen 5 not (the owner's Wild Dog 05+: Jabarl and Mapalo). The plan
-    // (the owner's 20:14 save, Matla moved to a pen of his own): pack 3's male leads the pen,
+    // packs 1-4 assigned, pen 5 not. The plan: pack 3's male leads the pen,
     // the pen's male leads pack 2 with pack 3's female, and a male of pack 3 joins the pen
-    // (Amare). Before the summer pack 3 keeps its pair (only a young one would lead it), so the
-    // pen keeps its own: before, its male went to an empty pack 2 (the pen would still have a
-    // pair, the newcomer and its mourning female) and neither bred that summer
+    // (k). Before the summer pack 3 keeps its pair (only a young one would lead it), so the
+    // pen keeps its own: else its male would go to an empty pack 2 and neither would breed
     const animals = [...pair('3'), an('a3', M, '3', { age: 4 }), an('y3', F, '3', { age: 1.1, infertile: true }), ...pair('5'), an('k', M, '1', { age: 3 }), an('q', F, '1', { age: 3 })];
     const moves = [{ id: 'm3', to: '5', reason: 'to lead a pack' }, { id: 'f3', to: '2', reason: 'to lead a pack' }, { id: 'm5', to: '2', reason: 'to lead a pack' },
         { id: 'a3', to: '5', reason: 'joins another' }];

@@ -1,4 +1,3 @@
-// node --test tests/kincull.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildKinModel, Sex } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kincore.js';
@@ -209,7 +208,7 @@ test('a pregnant female is never sent away, not even by the player\'s choice', (
 });
 
 // The game's own limit of one adult male per mixed group (its animal
-// database, MaxMixedMale 1; Plains zebra, 2026-10-22): a second adult male
+// database, MaxMixedMale 1; Plains zebra): a second adult male
 // leaves even a habitat with room. A bachelor group (no adult female) and the
 // player's keeps are left alone.
 test('one male per group: a second adult male goes even with room', async () => {
@@ -239,8 +238,7 @@ test('one male per group: a second adult male goes even with room', async () => 
 
 // The game's most adults per sex (Requirements_GroupComposition), leopards:
 // one male and one female to a mixed group, one male or two females alone,
-// two adults to a habitat (2026-10-26: Auto mode left two males together,
-// and two females).
+// two adults to a habitat.
 test("the game's most per sex: two male or two female leopards never share a habitat", async () => {
     const { groupRule } = await import('../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kinprogramme.js');
     const { sexLimit } = await import('../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kincull.js');
@@ -292,11 +290,11 @@ test("the game's most per sex: the player's keep holds its place; Auto mode's ow
     assert.deepEqual(cooled.overLimit, []);
 });
 
-// Cradle #2's leopards (2026-10-27): the player put a young male (not yet of
-// age) with a new female; Auto mode had moved an older male in. The young
+// The player put a young male (not yet of age) with a female, and Auto mode
+// has moved an older male in. The young
 // one can't go (the player's move), so he holds the habitat's one place for
 // a male and the older one, its breeding core, gives way. Not of age and
-// free to go: the programme places him, Thin out leaves him (f477682).
+// free to go: the programme places him, Thin out leaves him.
 test("the game's most per sex: a young male the player put there holds his place", () => {
     const LEOPARD = { social: { min: 1, max: 2 }, mating: 'mixed', sexMax: { male: 1, female: 1 }, bachelorMax: { male: 1, female: 2 } };
     n = 0;
@@ -328,7 +326,7 @@ test('one breeding female (*:1): males beyond one for her are extra when a habit
 
 // The room by the game's own space rule (info.space: base + per extra
 // animal): the young keep their places, so a habitat full of young sends
-// adults away (a flamingo flock past the game's water need, 2026-10-27).
+// adults away.
 test("the room counts the young by the game's space rule", () => {
     // water: 80 for the first animal, 10 for each more; 200 holds 13 animals
     const info = n => ({ social: { max: 50 }, mating: 'monogamy', space: { water: { base: 80, per: 10 } },
@@ -351,7 +349,7 @@ test("the room counts the young by the game's space rule", () => {
 });
 
 // The pair setting (fine tuning "Splitting a bonded pair"): a4 and a5 are a
-// monogamous pair; the 2026-10-28 flamingo runs split 12 pairs on Never.
+// monogamous pair.
 const MONO = max => ({ social: { max }, mating: 'monogamy' });
 const pair = (q = 2) => [an(M, '1', q, { mates: ['a5'] }), an(F, '1', q, { mates: ['a4'] })];
 const core = () => [an(M, '1', 6), an(F, '1', 6), an(F, '1', 5)];
@@ -428,8 +426,7 @@ test('the pair setting Never: the gene rules and the game\'s most per sex take t
 // Packs (only the leader male and female mate: African wild dog...): the
 // breeding core is the leaders, relatives lower no keep value (only the
 // leaders mate), and one that does not lead goes before it is too old to
-// breed, while it can still be traded (the developer, 2026-10-28: elderly
-// wild dogs filled the trade centre, where they can only be rehomed).
+// breed, while it can still be traded (an elderly one can only be rehomed).
 const PACK = room => ({ social: { max: room }, mating: 'monogamy', leaderMale: true, leaderFemale: true });
 
 test('packs: the leaders are the breeding core; relatives in the pack count for nothing', () => {
@@ -467,8 +464,8 @@ test('packs: one that does not lead goes before it is too old to breed; the lead
 
 // Herd (opts.herd, Auto mode's AUTO_CULL): the species' adults are held to
 // their habitats' targets together, and who goes is chosen across the herd
-// by own grades (simulator 2026-10-28: habitat by habitat, a third of the
-// wild dogs sent away were above the herd's average).
+// by own grades (habitat by habitat, a third of the animals sent away in
+// simulations were above the herd's average).
 const ROOMY = { social: { max: 10 }, mating: 'polygyny' };
 
 test('herd: the herd\'s weakest go, from any habitat; a better habitat keeps more than its target', () => {

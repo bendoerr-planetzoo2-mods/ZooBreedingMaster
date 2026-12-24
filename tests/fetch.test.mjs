@@ -1,5 +1,4 @@
-// Animals from storage (release 1 plan Z8): the zoo page's ask (fetch.js) and the hub page's part of the visit (hub.js).
-// The Lua between them is tests/lua/test_fetch.lua.
+// Animals from storage: the zoo page's ask (fetch.js) and the hub page's part of the visit (hub.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFetch, SILENT_MS } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/fetch.js';

@@ -1,6 +1,4 @@
-// node --test tests/kinbonds.test.mjs
-// Pair bonds: a related pair the game keeps apart by monogamy ("IconLock")
-// is 'held' (Bonded elsewhere), not a risk. docs/PLAN-pair-bonds.md.
+// Pair bonds: a related pair the game keeps apart by monogamy ("IconLock") is 'held', not a risk.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildKinModel, holdReason, newRisks, severityRank, Sex } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kincore.js';
@@ -207,4 +205,4 @@ test('alerts: a bond that ends is news, a failed bond pass or the switch is not'
 });
 
 // ZBM: PZ2QoL's zoo list filter test (scores.js) is not carried: the zoo
-// list is not ZBM's (release 1 plan Z1).
+// list is not ZBM's.

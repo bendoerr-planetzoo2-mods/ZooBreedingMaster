@@ -1,13 +1,5 @@
------------------------------------------------------------------------
---  ZBM.Moves (zbm.moves.lua; release 1 plan Z5): one animal to a habitat
---  or the trade centre: what is checked first, the game's calls, how the
---  move is confirmed, and one answer whatever happens. With PZ2QOL set to
---  the PZ2QoL checkout, the same moves through PZ2QoL's own code make the
---  same calls on the same fake game; without it that part is a counted
---  skip (CI has no checkout).
---  Run from the repo root with Lua 5.3: lua5.3 tests/lua/test_moves.lua
---  Grade: offline. The game's calls below are stand-ins.
------------------------------------------------------------------------
+-- ZBM.Moves on a fake game. With PZ2QOL set to a PZ2QoL checkout, PZ2QoL's own code must make the
+-- same calls.
 local nFailed = 0
 local function check(bOk, sWhat)
 	if bOk then
@@ -126,7 +118,7 @@ check(bOk == true and sLog == "trade 7", "to the trade centre: the game's own Se
 reset()
 A.sick = true
 bOk, sWhy, sLog = move("trade")
-check(bOk == true and sLog == "trade 7", "a sick animal as any other (spec 7.6)")
+check(bOk == true and sLog == "trade 7", "a sick animal as any other")
 reset()
 G.works = false
 bOk = move("trade", nil, function(i) if i == 20 then A.guid = nil end end)
@@ -201,7 +193,7 @@ reset()
 bPaused = true
 bOk, sWhy, sLog = move("trade")
 check(bOk == false and sWhy == "paused" and sLog == "", "the zoo is paused: told so, and the game isn't asked")
--- paused after the game took it, before it is confirmed: it makes it once the zoo runs again (S38b)
+-- paused after the game took it, before it is confirmed: it makes it once the zoo runs again (seen in the game)
 reset()
 bPaused, G.works = false, false
 bOk, sWhy, sLog = move("trade", nil, function(i) if i == 3 then bPaused = true end end)

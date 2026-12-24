@@ -1,6 +1,4 @@
-// The page's data side (release 1 plan Z4): the questions to Lua (asks.js), the herd from BEAST's snapshot (herd.js),
-// each species' settings (settings.js) and the global ones (globals.js), and one species' run planned (planner.js): the
-// same moves as Auto's own steps on the same inputs.
+// The page's data side: asks.js, herd.js, settings.js, globals.js and planner.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -54,7 +52,7 @@ test('asks: an answer in parts, two at once, Lua silent', async () => {
 const data = () => ({});
 const zooModel = seed => buildKinModel(clone(makeZoo(seed).snap));
 
-test('settings: the defaults of spec 7, each kept as the planner reads it, and only what changed', () => {
+test('settings: the defaults, each kept as the planner reads it, and only what changed', () => {
     const d = data();
     const s = createSettings(d, 't1');
     const defaults = Object.fromEntries([...UP_FRONT, ...MORE, ...ADVANCED].filter(x => x.kind !== 'habitats' && x.kind !== 'animals').map(x => [x.key, s.get('Lion', x.key)]));

@@ -1,4 +1,3 @@
-// node --test tests/kin.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -311,7 +310,7 @@ function storedLions() {
             // half-sister of k1 through their father a (mother ss, not in the zoo)
             { id: 'sS1', guid: 'S1', name: 'Sasha', species: 'Lion', sex: F, maturity: 2, par: ['ga', 'gss'], genes: { F: 'EEEEEEFFFFFF', I: 'EEEEEEFFFFFF' } },
             // unrelated, best genes
-            { id: 'sS2', guid: 'S2', name: 'Nala', species: 'Lion', sex: F, maturity: 1, par: [], forSale: true, genes: { F: 'EEEEEEFFFFFF', I: 'EEEEEEFFFFFF' } },
+            { id: 'sS2', guid: 'S2', name: 'Nancy', species: 'Lion', sex: F, maturity: 1, par: [], forSale: true, genes: { F: 'EEEEEEFFFFFF', I: 'EEEEEEFFFFFF' } },
             // unrelated, too old (6), and a not yet mature one (4), a sterile one (5)
             { id: 'sS3', guid: 'S3', name: 'Old', species: 'Lion', sex: F, maturity: 6, par: [] },
             { id: 'sS4', guid: 'S4', name: 'Teen', species: 'Lion', sex: F, maturity: 4, par: [] },
@@ -349,7 +348,7 @@ test('stored adults: ranked with the zoo, half-sister via the pedigree lands in 
     const m = buildKinModel(snap);
     const list = mateCandidates(m, 'k1', { stored: storedLions() });
     const ids = list.map(c => c.animal.id);
-    // unrelated first: u (zoo, score 100) and Nala (storage, score 100): zoo first on the tie
+    // unrelated first: u (zoo, score 100) and Nancy (storage, score 100): zoo first on the tie
     assert.deepEqual(ids.slice(0, 2), ['u', 'sS2']);
     assert.equal(list[1].stored, true);
     assert.equal(list[1].sameHabitat, false);
@@ -487,4 +486,4 @@ test('speed: 100 flamingos in one habitat, 6 generations', () => {
 });
 
 // ZBM: PZ2QoL's boxed-animal checks (kinboxedcore.js) are not carried: they
-// are not breeding (release 1 plan Z1).
+// are not breeding.

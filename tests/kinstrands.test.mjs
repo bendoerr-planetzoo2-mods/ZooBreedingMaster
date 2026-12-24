@@ -1,10 +1,4 @@
-// node --test tests/kinstrands.test.mjs
-// Best strands and the Breeding goal "Push the ceiling" (kinstrands.js):
-// the chance of a 100% young, copies, carriers and the ceiling; the default
-// goal plans and culls exactly as before; the ceiling goal pairs for 100%
-// young, keeps the best pair and holds the animal a gene depends on (the
-// needed-strands guard), by hand and in Auto mode; the strand bonus adds the
-// young's copies of a best strand only while it is rare.
+// Best strands and the Breeding goal "Push the ceiling" (kinstrands.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildKinModel, predictOffspring, Sex } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kincore.js';
@@ -42,27 +36,27 @@ const near = (a, b) => Math.abs(a - b) < 1e-9;
 
 // ------------------------------------------------- a 100% young
 
-// Gianluca and Shizu (Golden eagles, Halcyon Living Confluence, 2026-11-30):
-// the in-game Compare Mates shows Longevity 92-100, Fertility 17-100,
-// Immunity 67-100; their two young are 100/100/100/100 and 100/100/50/67.
-const GIANLUCA = { S: 'BAABAB' + 'BAABAB', L: 'BABAAB' + 'BADAAB', F: 'BABCDC' + 'CDDBAA', I: 'BBAABA' + 'AABBAB' };
-const SHIZU = { S: 'AAAABB' + 'BAABAB', L: 'BABAAB' + 'BABAAB', F: 'ACDDAA' + 'BABDDC', I: 'CCACCA' + 'DABDDC' };
+// Two golden eagles from the game. Its Compare Mates shows Longevity 92-100,
+// Fertility 17-100, Immunity 67-100; their two young are 100/100/100/100 and
+// 100/100/50/67.
+const GINA = { S: 'BAABAB' + 'BAABAB', L: 'BABAAB' + 'BADAAB', F: 'BABCDC' + 'CDDBAA', I: 'BBAABA' + 'AABBAB' };
+const SHIRLEY = { S: 'AAAABB' + 'BAABAB', L: 'BABAAB' + 'BABAAB', F: 'ACDDAA' + 'BABDDC', I: 'CCACCA' + 'DABDDC' };
 
 test('perfectWays and perfectChance: two golden eagles have a 100% young 1 time in 8', () => {
-    const m = { genes: GIANLUCA }, f = { genes: SHIZU };
+    const m = { genes: GINA }, f = { genes: SHIRLEY };
     assert.deepEqual(perfectWays(m, f), { size: 4, longevity: 2, fertility: 2, immunity: 2 });
     assert.ok(near(perfectChance(m, f), 1 / 8));
     assert.equal(chanceText(1 / 8), '1 in 8');
     assert.equal(chanceText(0), 'none');
     // two 0% Fertility parents whose strands differ everywhere: every young 100%
-    const a = { genes: Object.assign({}, GIANLUCA, { F: 'AAAAAAAAAAAA' }) }, b = { genes: Object.assign({}, SHIZU, { F: 'BBBBBBBBBBBB' }) };
+    const a = { genes: Object.assign({}, GINA, { F: 'AAAAAAAAAAAA' }) }, b = { genes: Object.assign({}, SHIRLEY, { F: 'BBBBBBBBBBBB' }) };
     assert.equal(perfectWays(a, b).fertility, 4);
     // the expected young can be high with no chance at all
-    const c = { genes: Object.assign({}, SHIZU, { S: 'AAAAAZ' + 'AAAAAZ' }) };
+    const c = { genes: Object.assign({}, SHIRLEY, { S: 'AAAAAZ' + 'AAAAAZ' }) };
     assert.equal(perfectChance(m, c), 0);
     assert.ok(youngQuality(m, c) > 0.8);
     assert.equal(perfectChance({ genes: null }, f), null);
-    assert.equal(perfectChance({ genes: { S: GIANLUCA.S } }, f), null, 'all four genes needed');
+    assert.equal(perfectChance({ genes: { S: GINA.S } }, f), null, 'all four genes needed');
 });
 
 // Fertility and Immunity: the males' strands differ from the females' at
@@ -429,8 +423,7 @@ test('kin rule: by the young\'s genes the programme pairs first cousins the fami
 });
 
 // The game's most per sex outranks the strand guard while another carrier
-// of the strand stays in the habitats (2026-10-26: two male leopards, both
-// carrying the best Longevity strand, were both kept in one habitat).
+// of the strand stays in the habitats.
 const LEO = { social: { min: 1, max: 2 }, mating: 'mixed', sexMax: { male: 1, female: 1 }, bachelorMax: { male: 1, female: 2 }, fertilityAges: { maturity: 3, infertility: 15 } };
 
 test('lastCarrier: the last staying carrier of a best strand, else nobody', () => {
@@ -550,7 +543,7 @@ test('strand bonus: a pair that passes on the rare best strand beats one with sl
 });
 
 // ------------------------------------------- better strands elsewhere
-// The market shows only the grades (the developer, 2026-10-28): animals
+// The market shows only the grades: animals
 // outside the herd with a better Vitality or Longevity strand are marked.
 
 test("the herd's best strands: animals in habitats that can still breed, not the trade centre or storage", () => {
@@ -579,7 +572,7 @@ test('a strand edge: exact from the strands, a lower bound from the grade alone'
     assert.deepEqual(e.L, { value: 6, exact: true, beats: true, best: 5 });
     assert.equal(e.S.beats, false);
     assert.equal(strandEdgeText(e), 'L6');
-    assert.match(strandEdgeWords(e, 'Cradle'), /^Better than any in your herd at Cradle: a Longevity strand of 6\/6 \(your best: 5\/6\)\.$/);
+    assert.match(strandEdgeWords(e, 'Sunnyside'), /^Better than any in your herd at Sunnyside: a Longevity strand of 6\/6 \(your best: 5\/6\)\.$/);
     // grades: 11/12 (91%) must hold a 6/6 strand; 10/12 (83%) may be 5 + 5
     const g = grade => strandEdge(null, { S: 0.5, L: grade }, best).L;
     assert.deepEqual(g(0.92), { value: 6, exact: false, beats: true, best: 5 });

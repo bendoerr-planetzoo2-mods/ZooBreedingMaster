@@ -1,5 +1,4 @@
-// The tooltips of the settings and the figures (spec 3.5): each setting that its name doesn't explain has one, each is of a
-// setting, a choice or a figure there is, and what they say of the planner is so.
+// The tooltips of the settings and the figures (tips.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';

@@ -1,6 +1,6 @@
 // A zoo from a Helix roster (Helix `scripts/pz.sh roster`: data.json), for
-// the replay on the owner's herds (release 1 plan Z3). Pure. The roster is
-// the owner's save data: never committed; the replay reads it from a path.
+// the replay. The roster is save data: never committed; the replay reads it
+// from a path.
 //
 // roster: { animals: [{ id (GUID), sp (display name), name, sex 'M'|'F',
 //   age, status (the zoo's name, 'Ancestor only', ...), hab (habitat name),

@@ -1,6 +1,4 @@
-// The pane above a species' runs (spec 6.6): how many of a herd's Vitality and Longevity genes are full, its young's expected
-// average with the highest and lowest pair, the breeding pairs with a chance of a 100% young; and an earlier run's best
-// young as "1 in N". On a small herd with genes written out.
+// The pane above a species' runs, on a small herd with genes written out.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';

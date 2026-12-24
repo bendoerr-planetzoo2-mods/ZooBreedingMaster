@@ -1,7 +1,5 @@
-// ZBM's data kept per zoo (js/mods/zbm/zoostore.js, park.js; release 1 plan Z4a; spec 12): each zoo's data apart, the
-// others carried along unread, the room a zoo may take. With BEAST set to a BEAST checkout the same runs through BEAST's
-// own page store (storecore.js); without it that test is a counted skip, unless CI or BEAST_REQUIRED=1 is set: then it
-// fails (tests/helpers/beast.mjs).
+// The data kept per zoo (zoostore.js, park.js). With BEAST set, also through BEAST's own page store
+// (tests/helpers/beast.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -17,8 +15,8 @@ import { runSize } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/run
 register('./gameface-loader.mjs', import.meta.url);
 const { install } = await import('../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/park.js');
 
-const A = 'f_01a13bea-4343_01a14659-0001';
-const B = 'f_01a13bea-4343_01a14659-0002';
+const A = 'f_11111111-4343_aaaaaaaa-0001';
+const B = 'f_11111111-4343_aaaaaaaa-0002';
 
 // a zoo's data as the slot keeps it
 const kept = (text, saved = 1) => ({ saved, text });
@@ -188,7 +186,7 @@ test('the copy of a text that doesn\'t read takes room, before its first save an
 const WHY = 'With Hondo +2';
 const run = (i, name = 'Zuri') => ({ v: 1, species: 'Cheetah', kind: 'auto', at: 70 + i, start: 1000 * i, end: 1000 * i + 300, ended: 'done',
     before: { pairs: 12, best: 'Hondo × Zuri' }, after: { pairs: 14, best: 'Hondo × Zuri' },
-    moves: Array.from({ length: 12 }, (_, k) => ({ guid: `01a14659-4343-7274-b48f-${i * 100 + k}`, name, sex: 1, from: 'Cheetah 01', to: 'Cheetah 02', stage: 'breed', why: WHY, offspring: 0.76, top: 0.9, chance: 0.0833, state: 'moved' })) });
+    moves: Array.from({ length: 12 }, (_, k) => ({ guid: `aaaaaaaa-1111-2222-3333-${i * 100 + k}`, name, sex: 1, from: 'Cheetah 01', to: 'Cheetah 02', stage: 'breed', why: WHY, offspring: 0.76, top: 0.9, chance: 0.0833, state: 'moved' })) });
 const runs = (n, name) => Array.from({ length: n }, (_, i) => run(i, name));
 const AUTO = { Cheetah: { auto: true, every: 3, next: 843 } };
 // a visit to a zoo: its history set, saved; what it then has
@@ -249,7 +247,7 @@ test('names outside ASCII are measured as they are stored', async () => {
 
 test('zoos opened once and left, each with more history than fits: no save is refused; the one saved longest ago gives up its oldest runs', async () => {
     const disk = { slot: {} };
-    const keys = Array.from({ length: 20 }, (_, i) => `f_01a13bea-4343_zoo${i}`);
+    const keys = Array.from({ length: 20 }, (_, i) => `f_11111111-4343_zoo${i}`);
     const has = key => JSON.parse(disk.slot.zoos[key].text);
     let partly = 0;
     for (const [i, key] of keys.entries()) {
@@ -281,7 +279,7 @@ test('zoos opened once and left, each with more history than fits: no save is re
 
 test('eight zoos played in turn: none refused, and no zoo starves', async () => {
     const disk = { slot: {} };
-    const keys = Array.from({ length: 8 }, (_, i) => `f_01a13bea-4343_zoo${i}`);
+    const keys = Array.from({ length: 8 }, (_, i) => `f_11111111-4343_zoo${i}`);
     for (let round = 0; round < 12; round++) {
         for (const key of keys) {
             const v = await visit(disk, key, runs(80));

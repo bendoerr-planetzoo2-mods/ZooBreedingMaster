@@ -1,6 +1,4 @@
-// Auto (release 1 plan Z6; spec 4.1, 4.2, 4.5, 7.7): whose turn it is, Run now, what a plan needs of the herd, the next date,
-// Stop, off, the zoo closing. On a stand-in herd, plans given by hand, the real runner (runner.js) and settings, and a
-// hand-driven clock. The whole page with the real planner: page.test.mjs.
+// Auto, on a stand-in herd and a hand-driven clock, with plans given by hand and the real runner and settings.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';

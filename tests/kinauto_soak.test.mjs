@@ -1,16 +1,5 @@
-// node --test tests/kinauto_soak.test.mjs
-// Auto mode over 50 park years of a simulated zoo, every species on Auto,
-// a run every quarter year: births (from any fertile male and female living
-// together, relatives too: that is the harm it must prevent), ageing,
-// deaths, sales from the trade centre, and a player who moves an animal now
-// and then. Design section 16.
-//
-// Pass = Auto mode never moves an animal back where it just came from, no
-// animal is moved more than twice a park year, the player's moved animals
-// and the hands-off ones stay put, every move is logged, inbred births stay
-// rare, the last breeding male or female of a species is never sent away,
-// and with Thin out on the population stays in hand. (A species can still
-// die out of bad luck: a few founders, the wrong sex bought.)
+// Auto mode over 50 park years of a simulated zoo, every species on Auto, a run every quarter year.
+// A species can still die out of bad luck: a few founders, the wrong sex bought.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildKinModel, Sex } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kincore.js';
@@ -187,9 +176,9 @@ for (const c of CASES) {
         // trade centre or the last breeder of a sex can still leave
         // relatives together for a while), and inbreeding risks seldom last
         assert.ok(total.moves > 20, JSON.stringify(total));
-        // (6 %, was 2 %: since 2026-10-19 a juvenile is never sent to the
-        // trade centre, the developer's choice, so a young one with no place
-        // in another group grows up next to its parents; 2.4-4.8 % measured)
+        // (a juvenile is never sent to the trade centre, so a young one with
+        // no place in another group grows up next to its parents; 2.4-4.8 %
+        // measured)
         assert.ok(total.inbredBirths <= total.births * 0.06, JSON.stringify(total));
         assert.ok(total.riskSteps <= total.steps * 0.05, JSON.stringify(total));
     });

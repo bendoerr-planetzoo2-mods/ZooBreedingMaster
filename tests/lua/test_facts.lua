@@ -1,13 +1,5 @@
------------------------------------------------------------------------
---  ZBM.Facts (zbm.facts.lua; release 1 plan Z4): the date, a species'
---  places and rules, its stored adults, Find a habitat's facts for one
---  animal; the work in steps, one frame in three. With PZ2QOL set to the
---  PZ2QoL checkout, the same species and the same animal asked of PZ2QoL's
---  own code on the same fake game give the same answers; without it those
---  parts are counted skips (CI has no checkout).
---  Run from the repo root with Lua 5.3: lua5.3 tests/lua/test_facts.lua
---  Grade: offline. The game's calls below are stand-ins.
------------------------------------------------------------------------
+-- ZBM.Facts on a fake game. With PZ2QOL set to a PZ2QoL checkout, PZ2QoL's own code must give the
+-- same answers.
 local nFailed = 0
 local function check(bOk, sWhat)
 	if bOk then
@@ -218,7 +210,7 @@ api.planetHub.GetAdultsOfSpeciesInStorageSplitByGender = function(sSpecies)
 end
 s = ask("t4\tstored\tCrab,Lion,Crab")
 check(#s.stored.Lion == 45 and s.stored.Lion[45] == "m45" and #s.stored.Crab == 0, "many, in steps, and none")
--- the breeders of one species, as the planner reads animals (plan Z9)
+-- the breeders of one species, as the planner reads animals
 local function gene(s)
 	local t = {}
 	for i = 1, 12 do t[i] = string.sub(s, i, i) end

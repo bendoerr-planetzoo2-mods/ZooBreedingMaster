@@ -1,5 +1,4 @@
-// Plan with stored animals (spec 8.4; release 1 plan Z9): a stored breeder in the planner's herd (stored.js, herd.js,
-// planner.js) and a run that fetches the ones its plan picked before its moves (runner.js).
+// Plan with stored animals: stored breeders in a plan (stored.js), fetched before the run's moves (runner.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -23,7 +22,7 @@ const settle = () => new Promise(r => setTimeout(r, 0));
 // breeders in storage, as zbm.facts.lua tells them: some with the best letters
 function stockOf(species, n, seed, best = 2) {
     const r = rng(seed);
-    const animals = Array.from({ length: n }, (_, i) => ({ guid: `u${seed}-${i}`, name: i ? `S${i}` : '[STRING_LITERAL:Value=|Zeinab|]', sex: i % 2, maturity: 1 + (i % 3),
+    const animals = Array.from({ length: n }, (_, i) => ({ guid: `u${seed}-${i}`, name: i ? `S${i}` : '[STRING_LITERAL:Value=|Zelda|]', sex: i % 2, maturity: 1 + (i % 3),
         genes: i < best * 2 ? { F: 'ABCDEFGHIJAB', I: 'CDEFGHIJABCD', S: 'A'.repeat(12), L: 'A'.repeat(12) } : founderGenes(r, 8), par: [`p${i}`, `q${i}`] }));
     return { animals, anc: { p0: ['r1', 'r2'] } };
 }
@@ -34,7 +33,7 @@ test('a stored animal in the herd: waiting at the trade centre, its age taken fr
     stock.animals[3].guid = here.guid;
     const s = withStock(snap, 'Lion', stock);
     const added = s.animals.slice(snap.animals.length);
-    assert.deepEqual(added.map(a => [a.name, a.species, a.hab, a.lt, a.stored, isStored(a.id), a.fert.state]), [['Zeinab', 'Lion', '', 'trade', true, true, 'fertile'], ['S1', 'Lion', '', 'trade', true, true, 'fertile'], ['S2', 'Lion', '', 'trade', true, true, 'ending']]);
+    assert.deepEqual(added.map(a => [a.name, a.species, a.hab, a.lt, a.stored, isStored(a.id), a.fert.state]), [['Zelda', 'Lion', '', 'trade', true, true, 'fertile'], ['S1', 'Lion', '', 'trade', true, true, 'fertile'], ['S2', 'Lion', '', 'trade', true, true, 'ending']]);
     const { maturity, infertility } = snap.speciesFacts.Lion;
     assert.deepEqual(added.map(a => a.age), [0.25, 0.5, 0.85].map(x => maturity + (infertility - maturity) * x));
     assert.deepEqual([s.anc.p0, snap.animals.some(a => a.stored), isStored('17')], [['r1', 'r2'], false, false]);

@@ -1,7 +1,5 @@
-// node --test tests/roster.test.mjs
-// The replay's zoo from a Helix roster (tests/helpers/roster.mjs, release
-// 1 plan Z3), on a made-up roster and made-up mating rules: no owner data
-// and no game data in the repo.
+// The replay's zoo from a Helix roster (tests/helpers/roster.mjs), on a made-up
+// roster and made-up mating rules: save data and game data are never committed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Sex, buildKinModel } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kincore.js';
@@ -25,8 +23,8 @@ const MATING = {
 const st = (a, b) => ({ V: [a, b], L: [a, b], F: [a, b], I: [a, b] });
 const ROSTER = {
     animals: [
-        { id: 'g1', sp: 'Gemsbok', name: 'Abeo', sex: 'M', age: 5, status: 'Zoo A', hab: 'Plains 2', mo: 'g9', fa: '', st: st('AAAAAA', 'BBBBBB') },
-        { id: 'g2', sp: 'Gemsbok', name: 'Adisa', sex: 'F', age: 4, status: 'Zoo A', hab: 'Plains 1', mo: '', fa: '', st: st('CCCCCC', 'DDDDDD') },
+        { id: 'g1', sp: 'Gemsbok', name: 'Abel', sex: 'M', age: 5, status: 'Zoo A', hab: 'Plains 2', mo: 'g9', fa: '', st: st('AAAAAA', 'BBBBBB') },
+        { id: 'g2', sp: 'Gemsbok', name: 'Adrian', sex: 'F', age: 4, status: 'Zoo A', hab: 'Plains 1', mo: '', fa: '', st: st('CCCCCC', 'DDDDDD') },
         { id: 'g3', sp: 'Gemsbok', name: 'Calf', sex: 'F', age: 1, status: 'Zoo A', hab: 'Plains 1', mo: 'g2', fa: 'g1', st: st('AAAAAA', 'CCCCCC') },
         { id: 'l1', sp: 'African Leopard', name: 'Old', sex: 'F', age: 16, status: 'Zoo A', hab: 'Leopard 01', mo: '', fa: '', st: st('AAAAAA', 'AAAAAA') },
         { id: 'x1', sp: 'Okapi', name: 'Odd', sex: 'M', age: 6, status: 'Zoo A', hab: 'Okapi 01', mo: '', fa: '', st: null },

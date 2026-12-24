@@ -1,6 +1,4 @@
-// The main page (release 1 plan Z4; spec 3, 5, 6): what stands where on the timeline, the words for a run's state, the
-// card, a species' earlier runs, the panel; and the whole page on a seeded zoo: a species chosen, its settings changed and
-// saved, a run planned, shown and discarded. On a stand-in DOM (helpers/dom.mjs).
+// The main page on a stand-in DOM (helpers/dom.mjs), its parts and the whole on a seeded zoo.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
@@ -1040,7 +1038,7 @@ test('the zoo closes mid-run: the run is ended as stopped', async () => {
     assert.equal(JSON.parse(p.disk.slot.zoos.f_hub_1.text).runs[0].ended, 'stopped');
 });
 
-// ----- Auto (Z6), with the real planner
+// ----- Auto, with the real planner
 // the zoo a minute after it loaded, its data there, the page not opened; `on`: the species on Auto
 async function autoZoo(on, over = {}) {
     const data = Object.assign({ auto: { v: 2, sp: Object.fromEntries(on.map(sp => [sp, { on: true, every: 3 }])) } }, over.data);

@@ -1,7 +1,4 @@
-// Find a habitat's page code (storagesend.js; spec 8.5), as PZ2QoL's tests/uiharness/kin_storagesend.mjs checked it in
-// its harness. Animal Storage: the button under the game's Send to Zoo, its label and when it can't be pressed, one press
-// = the arm then the game's own Send to Zoo for exactly the selection, the game's own Send to Zoo dropping the arm. The
-// zoo: Lua's hand-over, one move at a time to the best habitat, the paused zoo, Stop, the card and its summary.
+// Find a habitat's page code (storagesend.js), as PZ2QoL's tests/uiharness/kin_storagesend.mjs checked it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSendButton, createSendRun, findSendRow, OWN_SEND_MS, SEND_LABEL, TOOLTIP } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/storagesend.js';
