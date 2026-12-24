@@ -5,16 +5,14 @@
 --  the BEAST variable.
 --  Run from the repo root with Lua 5.3:
 --    BEAST=<BEAST checkout> lua5.3 tests/lua/test_beast.lua
---  Without BEAST the test is skipped with a counted line (plan 3.3): CI
---  has no BEAST checkout (BEAST is private).
+--  Without BEAST the test is skipped with a counted line (plan 3.3),
+--  unless CI or BEAST_REQUIRED=1 is set: then it fails (tests/lua/beast.lua).
 --  Grade: offline. The stand-ins can hide game behaviour.
 -----------------------------------------------------------------------
-local sBEAST = os.getenv("BEAST")
-if sBEAST == nil or sBEAST == "" then
-	print("skipped: 0 of 1 compared (set BEAST to a BEAST checkout)")
+local sBEAST = dofile("tests/lua/beast.lua")("skipped: 0 of 1 compared (set BEAST to a BEAST checkout)")
+if not sBEAST then
 	os.exit(0)
 end
-sBEAST = string.gsub(sBEAST, "[/\\]$", "")
 
 local G = dofile(sBEAST .. "/tests/standins.lua")
 G.DIRS[1] = sBEAST .. "/packs/BEAST/Main/"
