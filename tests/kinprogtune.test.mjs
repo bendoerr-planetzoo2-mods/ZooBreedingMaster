@@ -1,4 +1,3 @@
-// The breeding programme's fine tuning (kinprogtune.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PROGRAMME_TUNING, applyTuning, normalizeTuning, tuningChoice, tuningCount, tuningCull, tuningGoal, tuningKey } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kinprogtune.js';
@@ -61,7 +60,6 @@ test('Who counts as related: the family tree by default; Thin out gets the goal 
     assert.deepEqual(tuningCull(null), { goal: 'average', kinRule: 'pedigree', pairs: 'normal' });
     assert.deepEqual(tuningCull({ kinRule: 'genes', goal: 'ceiling' }), { goal: 'ceiling', kinRule: 'genes', pairs: 'normal' });
     assert.deepEqual(tuningCull({ kinRule: 'nope', bondBreakCost: 'nope' }), { goal: 'average', kinRule: 'pedigree', pairs: 'normal' });
-    // splitting a bonded pair: Thin out's PAIR_STEPS ids
     for (const id of ['free', 'low', 'high', 'never']) assert.equal(tuningCull({ bondBreakCost: id }).pairs, id);
 });
 

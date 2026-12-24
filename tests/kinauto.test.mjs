@@ -1,4 +1,3 @@
-// Auto mode's deciding part (kinautocore.js) and its memory (kinautoledger.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildKinModel, Sex } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kincore.js';
@@ -39,8 +38,6 @@ const run = (model, over = {}) => planAutoRun(Object.assign({
     settings: { thin: false }, view: {}, tradeFree: null,
 }, over));
 const RISKY = () => [an('a', M, '1'), an('m', F, '1', [], { genes: G('E', 'F') }), an('d', F, '1', ['a', 'm']), an('b', M, '2'), an('c', F, '2')];
-
-// ---------------------------------------------------------------- settings
 
 test('settings: defaults, and only known values are kept', () => {
     assert.deepEqual(normalizeSpecies(null), Object.assign({}, SPECIES_DEFAULTS));
@@ -90,8 +87,6 @@ test('the programme\'s options are the board\'s for the same slider step, switch
     assert.ok(programmeOptionsFor(normalizeSpecies({}), 'auto', new Set(['x'])).pinIds.has('x'));
 });
 
-// ------------------------------------------------------------- the engine
-
 test('programme pinIds: a pinned breeder counts where it is but never moves', () => {
     const model = buildKinModel(snap(RISKY()));
     const free = planProgramme(model, 'Lion', INFO(HABS), DEST(HABS), { options: { moveCost: 0.04 } });
@@ -99,7 +94,6 @@ test('programme pinIds: a pinned breeder counts where it is but never moves', ()
     const movedIds = free.moves.map(m => m.id);
     const pinned = planProgramme(model, 'Lion', INFO(HABS), DEST(HABS), { options: { moveCost: 0.04, pinIds: new Set(movedIds) } });
     for (const m of pinned.moves) assert.ok(!movedIds.includes(m.id), `${m.id} was pinned`);
-    // a pinned breeder at the trade centre stays there
     const withTrade = buildKinModel(snap(RISKY().concat([an('t', F, '', [], { genes: G('G', 'H') })])));
     const pull = planProgramme(withTrade, 'Lion', INFO(HABS), DEST(HABS), { options: { moveCost: 0, pinIds: new Set(['t']) } });
     assert.ok(!pull.moves.some(m => m.id === 't'));
@@ -111,7 +105,6 @@ test('a run is the Breeding programme\'s plan when nothing is held back', () => 
         const model = buildKinModel(z.snap);
         for (const sp of z.species) {
             const settings = normalizeSpecies({ step: seed % 4 });
-            // the programme on the zoo with its nearly grown young counted as breeders
             const seen = projectGrownUp(model, sp, z.info[sp], AUTO_LIMITS.growUpYears);
             const prog = planProgramme(seen, sp, z.info[sp], z.dest, { options: programmeOptionsFor(settings) });
             const r = planAutoRun({ model, species: sp, info: z.info[sp], destinations: z.dest, settings: Object.assign({}, settings, { thin: false }), view: {} });
@@ -140,7 +133,6 @@ test('hands off: never moved, by the programme or by Thin out', () => {
                 const a = model.animals.get(m.id);
                 assert.ok(!a.preg && !a.moving, 'never a pregnant female or one on the move');
                 if (m.stage === 'thin') assert.ok(!a.juv, 'Thin out never sends young');
-                // the programme only moves young about to grow up
                 if (a.juv) assert.ok(a.age >= z.info[sp].fertilityAges.maturity - AUTO_LIMITS.growUpYears, `seed ${seed}: a baby moved`);
             }
         }
@@ -178,7 +170,6 @@ test('Thin out comes first: the old leave a full habitat, so the programme keeps
     const off = run(model, { info, destinations: DEST(['1']), settings: { thin: false } });
     assert.ok(off.moves.every(m => m.stage === 'programme'));
     assert.equal(off.thin, null);
-    // the trade centre has room for one: the rest wait, and the panel says why
     const one = run(model, { info, destinations: DEST(['1']), settings: { thin: true, fill: 'full' }, tradeFree: 1 });
     assert.equal(one.moves.filter(m => m.to === TRADE).length, 1);
     assert.ok(one.held.some(x => x.why === 'the trade centre is full'));
@@ -205,7 +196,6 @@ test('an animal Auto mode moved lately stays put', () => {
     const cooled = new Set(free.moves.map(m => m.id));
     const r = run(model, { view: { cooled } });
     assert.ok(!r.moves.some(m => cooled.has(m.id)), JSON.stringify(r.moves));
-    // the ledger marks a moved animal cooled for the cooldown window
     const l = emptyLedger();
     const x = free.moves[0];
     settleAction(l, logAction(l, model, x, { run: 1, clock: 3, realNow: 0, species: 'Lion' }), x, true, { clock: 3, realNow: 0 });
@@ -219,7 +209,6 @@ test('a youngster about to grow up next to its father is placed before it can br
     const model = buildKinModel(snap(animals));
     const r = run(model);
     assert.ok(r.moves.some(m => m.id === 'y' || m.id === 'a'), `father and daughter split: ${JSON.stringify(r.moves)}`);
-    // a baby is not moved
     const baby = animals.map(a => (a.id === 'y' ? Object.assign({}, a, { age: 0.5 }) : a));
     const r2 = run(buildKinModel(snap(baby)));
     assert.ok(!r2.moves.some(m => m.id === 'y'));
@@ -236,11 +225,8 @@ test('the last breeding male or female of a species is never sent to the trade c
     assert.ok(r.notes.some(n => /no unrelated partner/.test(n)) || !r.programme.after.idle);
 });
 
-// Runs over and over on a zoo that does not change otherwise: they stop
-// finding work (no animal goes back and forth).
-// One adult male per group (Sable antelope): keepers carry each move in their
-// own time, so a male the run brings in waits until the male leaving that
-// habitat has gone.
+// Keepers carry each move in their own time, so a male the run brings in
+// waits until the male leaving that habitat has gone (Sable antelope).
 const HAREM = habs => Object.assign(INFO(habs), { mating: 'polygyny', sexMax: { male: 1, female: 5 } });
 const withMoves = (model, moves, over = {}) => {
     const input = Object.assign({ model, species: 'Lion', info: HAREM(HABS), destinations: DEST(HABS), assignments: null, settings: { thin: false }, view: {}, tradeFree: null }, over);
@@ -255,13 +241,10 @@ test('one male per group: a male comes in only after the male leaving that habit
     assert.deepEqual(out.moves.map(m => m.id), ['y']);
     assert.deepEqual(out.waits.map(waitOf), [{ id: 'x', to: '2', from: '1', hab: '2', after: ['y'], names: ['Ny'] }]);
     assert.equal(out.waits[0].reason, 'breeding programme');
-    // to the trade centre the same
     assert.deepEqual(withMoves(model, [{ id: 'x', to: '2' }, { id: 'y', to: TRADE }]).waits.map(w => w.after), [['y']]);
-    // females and juveniles never wait; nor a male going where no male leaves
     const free = withMoves(model, [{ id: 'f', to: '1' }, { id: 'g', to: '2' }, { id: 'x', to: '3' }]);
     assert.equal(free.waits.length, 0);
     assert.equal(free.moves.length, 3);
-    // the player's harem make-up counts too; mixed groups do not wait
     const mixed = { mating: 'mixed', social: { min: 2, max: 6 }, fertilityAges: { maturity: 3, infertility: 15 }, habitats: HAREM(HABS).habitats };
     assert.equal(withMoves(model, [{ id: 'x', to: '2' }, { id: 'y', to: '3' }], { info: mixed }).waits.length, 0);
     assert.equal(withMoves(model, [{ id: 'x', to: '2' }, { id: 'y', to: '3' }], { info: mixed, ratio: '1:*' }).waits.length, 1);
@@ -272,7 +255,6 @@ test('one male per group: two males trading places, the first in the run goes no
     const swap = withMoves(model, [{ id: 'y', to: '1' }, { id: 'x', to: '2' }]);
     assert.deepEqual(swap.moves.map(m => m.id), ['y']);
     assert.deepEqual(swap.waits.map(w => [w.id, w.after]), [['x', ['y']]]);
-    // a round of three: one goes, the next follows him, the last follows that one
     const round = withMoves(model, [{ id: 'x', to: '2' }, { id: 'y', to: '3' }, { id: 'w', to: '1' }]);
     assert.deepEqual(round.moves.map(m => m.id), ['x']);
     assert.deepEqual(round.waits.map(w => [w.id, w.after]).sort(), [['w', ['x']], ['y', ['w']]]);
@@ -283,10 +265,8 @@ test('one male per group: a waiting move is ready once the male has left, and dr
     const model0 = buildKinModel(snap(animals));
     const [w] = withMoves(model0, [{ id: 'x', to: '2' }, { id: 'y', to: '3' }]).waits;
     const at = over => buildKinModel(snap(animals.map(a => Object.assign({}, a, over[a.id] || {}))));
-    // on his way: still waiting
     let r = waitsReady(at({ y: { moving: true } }), [w]);
     assert.deepEqual([r.ready.length, r.still.length, r.dropped.length], [0, 1, 0]);
-    // arrived in H3 (or sold, or gone to the trade centre): ready
     for (const y of [{ hab: '3', loc: 'H3' }, { hab: '', lt: 'trade' }]) {
         r = waitsReady(at({ y }), [w]);
         assert.deepEqual(r.ready.map(x => x.id), ['x'], JSON.stringify(y));
@@ -297,18 +277,12 @@ test('one male per group: a waiting move is ready once the male has left, and dr
     r = waitsReady(at({}), [w]);
     assert.equal(r.dropped.length, 1);
     assert.match(r.dropped[0].why, /Ny did not leave/);
-    // the waiting male was moved meanwhile, or is on the move: dropped
     assert.equal(waitsReady(at({ x: { hab: '3', loc: 'H3' }, y: { hab: '3', loc: 'H3' } }), [w]).dropped.length, 1);
     assert.equal(waitsReady(at({ x: { moving: true }, y: { hab: '3', loc: 'H3' } }), [w]).dropped.length, 1);
     assert.match(waitsReady(buildKinModel(snap(animals.filter(a => a.id !== 'x'))), [w]).dropped[0].why, /no longer in the zoo/);
 });
 
-// The game's most adults per sex (leopards: one male and one female to a
-// mixed group, one male alone). A held send (the trade centre
-// full, a carrier) leaves the programme short of the place it planned with:
-// the moves into a habitat that would then be over the limit are dropped,
-// a female's young with her. Thin out sends an extra one away even when Auto
-// mode moved it lately, never when the player did.
+// Leopards: one male and one female to a mixed group, one male alone.
 const LEOPARD = habs => Object.assign(INFO(habs), { social: { min: 1, max: 2 }, mating: 'mixed', sexMax: { male: 1, female: 1 }, bachelorMax: { male: 1, female: 2 } });
 const leoRun = (model, moves, over = {}) => {
     const input = Object.assign({ model, species: 'Lion', info: LEOPARD(HABS), destinations: DEST(HABS), assignments: null, settings: { thin: false }, view: {}, tradeFree: null, ratio: '1:1' }, over);
@@ -322,14 +296,11 @@ test("the game's most per sex: a run never brings a second male or female into a
     assert.deepEqual(held.moves.map(m => m.id), []);
     assert.ok(held.held.some(h => h.id === 'y' && /H1 would hold more adult males than the game allows \(1\)/.test(h.why)), JSON.stringify(held.held));
     assert.ok(held.notes.some(t => /held back/.test(t)));
-    // two males alone in H2 already: a female (and her cub) are not brought in
     const busy = leoRun(model, [{ id: 'g', to: '2' }, { id: 'k', to: '2' }]);
     assert.deepEqual(busy.moves, []);
     assert.deepEqual(busy.held.map(h => [h.id, h.why]), [['g', 'H2 would hold more adult males than the game allows (1)'], ['k', 'stays with its mother']]);
-    // the send goes through: y takes x's place once he has left
     const ok = leoRun(model, [{ id: 'x', to: TRADE }, { id: 'y', to: '1' }]);
     assert.deepEqual([ok.moves.map(m => m.id), ok.waits.map(m => m.id)], [['x'], ['y']]);
-    // without the game's limits nothing is held
     const free = leoRun(model, [{ id: 'x', to: TRADE }, { id: 'y', to: '1' }], { tradeFree: 0, info: INFO(HABS) });
     assert.deepEqual(free.moves.map(m => m.id), ['y']);
 });
@@ -340,15 +311,12 @@ test("the game's most per sex: Thin out sends a second male away even in Auto mo
     const cooled = run({ cooled: ['y'] });
     const send = cooled.moves.find(m => m.id === 'y');
     assert.ok(send && send.to === TRADE && /extra male/.test(send.reason), JSON.stringify(cooled.moves));
-    // the player moved y: he stays, x (the breeding core) gives way, carrier or not
-    // y marked hands off: he stays, x (the breeding core) gives way, carrier or not
     const kept = run({ pinned: ['y'] });
     assert.ok(!kept.moves.some(m => m.id === 'y'), JSON.stringify(kept.moves));
     const out = kept.moves.find(m => m.id === 'x');
     assert.ok(out && out.to === TRADE && /extra male/.test(out.reason) && out.yields, JSON.stringify(kept.moves));
     const ceiling = planAutoRun({ model, species: 'Lion', info: LEOPARD(HABS), destinations: DEST(HABS), assignments: null, settings: { thin: true }, view: { pinned: ['y'] }, tradeFree: null, ratio: '1:1', tune: { goal: 'ceiling' } });
     assert.ok(ceiling.moves.some(m => m.id === 'x' && m.to === TRADE), JSON.stringify([ceiling.moves, ceiling.held]));
-    // both hands off: both stay, named
     const both = run({ pinned: ['x', 'y'] });
     assert.ok(!both.moves.some(m => m.id === 'x' || m.id === 'y'), JSON.stringify(both.moves));
     assert.ok(both.notes.some(t => /H1 holds more adult males than the game allows \(1\): N[xy] \(hands off\) must stay/.test(t)), JSON.stringify(both.notes));
@@ -375,9 +343,7 @@ test('a youngster about to grow up counts as a breeder, an adult in looks not ye
     assert.deepEqual([s.infertile, s.age], [true, 1], 'far from it: as it is');
 });
 
-// Only the leader pair mates and the eldest leads (African wild dogs): an
-// adult too old to breed leaves a group where another can still breed; a group of old
-// ones only stays, and so do the player's keeps.
+// African wild dogs: only the leader pair mates, and the eldest leads.
 test('an old leader that blocks its group goes; a group of old ones only stays', () => {
     const PACK = Object.assign(INFO(HABS), { mating: 'monogamy', leaderMale: true, leaderFemale: true });
     const old = { age: 16, ageQ: 3, infertile: true };
@@ -394,8 +360,6 @@ test('an old leader that blocks its group goes; a group of old ones only stays',
     assert.ok(!off.moves.some(m => m.id === 'o'), 'no trade centre: stays');
 });
 
-// Packs: Thin out sends one that does not lead before it is too old to breed,
-// and the programme makes the best pairs the leaders.
 test('Auto mode: packs get their best pairs as leaders; one that does not lead goes while it can be traded', () => {
     const PACK = Object.assign(INFO(HABS), { mating: 'monogamy', leaderMale: true, leaderFemale: true });
     // each pack's leaders share their strands (half the young's Fertility
@@ -422,7 +386,6 @@ test('Auto mode: packs get their best pairs as leaders; one that does not lead g
 // carry each move in their own time: the leader waits until the new one has
 // arrived, or the young male still there would lead.
 test('Auto mode: a pack leader leaves once its new leader has arrived', () => {
-    // one pack, the strong male waiting at the trade centre
     const PACK = Object.assign(INFO(['1']), { mating: 'monogamy', leaderMale: true, leaderFemale: true });
     const animals = [an('mA', M, '1', [], { age: 9, alpha: true, genes: G('A', 'B') }), an('fA', F, '1', [], { age: 6, alpha: true, genes: G('A', 'B') }),
         an('k', M, '1', [], { age: 3.5, genes: G('A', 'B') }), an('s', M, '', [], { age: 5, genes: G('E', 'F') })];
@@ -447,9 +410,8 @@ test('runs settle: a zoo left alone needs no more moves after a few runs, and no
         let model = buildKinModel(z.snap);
         for (const sp of z.species) {
             const settings = { thin: seed % 2 === 0, fill: 'balanced', step: seed % 4 };
-            // the runtime's memory, as it keeps it between runs
             const l = emptyLedger();
-            const from = new Map();     // id -> habitats it left
+            const from = new Map();
             let runs = 0, clock = 0;
             for (;;) {
                 const view = ledgerView(l, model, clock, 0);
@@ -474,16 +436,11 @@ test('runs settle: a zoo left alone needs no more moves after a few runs, and no
     assert.ok(maxRuns >= 1, 'some zoos needed work');
 });
 
-// --------------------------------------------------------------- watching
-
-// The player's own moves hold nothing: a run
-// places an animal the player just moved like any other; hands off keeps one.
 test("the player's own moves hold nothing: only hands off keeps an animal", () => {
     const model = buildKinModel(snap(RISKY()));
     const v = locksOf(model, 'Lion', { manual: ['d'], pinned: ['a'] });
     assert.deepEqual(Array.from(v.locked), ['a']);
     assert.equal(v.view.manual, undefined);
-    // the old "moved by you" holds in a saved ledger are dropped
     const old = emptyLedger();
     old.manual = { gd: 99 };
     assert.equal(normalizeLedger(JSON.parse(JSON.stringify(old))).manual, undefined);
@@ -498,8 +455,6 @@ test('fingerprints follow where the animals live, not their age', () => {
     const m3 = buildKinModel(snap(RISKY().map(a => (a.id === 'b' ? Object.assign(a, { hab: '3' }) : a))));
     assert.notEqual(speciesFingerprints(m1).get('Lion'), speciesFingerprints(m3).get('Lion'));
 });
-
-// ------------------------------------------------------------------ ledger
 
 test('ledger: the old zoo-wide data starts afresh; settings per species; turning on runs at once', () => {
     assert.deepEqual(normalizeLedger({ v: 1, on: true, preset: 'guardian' }), emptyLedger());
@@ -522,7 +477,6 @@ test('ledger: the old zoo-wide data starts afresh; settings per species; turning
     assert.deepEqual(speciesOn(l), ['Lion']);
     setSpeciesSettings(l, 'Lion', { on: false });
     assert.deepEqual(speciesOn(l), []);
-    // what comes back from the save
     const back = normalizeLedger(JSON.parse(JSON.stringify(l)));
     assert.equal(back.sp.Lion.every, 3);
     assert.equal(back.sp.Lion.next, l.sp.Lion.next);
@@ -533,7 +487,6 @@ test('ledger: the old zoo-wide data starts afresh; settings per species; turning
 test('ledger: what was done, refusals, the trade centre, the mod\'s own moves, pins and Undo', () => {
     const model = buildKinModel(snap(RISKY()));
     const l = emptyLedger();
-    // a move to the trade centre: remembered as leaving
     const x = { id: 'd', to: TRADE, reason: 'Thin out: too many', stage: 'thin' };
     const e = logAction(l, model, x, { run: 1, clock: 2, realNow: 1000, species: 'Lion' });
     assert.equal(e.o, 'wait');
@@ -544,37 +497,29 @@ test('ledger: what was done, refusals, the trade centre, the mod\'s own moves, p
     let view = ledgerView(l, model, 2, 1000);
     assert.ok(view.leaving.has('d'));
     assert.ok(view.recentFrom.get('d').has('1'));
-    // refused three times: no longer tried
     const y = { id: 'b', to: '3', reason: 'breeding programme', stage: 'programme' };
     for (let i = 0; i < 3; i++) settleAction(l, logAction(l, model, y, { run: 2, clock: 2, realNow: 2000, species: 'Lion' }), y, false, { clock: 2, realNow: 2000, why: 'refused' });
     view = ledgerView(l, model, 2, 2000 + 60 * 60 * 1000);
     assert.ok(view.blocked.has('b>3'));
     assert.deepEqual(refusedMoves(l, model, 'Lion'), [{ id: 'b', to: '3' }]);
-    // a busy gate does not count against the move
     const z = { id: 'c', to: '3' };
     settleAction(l, logAction(l, model, z, { run: 2, clock: 2, realNow: 2000, species: 'Lion' }), z, false, { clock: 2, realNow: 2000, why: 'busy', noFail: true });
     assert.ok(!Object.keys(l.fails).some(k => k.startsWith('gc>')));
-    // a move by the mod's own plan (the board, the Breeding window): Auto
-    // mode's cooldown; to the trade centre: leaving
     noteModMove(l, model, 'd', '1', TRADE, 2);
     assert.ok(l.leave.gd);
     assert.ok(ledgerView(l, model, 2 + AUTO_LIMITS.cooldownYears - 0.1, 0).cooled.has('d'));
     assert.ok(!ledgerView(l, model, 2 + AUTO_LIMITS.cooldownYears + 0.1, 0).cooled.has('d'));
     assert.ok(ledgerView(l, model, 2.5, 0).recentFrom.get('d').has('1'));
-    // pins
     assert.equal(togglePinAnimal(l, model, 'a'), true);
     assert.ok(isPinnedAnimal(l, model, 'a'));
     assert.ok(ledgerView(l, model, 2, 0).pinned.has('a'));
     assert.equal(togglePinAnimal(l, model, 'a'), false);
-    // undo: back where it came from
     const moved = buildKinModel(snap(RISKY().map(a => (a.id === 'd' ? Object.assign(a, { hab: '', lt: 'trade' }) : a))));
     const u = undoOf(l, moved, e);
     assert.deepEqual(u.action, { id: 'd', to: '1' });
     noteUndone(l, moved, e, 3);
     assert.equal(e.u, 1);
     assert.equal(undoOf(l, moved, e).why, 'already undone');
-    // what Undo restores is left alone for Auto mode's cooldown, and a move
-    // back to where Auto mode had put it counts as a reversal
     const undone = ledgerView(l, moved, 3.5, 0);
     assert.ok(undone.cooled.has('d') && undone.recentFrom.get('d').has(TRADE), JSON.stringify(l.hist.gd));
     assert.ok(!ledgerView(l, moved, 3 + AUTO_LIMITS.cooldownYears + 0.1, 0).cooled.has('d'));
@@ -611,8 +556,6 @@ test('ledger: memories run out, gone animals are forgotten, the saved size stays
     assert.equal(savedSize(e), JSON.stringify(e).length + 15);
 });
 
-// A long history must not push the last run's moves and a fresh cooldown out
-// of the save.
 test('ledger: the saved log keeps its newest entries and each species\' last run; notes, then the oldest history give way', () => {
     const NOTE = 'The trade centre is full: some animals stay until there is room (sell or release the ones waiting there).';
     const make = () => {
@@ -624,7 +567,6 @@ test('ledger: the saved log keeps its newest entries and each species\' last run
         // Ashley first moved long ago (her key comes first) and again just now
         l.hist.ashley = [['Wild Dog 04', '34', 48.569]];
         for (let i = 0; i < 60; i++) l.hist['g' + String(i).padStart(3, '0')] = [['Habitat ' + i, 'h' + i, 47.5 + i / 100]];
-        // the dogs' run 7, then the gazelles' runs 8 to 20
         let n = 0;
         const entry = (sp, c) => ({ i: ++n, t: 48, real: 1793232547726, c, sp, g: 'bbbbbbbb-1111-2222-3333-444455556666', n: 'An animal ' + n, sex: 1, a: 'move', f: 'Wild Dog 03', fh: '27', to: 'Wild Dog 04', toh: '34', r: 'to lead a pack (only the leaders breed)', st: 'programme', o: 'ok' });
         for (let k = 0; k < 7; k++) l.log.push(entry('Dog', 7));
@@ -632,11 +574,9 @@ test('ledger: the saved log keeps its newest entries and each species\' last run
         return l;
     };
     const full = savedSize(make());
-    // the log at its floor: the dogs' run and the newest gazelle entries
     const floor = make();
     floor.log = floor.log.filter(e => e.sp === 'Dog').concat(floor.log.slice(-(LOG_FLOOR - 7)));
     const atFloor = savedSize(floor);
-    // a little less: the older log and the oldest run's notes go
     const a = fitBudget(make(), atFloor - 100);
     assert.ok(savedSize(a) <= atFloor - 100);
     assert.deepEqual(a.log.map(e => e.i), floor.log.map(e => e.i), "the dogs' last run and the newest entries stay");
@@ -644,7 +584,6 @@ test('ledger: the saved log keeps its newest entries and each species\' last run
     assert.equal(a.sp.Gazelle.last.notes.length, 2);
     assert.equal(Object.keys(a.hist).length, 61, 'the history is not touched while the log and notes can give way');
     assert.equal(a.sp.Dog.on, true, 'settings are never trimmed');
-    // much less: all notes, then the history, the oldest moves first (not the first key)
     const b = fitBudget(make(), atFloor - 2000);
     assert.ok(savedSize(b) <= atFloor - 2000);
     assert.equal(b.log.length, LOG_FLOOR);
@@ -653,7 +592,6 @@ test('ledger: the saved log keeps its newest entries and each species\' last run
     assert.deepEqual(b.hist.ashley, [['Wild Dog 04', '34', 48.569]], "Ashley's fresh cooldown stays");
     assert.ok(!b.hist.g000, 'the oldest move goes first');
     assert.ok(full > atFloor);
-    // nothing to trim: nothing changes
     assert.deepEqual(fitBudget(make(), full), make());
 });
 
@@ -674,8 +612,6 @@ test('ledger: park times are kept to 0.001 year, older saves too', () => {
     assert.deepEqual(old.rev.Lion, [47.946]);
 });
 
-// The fine tuning's "Splitting a bonded pair" reaches Thin out in Auto mode
-// too.
 test('Auto mode: Thin out follows the pair setting', () => {
     // room for 4: the breeding core a, b and c, and the pair p and q (weaker genes)
     const WEAK = Object.assign(G('E', 'F'), { F: 'EEEEEEEEEFFF', I: 'EEEEEEEEEFFF' });
@@ -704,17 +640,16 @@ test("Auto mode: Thin out holds the herd to its habitats' targets together, the 
     const r = run(model, { info, destinations: DEST(['1', '2']), settings: { thin: true, fill: 'lean', trade: false } });
     assert.deepEqual(r.moves.filter(m => m.stage === 'thin').map(m => m.id), ['g4', 'g3'], JSON.stringify(r.moves));
     assert.deepEqual(r.thin.herd, { target: 10, kept: 10 });
-    // the board's own Thin out is unchanged: habitat by habitat
     const board = cullPlan(model, 'Lion', info, { options: { fill: 0.7 } });
     assert.equal(board.herd, undefined);
     assert.deepEqual(board.moves.map(m => m.id).sort(), ['f5', 'f6']);
     assert.equal(AUTO_CULL.herd, true);
 });
 
-// Packs and mourning: a leader pair's bond ends when either
-// moves, and the mate left behind mourns 4 seasons (African wild dog) and
-// can't breed. Chester goes to lead with Marlo; Monty,
-// who will lead nothing, goes after her, so the mourning falls on him.
+// A leader pair's bond ends when either moves, and the mate left behind
+// mourns 4 seasons (African wild dog) and can't breed. Chester goes to lead
+// with Marlo; Monty, who will lead nothing, goes after her, so the mourning
+// falls on him.
 const MOURN_PACK = habs => Object.assign(INFO(habs), { mating: 'monogamy', leaderMale: true, leaderFemale: true, fertilityAges: { maturity: 1.5, infertility: 10 } });
 const MOURN_ZOO = () => [
     an('Monty', M, '1', [], { age: 7.7, alpha: true, mates: ['Chester'], genes: { F: 'BABBBBBBABBB', I: 'BBBBBBHHHHHH', S: 'AAAAAACCCCCC', L: 'AAAAAACCCCCC' } }),
@@ -732,7 +667,6 @@ const mournRun = (view = {}, over = {}) => {
 test('Auto mode: a pack leader pair split by the run: the one that leads goes first, its mate waits for it', () => {
     assert.equal(programmeOptionsFor(normalizeSpecies({})).packMourn, true, 'Auto mode counts the mourning');
     assert.ok(!('packMourn' in programmeOptionsFor(normalizeSpecies({}), 'auto', null, { bondBreakCost: 'high' })), "the player's own pair setting keeps the flat cost");
-    // the plan of the 'stayer' rule: Chester to lead with Marlo, Monty to the trade centre
     const input = mournInput();
     const prep = prepareAutoRun(input);
     const moves = [['Chester', '2'], ['Marlo', '2'], ['Monty', TRADE], ['Amber', '1'], ['Theo', '1']].map(([id, to]) => ({ id, to, reason: 'breeding programme' }));
@@ -745,28 +679,23 @@ test('Auto mode: a pack leader pair split by the run: the one that leads goes fi
 });
 
 test('Auto mode: an animal moved once in its cooldown may move again for a large gain, never back where it came from', () => {
-    // Marlo came from habitat 2 to the trade centre lately (moved once)
     const view = { cooled: new Set(['Marlo']), once: new Set(['Marlo']), recentFrom: new Map([['Marlo', new Set(['2'])]]) };
     const model = buildKinModel(snap(MOURN_ZOO(), ['1', '2']));
     assert.deepEqual(Array.from(locksOf(model, 'Lion', view, 0.1).waive), [['Marlo', ['2']]]);
     assert.ok(!locksOf(model, 'Lion', view, 0.1).pins.has('Marlo'));
     assert.ok(locksOf(model, 'Lion', view).pins.has('Marlo'), 'off: locked');
-    // (off unless asked: AUTO_LIMITS.waiveGain; no bonds here, so no mourning)
     assert.equal(AUTO_LIMITS.waiveGain, null);
     const on = { waiveGain: 0.1, model: buildKinModel(snap(MOURN_ZOO().map(a => Object.assign({}, a, { mates: [] })), ['1', '2'])) };
     assert.ok(!mournRun(view, { model: on.model }).r.moves.concat(mournRun(view, { model: on.model }).r.waits).some(x => x.id === 'Marlo'), 'off: he stays');
     const { r } = mournRun(view, on);
     const m = r.moves.concat(r.waits).find(x => x.id === 'Marlo');
     assert.ok(m && m.to === '1' && !m.reversal, `he goes to lead with Chester: ${JSON.stringify(r.moves.concat(r.waits))}`);
-    // from habitat 1 lately: never back there
     const back = mournRun(Object.assign({}, view, { recentFrom: new Map([['Marlo', new Set(['1'])]]) }), on).r;
     assert.ok(!back.moves.concat(back.waits).some(y => y.id === 'Marlo' && y.to === '1'), JSON.stringify(back.moves));
-    // moved twice in it, or hands off: he stays
     for (const v of [{ cooled: view.cooled, recentFrom: view.recentFrom }, Object.assign({ pinned: new Set(['Marlo']) }, view)]) {
         const x = mournRun(v, on).r;
         assert.ok(!x.moves.concat(x.waits).some(y => y.id === 'Marlo'), JSON.stringify(v));
     }
-    // the ledger: one move in the cooldown, then two
     const l = emptyLedger();
     const mv = (clock, to) => {
         const e = { id: 'Marlo', to };
@@ -778,8 +707,6 @@ test('Auto mode: an animal moved once in its cooldown may move again for a large
     assert.ok(ledgerView(l, model, 3.6, 0).cooled.has('Marlo'));
     assert.ok(!ledgerView(l, model, 3.6, 0).once.has('Marlo'), 'twice in a year: no more');
 });
-
-// ------------------------------------------------ the player's own pens
 
 // A pen the player stocked by hand counts as one of the species' places in
 // Auto mode's run. Habitats 1 and 2 are assigned; k lives alone in pen 3; pack 2 is
@@ -805,22 +732,17 @@ test('Auto mode: a pen stocked with the species alone counts as one of its place
     assert.deepEqual(Array.from(p.assignments.keys()).sort(), ['1', '2', '3']);
     assert.deepEqual(Array.from(p.assignments.get('3')), ['Lion']);
     assert.deepEqual(assign, PEN_ASSIGN(), "the player's assignments are left as they are (never saved)");
-    // with the player's assignments alone the programme takes k out of his pen
     const prep = prepareAutoRun({ model, species: 'Lion', info: PEN_INFO(), destinations: DEST(PEN_HABS), assignments: assign, settings: { thin: false }, view: {} });
     const plain = planProgramme(prep.model, 'Lion', PEN_INFO(), DEST(PEN_HABS), { assignments: assign, options: programmeOptionsFor(prep.settings, 'auto', prep.pins) });
     assert.ok(plain.moves.some(m => m.id === 'k'), JSON.stringify(plain.moves));
-    // Auto mode: s joins him there, and nobody leaves the pen
     const r = penRun(PEN());
     assert.deepEqual(moved(r), ['s>3']);
     assert.deepEqual(r.waits, []);
     assert.equal(r.notes.filter(t => t === PEN_NOTE).length, 1, JSON.stringify(r.notes));
-    // a pair there stays
     const pair = PEN().map(a => (a.id === 's' ? Object.assign({}, a, { hab: '3', loc: 'H3' }) : a));
     assert.deepEqual(moved(penRun(pair)), []);
-    // Thin out holds it to its room like the others
     const t = penRun(PEN(), { settings: { thin: true } });
     assert.ok(t.thin.habitats.some(h => h.hab === '3' && h.target > 0), JSON.stringify(t.thin.habitats));
-    // no assignment for the species: every habitat is one of its places already
     assert.deepEqual(handStockedPlaces(model, 'Lion', null, DEST(PEN_HABS)), { assignments: null, habs: [] });
     assert.deepEqual(handStockedPlaces(model, 'Lion', { 4: ['Zebra'] }, DEST(PEN_HABS)).habs, []);
 });
@@ -831,7 +753,6 @@ test('Auto mode: a pen with another species, assigned to another species, or emp
     assert.ok(!mixed.moves.some(m => m.to === '3'), JSON.stringify(mixed.moves));
     assert.ok(mixed.moves.some(m => m.id === 'k'), 'k leaves as before');
     assert.ok(!mixed.notes.includes(PEN_NOTE));
-    // the player's assignment to another species wins
     const other = penRun(PEN(), { assignments: Object.assign(PEN_ASSIGN(), { 3: ['Zebra'] }) });
     assert.ok(!other.moves.some(m => m.to === '3'), JSON.stringify(other.moves));
     assert.ok(!other.notes.includes(PEN_NOTE));
@@ -843,12 +764,10 @@ test('Auto mode: a pen with another species, assigned to another species, or emp
     const assigned = penRun(one, { assignments: { 1: ['Lion'] } });
     assert.ok(!assigned.moves.some(m => m.to !== TRADE), JSON.stringify(assigned.moves));
     assert.deepEqual(handStockedPlaces(buildKinModel(snap(one, PEN_HABS)), 'Lion', { 1: ['Lion'] }, DEST(PEN_HABS)).habs, []);
-    // one that only waits there (on its way, or in transit) does not stock it
     const coming = PEN().map(a => (a.id === 'k' ? Object.assign({}, a, { moving: true }) : a));
     assert.deepEqual(handStockedPlaces(buildKinModel(snap(coming, PEN_HABS)), 'Lion', PEN_ASSIGN(), DEST(PEN_HABS)).habs, []);
     const away = PEN().map(a => (a.id === 'k' ? Object.assign({}, a, { lt: 'quarantine', away: 'quarantine' }) : a));
     assert.deepEqual(handStockedPlaces(buildKinModel(snap(away, PEN_HABS)), 'Lion', PEN_ASSIGN(), DEST(PEN_HABS)).habs, []);
-    // not suitable for the species (the game's destinations): not a place
     const dest = DEST(PEN_HABS);
     dest.bySpecies.Lion['3'] = { ok: false, reason: 'Not a suitable habitat for this species.' };
     assert.deepEqual(handStockedPlaces(buildKinModel(snap(PEN(), PEN_HABS)), 'Lion', PEN_ASSIGN(), dest).habs, []);

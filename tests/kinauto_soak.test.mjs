@@ -22,14 +22,12 @@ function soak(seed, settings) {
     let nextId = 10000;
     const l = emptyLedger();
     const stats = { steps: 0, emptied: 0, moves: 0, logged: 0, reversals: 0, churn: 0, pinnedMoved: 0, births: 0, inbredBirths: 0, maxAnimals: 0, riskSteps: 0, tradeHeld: 0 };
-    const movedAt = new Map();       // guid -> [t]
-    // two animals the player marked hands off
+    const movedAt = new Map();
     for (const a of animals.filter(x => !x.juv).slice(0, 2)) l.pins[a.guid] = 1;
     const build = () => buildKinModel(Object.assign({}, snap, { animals }));
     let t = 0;
     for (let step = 0; step < YEARS / STEP; step++, t += STEP) {
         stats.steps++;
-        // ---- the zoo lives
         const byHab = new Map();
         for (const a of animals) {
             const S = SPECIES[a.species];
@@ -72,20 +70,17 @@ function soak(seed, settings) {
                 animals.push({ id, key: 'animal_' + id, guid: 'g' + id, name: 'N' + id, species: sp, sex: r.chance(0.5) ? Sex.Male : Sex.Female, juv: false, contra: false, infertile: false, preg: false, alive: true, hab: '', loc: 'Trade Centre', lt: 'trade', moving: false, age: S.facts.maturity + 0.5, ageQ: 2, par: [], mates: [], genes: founderGenes(r, 10), bought: t });
             }
         }
-        // the player moves an animal now and then
         if (step > 0 && r.chance(0.06)) {
             const cand = animals.filter(a => a.hab && !a.juv);
             if (cand.length) {
                 const a = r.pick(cand);
                 const to = r.pick(Object.entries(z.dest.bySpecies[a.species]).filter(([h, d]) => d.ok && h !== a.hab).map(([h]) => h));
-                // the player's own move: it holds nothing (Auto mode may place it again)
                 if (to) {
                     a.hab = to;
                     a.loc = 'Habitat ' + to;
                 }
             }
         }
-        // ---- Auto mode: one run per species
         let model = build();
         pruneLedger(l, model, t);
         l.clock = t;
@@ -124,7 +119,6 @@ function soak(seed, settings) {
                 stats.moves++;
             }
             if (all.length) model = build();
-            // Auto mode never sends away a species' last breeding male or female
             for (const sex of [Sex.Male, Sex.Female]) {
                 const before = res.moves.filter(x => x.to === TRADE).map(x => animals.find(y => y.id === x.id)).filter(a => a && a.sex === sex && !a.juv && !a.infertile && !a.contra);
                 if (!before.length) continue;

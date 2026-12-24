@@ -1,4 +1,3 @@
-// Fertility over an animal's life, and what it means for the plans.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildKinModel, fertilityOf, fertilityText, fertilityTag, mateCandidates, Sex } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kincore.js';
@@ -87,12 +86,10 @@ test('Suggest fixes: old animals are not breeders, last-years pairs count half',
 });
 
 test('Suggest fixes explains why a moved animal does not breed', () => {
-    // the old father has to leave his daughters' habitat; he does not breed anywhere
     const m = model([
         an('dad', M, '1', [], { age: 16, ageQ: 3, infertile: true }),
         an('d1', F, '1', ['dad', 'mum']), an('d2', F, '1', ['dad', 'mum']),
     ]);
-    // covered pairs need no fix: nothing to suggest
     assert.equal(suggestPlan(m, 'Lion', { bySpecies: { Lion: { 2: { ok: true } } }, habitats: [] }).length, 0);
 });
 
@@ -119,7 +116,6 @@ test('breeding programme: old animals are not breeders, young partners preferred
         const mv = plan.moves.find(x => x.id === id);
         return mv ? String(mv.to) : m.animals.get(id).hab;
     };
-    // the female ends up with the young male, not the one about to age out
     assert.equal(where('f'), where('young'));
     assert.notEqual(where('f'), where('late'));
 });

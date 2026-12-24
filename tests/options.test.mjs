@@ -1,6 +1,3 @@
-// The options: those the player can't change, the global ones apart from the
-// species' own, and a species' starting tuning; and the settings and log
-// modules kinprogdeep.js reads.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';

@@ -1,4 +1,3 @@
--- ZBM.Fetch on a fake game.
 local nFailed = 0
 local function check(bOk, sWhat)
 	if bOk then
@@ -15,7 +14,6 @@ function module(sName)
 	return t
 end
 
--- the game: animals in the zoo by GUID, the storage list's rows by slot, what was called
 local nClock, nZoo, bPaused = 0, 0, false
 local tZoo, tRows, tLog, tPending, G
 local function reset()
@@ -87,7 +85,6 @@ api = {
 assert(loadfile("pack/ZooBreedingMaster/Main/zbm.fetch.lua"))("ZBM.Fetch")
 local Fetch = package.loaded["ZBM.Fetch"]
 
--- the pages: the game calls a page's listener with the view, then the page's value
 local function view()
 	local v = { tOn = {}, tSent = {} }
 	v.AddEventListener = function(_, sEvent, _, fn, oSelf) v.tOn[sEvent] = function(x) fn(oSelf, x) end end
@@ -121,7 +118,6 @@ local function here(a)
 	table.sort(t)
 	return table.concat(t, ",")
 end
--- the list's rows
 local function rows(id)
 	local t = {}
 	for s in pairs(tRows) do t[#t + 1] = s end
@@ -134,14 +130,12 @@ local function setNewMode(sMode, tParams)
 	return bOpened
 end
 
--- the game's select mode, each frame: the animals sent to the zoo go to the Move Animals screen. True when it opened
 local function selectMode()
 	local t = tPending
 	tPending = {}
 	return #t > 0 and setNewMode("AnimalMovementMode", { tSelectedAnimals = t })
 end
 
--- two of three wanted, one of another species
 reset()
 local id = ask("Lion:g1,Lion:g2,Wild_Dog:g3")
 frames(0.1)
@@ -224,13 +218,11 @@ Fetch.OnWorld("hub-close")
 tPending = { 101, 102, 103 }
 check(not selectMode(), "the next visit began meanwhile: shut for the animals of both")
 
--- ones already here need no visit
 reset()
 ask("Lion:gHere")
 frames(0.1)
 check(here(answer()) == "gHere=70" and notes("open") == 0, "already in the zoo: no visit")
 
--- the zoo paused: a run's ask waits, the player's press doesn't
 reset()
 bPaused = true
 ask("Lion:g1", true)
@@ -268,7 +260,6 @@ Mode.tSortFilterSettings = "mine"
 ask("Lion:g1")
 check(storage("changed") == "loaded mine" and notes("off") == 0 and Mode.tSortFilterSettings == "changed", "also while an ask still waits for the zoo")
 
--- one that is gone from storage
 reset()
 tRows.animal_2 = nil
 tRows.animal_00 = "bad"
@@ -280,7 +271,6 @@ Fetch.OnWorld("hub-close")
 frames(0.1)
 check(notes("send animal_1 false") == 1 and here(answer()) == "g1=101", "one no longer there, and a row that can't be read: the other comes")
 
--- none of them
 reset()
 tRows.animal_1 = nil
 id = ask("Lion:g1")
@@ -292,7 +282,6 @@ Fetch.OnWorld("hub-close")
 frames(0.1)
 check(answer()[3] == "" and answer()[4] == "No longer in storage", "and the answer says so")
 
--- the list never came; the player goes back; the hub doesn't open
 reset()
 id = ask("Lion:g1")
 frames(0.1)
@@ -326,7 +315,6 @@ ask("Lion:g1")
 frames(0.1)
 check(answer()[4] == "This zoo has no trade centre" and notes("open") == 0, "no trade centre: no visit")
 
--- sent, and not there
 reset()
 G.lands = false
 id = ask("Lion:g1")
@@ -339,7 +327,6 @@ check(answer() == nil, "an animal may take a moment to land")
 frames(6)
 check(answer() ~= nil and answer()[3] == "", "after ten seconds the answer comes without it")
 
--- an ask that waited while the player was elsewhere, and one whose zoo closes
 reset()
 ask("Lion:g1")
 nClock = nClock + 60
@@ -354,14 +341,12 @@ oZoo.tOn.ZBM_Fetch("x")
 frames(0.1)
 check(notes("open") == 0, "an ask that can't be read opens nothing")
 
--- a hub page that loads during the visit
 reset()
 id = ask("Lion:g1")
 frames(0.1)
 oHub.tOn.ZBM_VisitHello("")
 check(oHub.last("ZBM_Visit")[2] == id, "a hub page that loads late is told")
 
--- Find a habitat: the arm from the hub page, the one Move Animals request it takes, the zoo's page
 local nWall = 5000
 api.time.GetPerformanceTimer = function() return nWall end
 api.time.PerformanceTimeToMilliseconds = function(n) return n * 1000 end
@@ -421,7 +406,6 @@ Fetch.Attach(oZoo)
 oZoo.tSent = {}
 oZoo.tOn.ZBM_SendHello("")
 check(oZoo.last("ZBM_SendArrived") == nil, "the next zoo's page isn't given the last zoo's animals")
--- a visit's animals are the visit's, armed or not
 id = ask("Lion:g1")
 frames(0.1)
 Fetch.OnWorld("hub-open")

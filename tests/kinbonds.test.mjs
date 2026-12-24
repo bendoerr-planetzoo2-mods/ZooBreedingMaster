@@ -37,7 +37,6 @@ function lagoon({ bonds = true, ok = true, over = {} } = {}) {
 
 const pairOf = (m, x, y) => m.pairs.find(p => (p.a.id === x && p.b.id === y) || (p.a.id === y && p.b.id === x));
 const sev = (m, x, y) => (pairOf(m, x, y) || {}).severity;
-// everything a consumer reads, in order
 const signature = m => ({
     pairs: m.pairs.map(p => `${p.key}:${p.severity}:${p.hab}`),
     counts: m.counts,
@@ -56,7 +55,6 @@ test('held: a bonded son and his mother, a bonded grandson and his grandmother',
     const why = holdReason(pairOf(m, 'leo', 'mum'));
     assert.match(why, /Leo is bonded to Pip/);
     assert.match(why, /won't pair Leo with Mum/);
-    // the held pair that turns into a risk sorts before the one that turns into close kin
     assert.deepEqual(m.pairs.filter(p => p.severity === 'held').map(p => p.unheld), ['risk', 'kin']);
 });
 
@@ -91,7 +89,6 @@ test('a mate briefly away (vet, transport) still holds, only when the game says 
     const here = b => ({ leo: { bond: { mate: 'pip', ring: true, here: b, lock: ['mum', 'granny', 'ada'] } }, pip: away });
     assert.equal(sev(buildKinModel(lagoon({ over: here(true) })), 'leo', 'mum'), 'held');
     assert.equal(sev(buildKinModel(lagoon({ over: here(false) })), 'leo', 'mum'), 'risk');
-    // the trade centre is not "briefly away", whatever the assigned habitat
     const trade = here(true);
     trade.pip = { hab: '', lt: 'trade', loc: 'Trade centre' };
     assert.equal(sev(buildKinModel(lagoon({ over: trade })), 'leo', 'mum'), 'risk');
@@ -119,7 +116,6 @@ test('relatives that are mates stay a risk, with the heart', () => {
 test('covered and future come first, as before', () => {
     let m = buildKinModel(lagoon({ over: { mum: { contra: true } } }));
     assert.equal(sev(m, 'leo', 'mum'), 'covered');
-    // a juvenile son has no bond data; even with one, a young pair stays 'future'
     const s = lagoon();
     s.animals.push(bird('kid', M, ['dad', 'mum'], { juv: true, infertile: true, bond: { mate: 'pip', ring: false, lock: ['mum'] } }));
     m = buildKinModel(s);
@@ -133,8 +129,6 @@ test('an elderly mate makes the bond fragile', () => {
     assert.match(holdReason(p), /Pip is elderly: when the bond ends, this becomes an inbreeding risk/);
 });
 
-// ------------------------------------------------------------ the board
-
 const dest = { bySpecies: { Flamingo: { 5: { ok: true }, 6: { ok: true } } }, habitats: [{ id: '6', name: 'Pond' }] };
 
 test('board: moving the mate away breaks the bond and shows a new risk', () => {
@@ -144,7 +138,6 @@ test('board: moving the mate away breaks the bond and shows a new risk', () => {
     const imp = planImpact(m, after, 'Flamingo');
     assert.equal(imp.risksCreated, 1);
     assert.ok(imp.created.some(p => p.key === pairOf(m, 'leo', 'mum').key));
-    // moving the bonded bird itself clears its bond too: back with mum it is a risk
     const away = simulatePlan(m, [{ id: 'leo', to: '6' }, { id: 'mum', to: '6' }], dest);
     assert.equal(sev(away, 'leo', 'mum'), 'risk');
 });
@@ -161,7 +154,6 @@ test('board: held pairs are listed, counted, and not "fixed" by moves', () => {
     const m = buildKinModel(lagoon());
     const list = speciesList(m);
     assert.equal(list[0].counts.held, 2);
-    // only held pairs: nothing to fix
     assert.deepEqual(suggestPlan(m, 'Flamingo', dest), []);
     const cols = boardColumns(m, 'Flamingo', [], dest);
     const leo = cols.find(c => c.id === '5').animals.find(x => x.a.id === 'leo');
@@ -181,8 +173,6 @@ test('board: a fix never breaks a bond that would expose a relative', () => {
     assert.equal(planImpact(m, after, 'Flamingo').risksCreated, 0);
 });
 
-// ----------------------------------------------------------- alerts
-
 test('alerts: a bond that ends is news, a failed bond pass or the switch is not', () => {
     const before = buildKinModel(lagoon());
     const ended = buildKinModel(lagoon({ over: { pip: { alive: false } } }));
@@ -196,13 +186,9 @@ test('alerts: a bond that ends is news, a failed bond pass or the switch is not'
     const noLock = buildKinModel(lagoon({ over: { leo: { bond: { mate: 'pip', ring: true, lock: [] } } } }));
     assert.equal(sev(noLock, 'leo', 'mum'), 'risk');
     assert.deepEqual(newRisks(before, noLock), []);
-    // a new risk that was never held is not a "bond ended"
     const s = lagoon();
     s.animals.push(bird('bro', M, ['dad', 'mum']));
     const plain = newRisks(before, buildKinModel(s));
     assert.equal(plain.length, 1);
     assert.equal(plain[0].bondEnded, undefined);
 });
-
-// ZBM: PZ2QoL's zoo list filter test (scores.js) is not carried: the zoo
-// list is not ZBM's.

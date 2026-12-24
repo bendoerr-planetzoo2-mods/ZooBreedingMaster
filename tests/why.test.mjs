@@ -1,4 +1,3 @@
-// A run card's Why (why.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -16,10 +15,8 @@ test('to breed: the best mate named in the row, how good their young are and the
     assert.deepEqual(say('To breed with Maddy', pair), ['To breed with Maddy', 'Maddy is her mate in Habitat 2: their young average 84%, 96% at best']);
     assert.deepEqual(say('To breed with Maddy or 2 others', { ...pair, sex: Sex.Male, mates: ['Maddy', 'Nia', 'Zoey'] }),
         ['To breed with Maddy', 'Maddy is his best mate in Habitat 2: their young average 84%, 96% at best', 'Other mates there: Nia and Zoey']);
-    // a young of 100%: its chance, as the Best young column has it
     assert.equal(say('To breed with Maddy', { offspring: 0.9, top: 1, chance: 1 / 16 })[1], 'Maddy is her mate in Habitat 2: their young average 90%, and 1 in 16 is 100%');
     assert.equal(say('To breed with Maddy')[1], 'Maddy is her mate in Habitat 2', 'genes not known');
-    // the mate still too young: the other sex's word
     assert.deepEqual(say('To breed with Kafele or 1 other, from 2.5 years old', { ...pair, mates: ['Kafele', 'Maddy'] }),
         ['To breed with Kafele', 'Kafele is still too young: he breeds from 2.5 years old', 'Their young will average 84%, 96% at best', 'Other mates there: Maddy']);
     assert.equal(say('To breed with Kafele, from 2 years old', { sex: Sex.Male })[1], 'Kafele is still too young: she breeds from 2 years old');
@@ -59,7 +56,6 @@ test('thinned out for its genes: weaker only when they are; with little room kep
 
 test('what became of a move comes first, in the row and in the tooltip', () => {
     assert.deepEqual(say('To breed with Maddy', { ...pair, note: 'waits until Kito has left' }), ['Waits until Kito has left · To breed with Maddy', 'Waits until Kito has left', 'Maddy is her mate in Habitat 2: their young average 84%, 96% at best']);
-    // a reason of some other version: as it is, and the tooltip only with a note
     assert.deepEqual([say('some reason'), say('some reason', { note: 'pregnant' })], [['Some reason'], ['Pregnant · Some reason', 'Pregnant', 'Some reason']]);
 });
 

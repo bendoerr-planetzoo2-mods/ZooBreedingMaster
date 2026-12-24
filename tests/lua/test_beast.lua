@@ -1,6 +1,3 @@
--- BEAST accepts ZBM's registration, through BEAST's own registration code and start-up stand-ins
--- (tests/lua/beast.lua).
-
 local sBEAST = dofile("tests/lua/beast.lua")("skipped: 0 of 1 compared (set BEAST to a BEAST checkout)")
 if not sBEAST then
 	os.exit(0)
@@ -21,7 +18,6 @@ check(tMod ~= nil and tMod.sVersion == "0.1.0", "at version 0.1.0")
 local tSkipped = Beast and Beast.Skipped() or {}
 check(#tSkipped == 0, "no mod skipped" .. (tSkipped[1] and (": " .. tostring(tSkipped[1].sName) .. ", " .. tostring(tSkipped[1].sWhy)) or ""))
 
--- the zoo's key and store through BEAST: the park tick finds the key, the zoo's page gets it
 package.preload["UI.Controllers.HUDUI"] = function() return G.subclass(require("UI2.ViewWrapper")) end
 G.loadPlayer({})
 local sZoo = "zoo-1"
@@ -63,7 +59,6 @@ sKey = askKey(enterPark())
 check(sKey == "f_hub_zoo-2", "in the next zoo, its own: " .. tostring(sKey))
 check(tMod.tStore ~= nil and tMod.tStore.nBudget == 262144, "BEAST takes the store's budget")
 
--- a visit to Animal Storage: through BEAST's own hooks the game's Move Animals screen stays shut for its animals
 local tOpened = {}
 package.preload["Editors.Shared.BaseUIMode"] = function() return { SetNewMode = function(sMode) tOpened[#tOpened + 1] = sMode end } end
 local tFetch = require("ZBM.Fetch")

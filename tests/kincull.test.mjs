@@ -8,7 +8,7 @@ import { makeZoo, SPECIES } from './helpers/zoogen.mjs';
 const M = Sex.Male, F = Sex.Female;
 // gene strings: fertility/immunity count differing loci (hetero), size/longevity good alleles
 const G = q => {
-    const het = 'ABCDEF'.slice(0, q) + 'ABCDEF'.slice(q);   // first q loci differ below
+    const het = 'ABCDEF'.slice(0, q) + 'ABCDEF'.slice(q);
     const f = 'AAAAAA' + 'BBBBBB'.slice(0, q) + 'AAAAAA'.slice(q);
     return { F: f, I: f, S: 'A'.repeat(q) + 'Z'.repeat(6 - q) + 'A'.repeat(q) + 'Z'.repeat(6 - q), L: 'A'.repeat(q) + 'Z'.repeat(6 - q) + 'A'.repeat(q) + 'Z'.repeat(6 - q) };
 };
@@ -126,7 +126,6 @@ test('a 0% fertility gene goes from every habitat, even one with room and from t
     assert.equal(plan.before.zeroFert, 3);
     assert.equal(plan.after.zeroFert, 1);
     assert.equal(plan.poorKept, 1);
-    // the switch turns it off
     assert.equal(cullPlan(model(animals), 'Lemur', INFO, { options: { fill: 1, zeroFertility: false } }).moves.length, 0);
 });
 
@@ -173,7 +172,6 @@ test('the group make-up decides how many breeding males a habitat keeps', () => 
     // 2 fertile males, 6 fertile females, room for 7: one must go
     const big = [an(M, '1', 6), an(M, '1', 5), an(F, '1', 6), an(F, '1', 5), an(F, '1', 5), an(F, '1', 4), an(F, '1', 4), an(F, '1', 3)];
     const room = { social: { max: 7 }, mating: 'polygyny' };
-    // a harem (the mating system alone) keeps one breeding male: the second goes
     const harem = cullPlan(model(big), 'Lemur', room, { options: { fill: 1, keepBest: 0 } });
     assert.deepEqual(harem.moves.map(m => m.id), ['a2']);
     assert.match(harem.moves[0].reason, /harem: one breeding male per habitat/);
@@ -196,7 +194,6 @@ test('the group make-up decides how many breeding males a habitat keeps', () => 
 
 test('a pregnant female is never sent away, not even by the player\'s choice', () => {
     n = 0;
-    // over-full habitat (6 adults, room 3) with a pregnant poor-gene female
     const animals = [an(M, '1', 5), an(F, '1', 1, { preg: true }), an(F, '1', 2), an(F, '1', 3), an(F, '1', 4), an(F, '1', 5)];
     const m = model(animals);
     for (const opts of [{ fill: 0.5 }, { fill: 0.5, genes: 'strict' }, { fill: 1, cullIds: new Set(['a2']) }, { fill: 0.5, oldAlways: true, zeroFertility: true }]) {
@@ -207,10 +204,7 @@ test('a pregnant female is never sent away, not even by the player\'s choice', (
     }
 });
 
-// The game's own limit of one adult male per mixed group (its animal
-// database, MaxMixedMale 1; Plains zebra): a second adult male
-// leaves even a habitat with room. A bachelor group (no adult female) and the
-// player's keeps are left alone.
+// Plains zebra: the game's animal database has MaxMixedMale 1.
 test('one male per group: a second adult male goes even with room', async () => {
     const { groupRule } = await import('../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kinprogramme.js');
     const ZEBRA = { social: { max: 6 }, mating: 'polygyny', sexMax: { male: 1, female: 5 } };
@@ -224,21 +218,16 @@ test('one male per group: a second adult male goes even with room', async () => 
     const one = cullPlan(m, 'Lemur', ZEBRA, { options: { fill: 1 } });
     assert.deepEqual(one.moves.map(x => x.id), ['a2'], 'the weaker male goes');
     assert.match(one.moves[0].reason, /extra male \(harem: one breeding male per habitat\)/);
-    // the player's keep wins: the weaker male kept, the better one (the
-    // habitat's breeding core) gives way
     const kept = cullPlan(m, 'Lemur', ZEBRA, { options: { fill: 1, keepIds: new Set(['a2']) } });
     assert.deepEqual(kept.moves.map(x => [x.id, x.limit, x.yields]), [['a1', true, true]]);
-    // both kept: both stay
     assert.deepEqual(cullPlan(m, 'Lemur', ZEBRA, { options: { fill: 1, keepIds: new Set(['a1', 'a2']) } }).moves, []);
-    // a bachelor group: males only
     n = 0;
     const bach = model([an(M, '2', 6), an(M, '2', 3), an(M, '2', 4)]);
     assert.equal(cullPlan(bach, 'Lemur', ZEBRA, { options: { fill: 1 } }).moves.length, 0, 'no adult female: a bachelor group stays');
 });
 
-// The game's most adults per sex (Requirements_GroupComposition), leopards:
-// one male and one female to a mixed group, one male or two females alone,
-// two adults to a habitat.
+// Leopards (Requirements_GroupComposition): one male and one female to a
+// mixed group, one male or two females alone, two adults to a habitat.
 test("the game's most per sex: two male or two female leopards never share a habitat", async () => {
     const { groupRule } = await import('../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kinprogramme.js');
     const { sexLimit } = await import('../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kincull.js');
@@ -250,23 +239,19 @@ test("the game's most per sex: two male or two female leopards never share a hab
     assert.equal(sexLimit(rule, M, [an(M, '1', 4), an(M, '1', 4)]), 1, 'males alone: one');
     assert.equal(sexLimit(rule, F, [an(F, '1', 4), an(F, '1', 4)]), 2, 'females alone: two');
     assert.equal(sexLimit(groupRule({ social: { max: 6 }, mating: 'polygyny' }), M, [an(M, '1', 4)]), null);
-    // two males alone: the weaker goes, even with room for the habitat's two
     n = 0;
     const bach = cullPlan(model([an(M, '1', 6), an(M, '1', 3)]), 'Lemur', LEOPARD, { options: { fill: 1, ratio: '1:1' } });
     assert.deepEqual(bach.moves.map(x => x.id), ['a2']);
     assert.match(bach.moves[0].reason, /extra male \(the game allows 1 adult male in a group of males only\)/);
     assert.equal(bach.moves[0].limit, true);
-    // a male and two females: the weaker female goes (the breeding core keeps one)
     n = 0;
     const two = cullPlan(model([an(M, '1', 5), an(F, '1', 6), an(F, '1', 3)]), 'Lemur', LEOPARD, { options: { fill: 1, ratio: '1:1' } });
     assert.deepEqual(two.moves.map(x => x.id), ['a3']);
     assert.match(two.moves[0].reason, /extra female \(the game allows 1 adult female in a mixed group\)/);
-    // a male, two females and a male: room 2, each sex's extra goes; nobody else
     n = 0;
     const four = cullPlan(model([an(M, '1', 5), an(M, '1', 2), an(F, '1', 6), an(F, '1', 3)]), 'Lemur', LEOPARD, { options: { fill: 1, ratio: '1:1' } });
     assert.deepEqual(four.moves.map(x => x.id).sort(), ['a2', 'a4']);
     assert.equal(four.habitats[0].target, 2, 'the target never exceeds the room');
-    // without the game's limits: room left, nobody goes
     n = 0;
     assert.equal(cullPlan(model([an(M, '1', 6), an(M, '1', 3)]), 'Lemur', { social: { max: 6 }, mating: 'mixed' }, { options: { fill: 1 } }).moves.length, 0);
 });
@@ -275,12 +260,9 @@ test("the game's most per sex: the player's keep holds its place; Auto mode's ow
     const LEOPARD = { social: { min: 1, max: 2 }, mating: 'mixed', sexMax: { male: 1, female: 1 }, bachelorMax: { male: 1, female: 2 } };
     n = 0;
     const m = model([an(M, '1', 6), an(M, '1', 3)]);
-    // the player's keep (hands off, moved by hand): the weaker male stays,
-    // the better one (the breeding core) gives way
     const kept = cullPlan(m, 'Lemur', LEOPARD, { options: { fill: 1, ratio: '1:1', keepIds: new Set(['a2']) } });
     assert.deepEqual(kept.moves.map(x => [x.id, x.limit, x.yields]), [['a1', true, true]]);
     assert.deepEqual(kept.overLimit, []);
-    // both kept: both stay, the extra one listed
     const both = cullPlan(m, 'Lemur', LEOPARD, { options: { fill: 1, ratio: '1:1', keepIds: new Set(['a1', 'a2']) } });
     assert.deepEqual(both.moves, []);
     assert.deepEqual(both.overLimit, [{ hab: '1', sex: M, limit: 1, ids: ['a2'] }]);
@@ -290,11 +272,8 @@ test("the game's most per sex: the player's keep holds its place; Auto mode's ow
     assert.deepEqual(cooled.overLimit, []);
 });
 
-// The player put a young male (not yet of age) with a female, and Auto mode
-// has moved an older male in. The young
-// one can't go (the player's move), so he holds the habitat's one place for
-// a male and the older one, its breeding core, gives way. Not of age and
-// free to go: the programme places him, Thin out leaves him.
+// The young one can't go (the player's move), so he holds the habitat's one
+// place for a male and the older one gives way.
 test("the game's most per sex: a young male the player put there holds his place", () => {
     const LEOPARD = { social: { min: 1, max: 2 }, mating: 'mixed', sexMax: { male: 1, female: 1 }, bachelorMax: { male: 1, female: 2 } };
     n = 0;
@@ -303,9 +282,7 @@ test("the game's most per sex: a young male the player put there holds his place
     const kept = cullPlan(m, 'Lemur', LEOPARD, { options: { fill: 1, ratio: '1:1', keepIds: new Set(['a2']) } });
     assert.deepEqual(kept.moves.map(x => [x.id, x.limit, x.yields]), [['a1', true, true]]);
     assert.match(kept.moves[0].reason, /extra male \(the game allows 1 adult male in a group of males only\)/);
-    // free to go: Thin out leaves the young one to the programme, the core stays
     assert.deepEqual(cullPlan(m, 'Lemur', LEOPARD, { options: { fill: 1, ratio: '1:1' } }).moves, []);
-    // carried in by a keeper: he holds his place too
     n = 0;
     const carried = model([an(M, '1', 6, { age: 10 }), an(M, '1', 3, { age: 1.5, infertile: true, moving: true, away: 'transit', lt: 'transit' })]);
     assert.deepEqual(cullPlan(carried, 'Lemur', LEOPARD, { options: { fill: 1, ratio: '1:1' } }).moves.map(x => x.id), ['a1']);
@@ -324,9 +301,6 @@ test('one breeding female (*:1): males beyond one for her are extra when a habit
     assert.match(plan.moves[0].reason, /extra male \(one breeding female here: room for 1 breeding male\)/);
 });
 
-// The room by the game's own space rule (info.space: base + per extra
-// animal): the young keep their places, so a habitat full of young sends
-// adults away.
 test("the room counts the young by the game's space rule", () => {
     // water: 80 for the first animal, 10 for each more; 200 holds 13 animals
     const info = n => ({ social: { max: 50 }, mating: 'monogamy', space: { water: { base: 80, per: 10 } },
@@ -369,12 +343,10 @@ test('the pair setting: Free to Normal weigh the bond, High sends the unpaired f
         assert.equal(ids.length, 1, p);
         assert.ok(['a6', 'a7'].includes(ids[0]), `${p}: an unpaired one goes first (${ids})`);
     }
-    // Normal: the bond outweighs a little better genes (a6, a7 one grade up)
     n = 0;
     const close = model(core().concat(pair(), [an(M, '1', 3), an(F, '1', 3)]));
     assert.ok(['a6', 'a7'].includes(cullPlan(close, 'Lemur', MONO(6), { options: { fill: 1 } }).moves[0].id));
     assert.ok(['a4', 'a5'].includes(cullPlan(close, 'Lemur', MONO(6), { options: { fill: 1, pairs: 'free' } }).moves[0].id));
-    // a polygynous species' mates are no bond (only the game's bond makes one)
     n = 0;
     const poly = model(core().concat(pair(), [an(M, '1', 4), an(F, '1', 4)]));
     assert.ok(['a4', 'a5'].includes(cullPlan(poly, 'Lemur', { social: { max: 6 }, mating: 'polygyny', ratio: '1:1' }, { options: { fill: 1, pairs: 'never', ratio: '1:1' } }).moves[0].id));
@@ -391,30 +363,23 @@ test('the pair setting Never: a bonded animal goes only with its mate', () => {
     assert.deepEqual(never.moves, []);
     const kept = new Map(never.habitats[0].keep.map(x => [x.id, x.why]));
     assert.equal(kept.get('a4'), 'bonded to L5 (bonded pairs stay together)');
-    // over its room: the two go together
     const room = cullPlan(m, 'Lemur', MONO(4), { options: { fill: 1, pairs: 'never' } });
     assert.deepEqual(room.moves.map(x => x.id).sort(), ['a4', 'a5']);
     assert.ok(room.moves.some(x => /^goes with its mate L[45] \(bonded pairs stay together\)$/.test(x.reason)));
-    // 2 over its target: the same
     assert.deepEqual(cullPlan(m, 'Lemur', MONO(4), { options: { fill: 0.75, pairs: 'never' } }).moves.map(x => x.id).sort(), ['a4', 'a5']);
-    // a mate that can't go holds the pair: the player's keep
     assert.deepEqual(cullPlan(m, 'Lemur', MONO(4), { options: { fill: 1, pairs: 'never', keepIds: new Set(['a5']) } }).moves, []);
-    // the player's own send still splits (a habitat with room)
     assert.deepEqual(cullPlan(m, 'Lemur', MONO(5), { options: { fill: 1, pairs: 'never', cullIds: new Set(['a4']) } }).moves.map(x => x.id), ['a4']);
 });
 
 test('the pair setting Never: the gene rules and the game\'s most per sex take the mate too', () => {
     n = 0;
-    // a 0% fertility gene: the mate goes with it (room for all)
     const zf = model(core().concat([an(M, '1', 2, { mates: ['a5'], genes: ZF(2) }), an(F, '1', 4, { mates: ['a4'] })]));
     const gene = cullPlan(zf, 'Lemur', MONO(9), { options: { fill: 1, pairs: 'never' } });
     assert.deepEqual(gene.moves.map(x => [x.id, x.reason]), [['a4', '0% fertility genes'], ['a5', 'goes with its mate L4 (bonded pairs stay together)']]);
     assert.deepEqual(cullPlan(zf, 'Lemur', MONO(9), { options: { fill: 1 } }).moves.map(x => x.id), ['a4'], 'Normal: it goes alone');
-    // ... unless the mate can't go: then both stay
     const held = cullPlan(zf, 'Lemur', MONO(9), { options: { fill: 1, pairs: 'never', keepIds: new Set(['a5']) } });
     assert.deepEqual(held.moves, []);
     assert.equal(held.poorKept, 1);
-    // the game allows one adult male: the extra one's mate goes with him
     n = 0;
     const lim = model(core().concat(pair()));
     const one = { social: { max: 9 }, mating: 'monogamy', sexMax: { male: 1, female: 8 } };
@@ -423,10 +388,6 @@ test('the pair setting Never: the gene rules and the game\'s most per sex take t
     assert.deepEqual(cullPlan(lim, 'Lemur', one, { options: { fill: 1 } }).moves.map(x => x.id), ['a4'], 'Normal: he goes alone');
 });
 
-// Packs (only the leader male and female mate: African wild dog...): the
-// breeding core is the leaders, relatives lower no keep value (only the
-// leaders mate), and one that does not lead goes before it is too old to
-// breed, while it can still be traded (an elderly one can only be rehomed).
 const PACK = room => ({ social: { max: room }, mating: 'monogamy', leaderMale: true, leaderFemale: true });
 
 test('packs: the leaders are the breeding core; relatives in the pack count for nothing', () => {
@@ -440,7 +401,6 @@ test('packs: the leaders are the breeding core; relatives in the pack count for 
     const h = plan.habitats[0];
     assert.equal(h.keep.find(k => k.id === 'a1').why, 'leads its pack (only the leaders breed)');
     assert.equal(h.keep.find(k => k.id === 'a2').why, 'leads its pack (only the leaders breed)');
-    // without a leader flag the eldest leads
     n = 0;
     const eldest = [an(M, '1', 2, { age: 8 }), an(M, '1', 6, { age: 3 }), an(F, '1', 3, { age: 7 }), an(F, '1', 6, { age: 3 }), an(F, '1', 1, { age: 2 })];
     const e = cullPlan(model(eldest), 'Lemur', PACK(4), { options: { fill: 1, keepBest: 0 } });
@@ -458,14 +418,9 @@ test('packs: one that does not lead goes before it is too old to breed; the lead
     assert.match(plan.moves[0].reason, /^fertile for about 1 year more, and it does not lead its pack: it goes while it can still be traded$/);
     assert.deepEqual(cullPlan(model(animals), 'Lemur', PACK(9), { options: { fill: 1, retireYears: 0 } }).moves, [], 'off');
     assert.deepEqual(cullPlan(model(animals), 'Lemur', PACK(9), { options: { fill: 1, keepIds: new Set(['a3']) } }).moves, [], "the player's keep stays");
-    // not a pack: nobody
     assert.deepEqual(cullPlan(model(animals), 'Lemur', { social: { max: 9 }, mating: 'monogamy' }, { options: { fill: 1 } }).moves, []);
 });
 
-// Herd (opts.herd, Auto mode's AUTO_CULL): the species' adults are held to
-// their habitats' targets together, and who goes is chosen across the herd
-// by own grades (habitat by habitat, a third of the animals sent away in
-// simulations were above the herd's average).
 const ROOMY = { social: { max: 10 }, mating: 'polygyny' };
 
 test('herd: the herd\'s weakest go, from any habitat; a better habitat keeps more than its target', () => {
@@ -484,7 +439,6 @@ test('herd: the herd\'s weakest go, from any habitat; a better habitat keeps mor
     const h1 = herd.habitats.find(h => h.hab === '1');
     assert.equal(h1.keptAdults, 7, 'up to its room');
     assert.ok(herd.after.gene > today.after.gene, 'the herd keeps better genes');
-    // never below a habitat's floor (the breeding core): a third over, the good habitat gives one
     const more = animals.concat([an(F, '1', 4)]);
     const p = cullPlan(model(more), 'Lemur', ROOMY, { options: Object.assign({ herd: true }, opts) });
     assert.deepEqual(p.moves.map(m => m.id), ['a12', 'a11', 'a7']);
@@ -503,7 +457,6 @@ test('herd: a habitat over its room gives up its own', () => {
 
 test('herd: the old and infertile go first, then males beyond the make-up, then by own grades', () => {
     n = 0;
-    // the herd is 2 over: the old female and the extra male go, not the weak females
     const animals = [an(M, '1', 6), an(M, '1', 5), an(F, '1', 6), an(F, '1', 6), an(F, '1', 2), an(F, '1', 3), an(F, '1', 6, { age: 17, ageQ: 3, infertile: true }),
         an(M, '2', 4), an(F, '2', 4), an(F, '2', 4), an(F, '2', 1), an(F, '2', 2)];
     const p = cullPlan(model(animals), 'Lemur', ROOMY, { options: { fill: 0.5, herd: true, keepBest: 0 } });
@@ -527,7 +480,6 @@ test('herd: packs keep their leaders and the young; a best strand\'s last carrie
     assert.equal(h2.keep.find(k => k.id === 'a10').why, 'the last carrier of the best Longevity strand (6/6)');
     assert.equal(h2.keep.find(k => k.id === 'a8').why, 'leads its pack (only the leaders breed)');
     assert.ok(h2.keep.some(k => k.id === 'a13'), 'the young stay');
-    // pregnant, the player's keep: the next weakest go instead (habitat 2 is at its floor: from habitat 1)
     const held = cullPlan(model(animals.map(a => (a.id === 'a12' ? Object.assign({}, a, { preg: true }) : a))), 'Lemur', PACK(10), { options: Object.assign({ keepIds: new Set(['a11']) }, opts) });
     assert.deepEqual(held.moves.map(m => m.id).sort(), ['a5', 'a6'], JSON.stringify(held.moves));
 });
@@ -541,15 +493,12 @@ test('herd: Never sends a bonded pair only together, and only with the herd 2 ov
         const a = good.map(q => an(q === 6 && n === 0 ? M : F, '1', q));
         return a.concat([an(M, '2', 3), an(F, '2', 3), an(F, '2', 3), an(M, '2', 1, { mates: ['p2'] }), an(F, '2', 1, { mates: ['p1'] })].map((x, i) => (i >= 3 ? Object.assign(x, { id: 'p' + (i - 2) }) : x)));
     };
-    // the herd is 1 over (habitat 1 one under): the pair stays
     const one = cullPlan(model(zoo([6, 6])), 'Lemur', MONO, { options: opts });
     assert.deepEqual(one.moves, []);
     assert.match(one.habitats.find(h => h.hab === '2').keep.find(k => k.id === 'p1').why, /^bonded to /);
-    // 2 over: the pair goes together
     const two = cullPlan(model(zoo([6, 6, 6])), 'Lemur', MONO, { options: opts });
     assert.deepEqual(two.moves.map(m => m.id).sort(), ['p1', 'p2'], JSON.stringify(two.moves));
     assert.ok(two.moves.some(m => /goes with its mate/.test(m.reason)));
-    // 3 over: the unpaired one first, though better
     const three = cullPlan(model(zoo([6, 6, 6, 5])), 'Lemur', MONO, { options: opts });
     assert.deepEqual(three.moves.map(m => m.id), ['a4', 'p1', 'p2'], JSON.stringify(three.moves));
 });
@@ -563,7 +512,6 @@ test('herd: every mating system keeps its guards, and no herd send is better tha
         leaderFemale: sp => ({ mating: 'polygyny', leaderFemale: true }),
     };
     let herdSends = 0;
-    // a 0% fertility gene goes from the breeding core too
     const poorGenes = a => a.genes.F.slice(0, 6) === a.genes.F.slice(6);
     for (let seed = 1; seed <= 30; seed++) {
         const z = makeZoo(seed, { species: ['Lion', 'Wolf', 'Zebra', 'Lemur'], habitats: 5 });
@@ -584,13 +532,11 @@ test('herd: every mating system keeps its guards, and no herd send is better tha
                 if (info.leaderMale) {
                     for (const h of new Set(all.map(a => a.hab))) {
                         for (const s of [Sex.Male, Sex.Female]) {
-                            // (one too old to breed goes, as habitat by habitat)
                             const l = packLeaderOf(all.filter(a => a.hab === h), s);
                             assert.ok(!l || !breedsNow(l) || poorGenes(l) || !sent.has(l.id), `${at}: the leader ${l && l.id} stays`);
                         }
                     }
                 }
-                // the habitats' floor: the breeding core (3) or the game's smallest group, at most the target
                 const floorOf = h => Math.min(h.target, Math.max(3, social.min));
                 const free = p.habitats.flatMap(h => h.keep.filter(k => !k.why && !m.animals.get(k.id).juv && h.keptAdults > floorOf(h)));
                 for (const x of p.moves.filter(x => /than the rest of the herd/.test(x.reason))) {

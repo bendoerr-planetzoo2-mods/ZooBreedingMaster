@@ -1,5 +1,3 @@
-// ZBM's stylesheet (css/mods/zbm.css) writes nothing the game's UI engine doesn't support or the game never writes, and
-// every class the page's code gives an element is styled there (or is BEAST's); the card's columns fit its width.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -26,7 +24,7 @@ test('every ZBM class the page uses has a style, and every style a use', () => {
     const built = { ZBM_mark_: ['done', 'none', 'run', 'next'], ZBM_chip_: ['plan', 'old', 'run'], ZBM_c_: ['state', 'sex', 'animal', 'from', 'to', 'why', 'average', 'best'], ZBM_h_: ['open', 'date', 'kind', 'state', 'figure', 'best', 'count'], ZBM_pill_: ['good', 'warn', 'bad', 'none'] };
     for (const c of ['up', 'down', 'good', 'warn']) used.add(`ZBM_${c}`);     // the trend arrow's (card.js change)
     for (const p of parts) for (const x of built[p]) used.add(p + x);
-    const plain = new Set(['ZBM_mark_done', 'ZBM_pill_none']);      // the mark as it is
+    const plain = new Set(['ZBM_mark_done', 'ZBM_pill_none']);
     assert.deepEqual([...used].filter(c => !parts.includes(c) && !styled.has(c) && !plain.has(c)).sort(), []);
     assert.deepEqual([...styled].filter(c => !used.has(c)).sort(), []);
 });

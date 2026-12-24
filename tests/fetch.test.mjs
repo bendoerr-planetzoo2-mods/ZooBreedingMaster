@@ -1,4 +1,3 @@
-// Animals from storage: the zoo page's ask (fetch.js) and the hub page's part of the visit (hub.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFetch, SILENT_MS } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/fetch.js';
@@ -36,7 +35,7 @@ test('the ask: one at a time, its answer by GUID, silence ends it', async () => 
     const four = f.bring([{ guid: 'c', species: 'Lion' }]);
     t.tick(SILENT_MS);
     assert.deepEqual([(await four).why, f.busy()], ['No answer from the game', false]);
-    f.onAnswer('f4', 'c=1', '');        // too late: nobody waits
+    f.onAnswer('f4', 'c=1', '');
 });
 
 const row = (slot, over = {}) => ({ context: ['hubAnimalsData', 'animalStorageData', 'list', slot], values: Object.assign({ isShoal: false, isMoving: false, auctionTimerSeconds: 0 }, over) });

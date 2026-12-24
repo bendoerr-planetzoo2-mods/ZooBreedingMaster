@@ -67,7 +67,6 @@ test('speed: a simulated plan reuses the pedigree and gives the same model as a 
     const facts = x => x.pairs.map(p => [p.key, p.hab, p.severity, p.tier, p.kinship, JSON.stringify(p.rel), p.mated]);
     assert.deepEqual(facts(after), facts(fresh));
     assert.deepEqual(after.counts, fresh.counts);
-    // boardColumns with the simulation handed in = building it itself
     const strip = cols => cols.map(c => [c.id, c.kind, c.animals.map(x => [x.a.id, x.severity, x.planned]), c.leaving.map(x => x.a.id), c.risk]);
     assert.deepEqual(strip(boardColumns(m, 'Lion', plan, null, { after })), strip(boardColumns(m, 'Lion', plan, null)));
 });
@@ -88,7 +87,7 @@ test('simulation and impact: moving the sister fixes both risks', () => {
     assert.equal(impact.after.risk, 0);
     assert.equal(after.animals.get('k2').hab, '3');
     assert.equal(after.animals.get('k2').loc, 'Plains Habitat');
-    assert.equal(m.animals.get('k2').hab, '1');                    // the real model is untouched
+    assert.equal(m.animals.get('k2').hab, '1');
 });
 
 test('impact: a pair moved together stays a risk (moved, not new)', () => {
@@ -119,13 +118,13 @@ test('board columns after a plan', () => {
     const plains = byId.get('3');
     assert.ok(plains.animals.some(x => x.a.id === 'k2' && x.planned === 'in'));
     assert.equal(plains.counts.females, 2);
-    assert.equal(byId.get('4').animals.length, 0);                 // suitable, still empty
+    assert.equal(byId.get('4').animals.length, 0);
     assert.equal(byId.get('4').name, 'Grassland Habitat');
-    assert.equal(byId.has('2'), false);                            // unsuitable and empty: not offered
+    assert.equal(byId.has('2'), false);
     assert.equal(byId.get(TRADE).kind, 'trade');
     assert.deepEqual(byId.get(TRADE).animals.map(x => x.a.id), ['tc']);
     assert.deepEqual(byId.get('away').animals.map(x => x.a.id), ['away']);
-    assert.ok(cols.slice(0, 2).every(c => c.animals.length > 0));  // occupied habitats first
+    assert.ok(cols.slice(0, 2).every(c => c.animals.length > 0));
     assert.equal(byId.get('1').risk.risk, 0);
 });
 
@@ -134,7 +133,7 @@ test('plan editing: move, move back, prune', () => {
     let plan = setMove(m, [], 'k2', '3');
     plan = setMove(m, plan, 'k1', '4');
     assert.equal(plan.length, 2);
-    plan = setMove(m, plan, 'k2', '1');                            // back home
+    plan = setMove(m, plan, 'k2', '1');
     assert.deepEqual(plan, [{ id: 'k1', to: '4' }]);
     const snap = zoo();
     snap.animals.find(a => a.id === 'k1').moving = true;
@@ -150,10 +149,9 @@ test('plan problems: unsuitable habitat, no trade centre', () => {
     assert.equal(p.length, 2);
     assert.match(p[0].text, /Too cold/);
     assert.match(p[1].text, /cannot be moved/);
-    // the trade centre is resolved when the move is made, so it is never a plan problem
     assert.equal(planProblems(m, [{ id: 'k2', to: TRADE }], Object.assign({}, DEST, { tradeCentre: null })).length, 0);
     const cols = boardColumns(m, 'Lion', [], Object.assign({}, DEST, { tradeCentre: null }));
-    assert.ok(cols.some(c => c.id === TRADE && c.name === 'Trade Centre'));   // name from the kin snapshot
+    assert.ok(cols.some(c => c.id === TRADE && c.name === 'Trade Centre'));
 });
 
 test('suggestions: the fewest moves that clear the risks', () => {
@@ -165,13 +163,13 @@ test('suggestions: the fewest moves that clear the risks', () => {
     const after = simulatePlan(m, plan, DEST);
     assert.equal(after.pairs.filter(p => p.species === 'Lion' && p.severity === 'risk').length, 0);
     assert.match(plan[0].reason, /2 related pairs fewer/);
-    assert.deepEqual(suggestPlan(m, 'Tiger', DEST), []);           // nothing to fix
-    assert.deepEqual(suggestPlan(m, 'Lion', { bySpecies: {} }), []); // nowhere to go
+    assert.deepEqual(suggestPlan(m, 'Tiger', DEST), []);
+    assert.deepEqual(suggestPlan(m, 'Lion', { bySpecies: {} }), []);
 });
 
 test('suggestions prefer a habitat with an unrelated partner', () => {
     const snap = zoo();
-    snap.animals.find(a => a.id === 'm').hab = '4';                // the unrelated male now in Grassland
+    snap.animals.find(a => a.id === 'm').hab = '4';
     snap.animals.find(a => a.id === 'm').loc = 'Grassland Habitat';
     snap.habitats.push({ id: '4', name: 'Grassland Habitat' });
     const m = buildKinModel(snap);
@@ -182,14 +180,11 @@ test('suggestions prefer a habitat with an unrelated partner', () => {
 
 test('assignments: suggestions only into the species own habitats, never into others', () => {
     const m = buildKinModel(zoo());
-    // Grassland (4) is assigned to lions: the only place a lion is suggested into
     let plan = suggestPlan(m, 'Lion', DEST, { assignments: { '4': ['Lion'] } });
     assert.equal(plan.length, 1);
     assert.equal(plan[0].to, '4');
-    // Plains (3) and Grassland (4) belong to zebras: nowhere left for the lion
     plan = suggestPlan(m, 'Lion', DEST, { assignments: { '3': ['Zebra'], '4': ['Zebra'] } });
     assert.deepEqual(plan, []);
-    // Plains (3) for zebras only: the lion goes to the free Grassland
     plan = suggestPlan(m, 'Lion', DEST, { assignments: { '3': ['Zebra'] } });
     assert.equal(plan[0].to, '4');
     assert.deepEqual(assignedHabitatsOf({ '4': ['Lion'], '3': ['Zebra', 'Lion'] }, 'Lion').sort(), ['3', '4']);
@@ -205,17 +200,15 @@ test('assignments on the board: own, reserved, intruders, plan warnings', () => 
     const byId = new Map(cols.map(c => [c.id, c]));
     assert.equal(byId.get('1').mine, true);
     assert.equal(byId.get('3').reservedOther, true);
-    assert.deepEqual(byId.get('3').intruders, [{ species: 'Lion', count: 2 }]);   // lions in a zebra habitat
-    assert.ok(byId.has('9'));                                                     // assigned: shown even when empty
-    assert.equal(cols[0].mine, true);                                             // own habitats first
+    assert.deepEqual(byId.get('3').intruders, [{ species: 'Lion', count: 2 }]);
+    assert.ok(byId.has('9'));
+    assert.equal(cols[0].mine, true);
     const probs = planProblems(m, [{ id: 'k2', to: '3' }], DEST, { assignments });
     assert.ok(probs.some(p => p.warn && /assigned to Zebra/.test(p.text)));
 });
 
 // Four full siblings in one habitat, one unrelated female and one unrelated
-// male in two others, and an empty habitat. The old suggestions parked all
-// the males in one habitat and the females in another; now every move must
-// make or keep breeding pairs.
+// male in two others, and an empty habitat.
 function siblings() {
     const g = { F: 'CCCCCCDDDDDD', I: 'CCCCCCDDDDDD' };
     return {
@@ -239,10 +232,8 @@ test('suggestions keep habitats mixed and breeding', () => {
     assert.equal(after.pairs.filter(p => p.severity === 'risk').length, 0);
     for (const hab of ['1', '3', '4', '5']) {
         const b = breedingPairs(after, hab, 'Lion');
-        // no habitat with two or more adults of one sex and none of the other
         assert.ok(!(b.males + b.females >= 2 && (b.males === 0 || b.females === 0)), `habitat ${hab}: ${b.males} males, ${b.females} females`);
     }
-    // the moved animals found partners
     assert.ok(breedingPairs(after, '3', 'Lion').pairs >= 1);
     assert.ok(breedingPairs(after, '4', 'Lion').pairs >= 1);
     assert.ok(plan.every(mv => /breeding pair/.test(mv.reason)), JSON.stringify(plan));
@@ -269,10 +260,8 @@ test('breeding pairs count only fertile, unrelated adults', () => {
     assert.equal(breedingPairs(m, '3', 'Lion').pairs, 1);
 });
 
-// ----------------------------------------- saved assignments across a reload
-// Habitat entity ids are handed out afresh when a zoo loads. Saved
-// assignments must follow their habitat (name, residents, the game's habitat
-// id), never a stale entity id: that made ghost columns on the Species board.
+// Habitat entity ids are handed out afresh when a zoo loads, so a saved
+// assignment follows its habitat's name, residents and the game's habitat id.
 
 const P = (id, name, guids = [], hid = null) => ({ id, name, names: new Set([name.toLowerCase()]), hid, guids });
 
@@ -322,7 +311,6 @@ test('saved assignments: an id the player clicked in this load wins over names',
     const saved = { '5': { species: ['Lion'], name: 'Pen', seen: 'this.1' } };
     const now = [P('5', 'Pen B'), P('6', 'Pen')];
     assert.deepEqual(Array.from(assignmentsFromSection(saved, now, 'this.1').keys()), ['5']);
-    // in a later load the same id means nothing
     assert.deepEqual(Array.from(assignmentsFromSection(saved, now, 'next.1').keys()), ['6']);
 });
 
@@ -342,7 +330,6 @@ test("saved assignments: re-keyed to today's ids; a habitat not found is kept a 
     assert.equal(Object.values(s).find(e => e.name === 'Gone').miss, 2);
     s = rekeyAssignments(s, now, 'L.3');
     assert.deepEqual(Object.keys(s), ['512'], 'dropped after three loads without its habitat');
-    // no habitat list (not scanned yet): nothing is touched
     assert.deepEqual(rekeyAssignments(saved, [], 'L.4'), saved);
 });
 
@@ -360,7 +347,6 @@ test('saved assignments: no miss is counted when the scan has no full habitat li
     assert.ok(empty, 'kept: four loads without a habitat list never drop it');
     assert.equal(empty.miss, undefined);
     assert.ok(s['1'] && s['1'].name === 'Savannah', 'the habitat it can see is still re-keyed');
-    // with the full list it is found again
     const back = rekeyAssignments(s, habitatPrints(withHabs), 'L.5', { countMisses: true });
     assert.deepEqual(Object.keys(back).sort(), ['1', '2']);
 });
@@ -415,7 +401,6 @@ test('board columns: stored adults in the trade column skip park animals, counts
     assert.ok(!ids.includes('sgT1'), 'other species are left out');
     assert.equal(m.animals.size, zoo().animals.length, 'model.animals untouched');
     for (const c of cols) if (c.kind !== 'trade') assert.equal(c.stored, undefined);
-    // kin badges from the merged pedigree
     const by = new Map(trade.stored.map(x => [x.a.id, x]));
     assert.equal(by.get('sgS2').severity, 'risk');
     assert.deepEqual(by.get('sgS2').pairs.map(p => p.other.id).sort(), ['a', 'k1']);
@@ -425,17 +410,13 @@ test('board columns: stored adults in the trade column skip park animals, counts
     assert.equal(by.get('sgS5').severity, 'covered', 'too old: covered');
     assert.equal(ids[ids.length - 1], 'sgS4', 'worst first, unrelated last');
     assert.equal(storedCards(m, 'Lion', stored), storedCards(m, 'Lion', stored), 'cached per model and answer');
-    // no answer, an error, an empty list: an empty list, nothing else changes
     for (const s of [null, normalizeStored({ species: 'Lion', error: 'notfranchise' }), normalizeStored({ species: 'Lion', animals: [] })]) {
         const c2 = boardColumns(m, 'Lion', plan, DEST, { stored: s });
         assert.deepEqual(c2.find(c => c.kind === 'trade').stored, []);
     }
-    // an id the park already has is skipped too
     const sameId = normalizeStored({ species: 'Lion', animals: [{ id: 'tc', guid: 'gNEW', name: 'Same id', species: 'Lion', sex: M, maturity: 2 }] });
     assert.deepEqual(storedCards(m, 'Lion', sameId), []);
 });
-
-// ------------------------------------------------ pregnant animals stay
 
 test('suggest fixes never moves a pregnant animal', () => {
     // the siblings again: f1 pregnant. Without her pregnancy a sister may move;
@@ -448,7 +429,6 @@ test('suggest fixes never moves a pregnant animal', () => {
     const plan = suggestPlan(m, 'Lion', DEST4);
     assert.ok(plan.length > 0);
     assert.ok(!plan.some(mv => mv.id === 'f1'), JSON.stringify(plan));
-    // both sisters pregnant: neither moves
     snap.animals = snap.animals.map(a => (a.id === 'f2' ? Object.assign({}, a, { preg: true }) : a));
     const m2 = buildKinModel(snap);
     assert.ok(!suggestPlan(m2, 'Lion', DEST4).some(mv => mv.id === 'f1' || mv.id === 'f2'));
@@ -458,20 +438,17 @@ test('a pregnant animal in a plan: by hand a warning, from a plan a problem', ()
     const z = zoo();
     z.animals = z.animals.map(a => (a.id === 'k2' ? Object.assign({}, a, { preg: true }) : a));
     const m = buildKinModel(z);
-    // planned by hand (drag, Move N here): kept with byPlayer, a warning only
     const hand = setMove(m, [], 'k2', '3', { byPlayer: true });
     assert.deepEqual(hand, [{ id: 'k2', to: '3', byPlayer: true }]);
     const pw = planProblems(m, hand, DEST).filter(p => p.id === 'k2');
     assert.equal(pw.length, 1);
     assert.equal(pw[0].warn, true);
     assert.match(pw[0].text, /pregnant: the game lets you move her/);
-    // from a generated plan: a problem that says the run skips it
     const gen = setMove(m, [], 'k2', '3');
     assert.deepEqual(gen, [{ id: 'k2', to: '3' }]);
     const pp = planProblems(m, gen, DEST).filter(p => p.id === 'k2');
     assert.equal(pp.length, 1);
     assert.ok(!pp[0].warn);
     assert.match(pp[0].text, /Run skips this move/);
-    // prunePlan keeps it (the run says why it skips it)
     assert.equal(prunePlan(m, gen).length, 1);
 });

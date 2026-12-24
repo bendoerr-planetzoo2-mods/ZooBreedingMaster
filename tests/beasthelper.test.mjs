@@ -1,6 +1,5 @@
-// The BEAST helper (tests/helpers/beast.mjs): whether a test that runs BEAST's own code skips, runs or fails, by
-// BEAST, CI and BEAST_REQUIRED. Each case sets the keys it names and deletes the rest: `process.env.X = undefined`
-// stores the string "undefined", and CI itself sets CI.
+// Each case sets the keys it names and deletes the rest: `process.env.X = undefined` stores the string "undefined", and CI
+// itself sets CI.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -8,7 +7,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beast, beastRequired } from './helpers/beast.mjs';
 
-// A stand-in checkout holding the one file the cases ask for.
 const DIR = mkdtempSync(path.join(tmpdir(), 'beast-'));
 mkdirSync(path.join(DIR, 'a'));
 writeFileSync(path.join(DIR, 'a', 'f.js'), '');

@@ -1,4 +1,3 @@
--- The registration (AddBEASTMod).
 local nFailed = 0
 local function check(bOk, sWhat)
 	if bOk then
@@ -9,7 +8,6 @@ local function check(bOk, sWhat)
 	end
 end
 
--- the game's module(...): a table kept in package.loaded under the name
 function module(sName)
 	local t = package.loaded[sName] or {}
 	package.loaded[sName] = t
@@ -54,7 +52,6 @@ for sWhere, t in pairs({ park = tMod.park or {}, hub = tMod.hub or {} }) do
 	end
 end
 
--- the hooks reach ZBM.Fetch
 local tHooks = {}
 tEntry.AddBEASTHooks(function(t) tHooks[t.func] = t end)
 local tCalls = {}

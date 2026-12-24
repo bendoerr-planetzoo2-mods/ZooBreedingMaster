@@ -24,8 +24,6 @@ const TUNES = [
     ['average', {}],
     ['spread', { goal: 'ceiling', relatedPenalty: 'avoid', kinRule: 'genes', bondBreakCost: 'high', spareOut: 'stay', lineBonus: 'off', outsiderCost: 'mid' }],
 ];
-// Auto's settings for a species: the defaults, and Strict with no
-// breeders from the trade centre
 const SETTINGS = [
     ['defaults', {}],
     ['strict', { fill: 'strict', trade: false }],
@@ -40,9 +38,7 @@ const noRoom = info => {
     for (const h of Object.values(out.habitats || {})) delete h.available;
     return out;
 };
-// the search: Standard (the default), a global setting in ZBM
 const GLOBALS = {};
-// as PZ2QoL keeps the same choices: Room when the game gives none at 4
 const pz2qolTune = tune => Object.assign({}, tune, { defaultCapacity: '4' });
 
 // Pair bonds, as the game's bond pass gives them (kincore.js, the shape of
@@ -111,7 +107,6 @@ test('parity: ZBM plans as PZ2QoL at d9e56bf on the seeded zoos', { skip: REF.sk
         tune: await REF.load('kinprogtune.js'),
     };
     let compared = 0;
-    // one zoo's species through both planners: every case's plan (ZBM's), by name
     const compare = (z, label) => {
         const plans = {};
         const mine = buildKinModel(copy(z.snap));
@@ -142,7 +137,6 @@ test('parity: ZBM plans as PZ2QoL at d9e56bf on the seeded zoos', { skip: REF.sk
                 plans[`${sp} ${tName} Thin out`] = ca;
                 compared++;
             }
-            // no room from the game: the starting tuning, Auto with the defaults and the programme
             const zt = runTuning(START_TUNING, GLOBALS);
             const pt = pz2qolTune(START_TUNING);
             const bare = noRoom(z.info[sp]);

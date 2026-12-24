@@ -1,12 +1,8 @@
-// Find a habitat's page code (storagesend.js), as PZ2QoL's tests/uiharness/kin_storagesend.mjs checked it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSendButton, createSendRun, findSendRow, OWN_SEND_MS, SEND_LABEL, TOOLTIP } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/storagesend.js';
 import { fakeDocument } from './helpers/dom.mjs';
 
-// ------------------------------------------------------------- Animal Storage
-
-// the game's preact.h and Button, as plain vnodes
 const h = (nodeName, attributes, ...children) => ({ nodeName, attributes: attributes || {}, children: children.flat() });
 const Button = function Button() {};
 const ButtonTutorial = function ButtonTutorial() {};
@@ -37,7 +33,6 @@ function hub(over = {}) {
     return { b, on, sent, reports, later: ms => { now += ms; } };
 }
 
-// our row in the actions: the one right after the Send to Zoo row
 function ours(p) {
     const out = p.onGetActionsContent(p.state);
     const hit = findSendRow(out);
@@ -96,10 +91,8 @@ test('Animal Storage: one press arms Lua for the selection, then presses the gam
     assert.deepEqual(t.sent, [['ZBM_SendArm', '70'], ['the game\'s Send to Zoo']], 'the count first, so Lua knows the animals before the game sends them');
     t.sent.pop();
     assert.equal(p.sends, 1, 'the panel\'s own Send to Zoo, once');
-    // the game's Send to Zoo event that follows is the button's
     t.on.AnimalStorage_SendToZoo(ids);
     assert.equal(t.sent.length, 1);
-    // later, the game's own Send to Zoo or Return to Zoo: the arm is dropped
     t.later(OWN_SEND_MS + 1);
     t.on.AnimalStorage_SendToZoo(ids);
     t.on.AnimalStorage_ReturnToZoo(ids);
@@ -116,13 +109,9 @@ test('Animal Storage: a panel whose actions it can\'t read turns the button off 
     assert.match(t.reports[0], /^error "Find a habitat" is off: no h$/);
 });
 
-// ------------------------------------------------------------- the zoo
-
 const hab = (id, extra = {}) => Object.assign({ id: String(id), name: `Habitat ${id}`, ok: true, reach: true, total: 5, same: 0, crowded: false }, extra);
 const facts = (extra = {}) => Object.assign({ id: '7', guid: 'g7', name: 'Kesi', species: 'Lion', alive: true, lt: 'trade', moving: false, assigned: '', busy: false, mode: 'franchise', parentHabs: [], habitats: [] }, extra);
 
-// a fake zoo: the place answers, moves that put an animal on its way (or are refused), a clock that only moves when the run
-// waits
 function zoo(animals, o = {}) {
     let now = 0;
     const on = {}, sent = [], asked = [], moves = [], reports = [];

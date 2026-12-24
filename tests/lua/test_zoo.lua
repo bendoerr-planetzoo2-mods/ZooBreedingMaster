@@ -1,4 +1,3 @@
--- ZBM.Zoo on a fake game: the open zoo's key.
 local nFailed = 0
 local function check(bOk, sWhat)
 	if bOk then
@@ -15,7 +14,6 @@ function module(sName)
 	return t
 end
 
--- the game: P is the open park, nil outside one
 local nTime, P, nLookups = 100, nil, 0
 api = {
 	time = { GetTotalTimeUnscaled = function() return nTime end },
@@ -39,7 +37,6 @@ local fnFile = assert(loadfile("pack/ZooBreedingMaster/Main/zbm.zoo.lua"))
 fnFile("ZBM.Zoo")
 local Zoo = package.loaded["ZBM.Zoo"]
 
--- a page, as the game's view
 local tSent, fnAsk = {}, nil
 Zoo.Attach({
 	AddEventListener = function(_, sEvent, _, fn)

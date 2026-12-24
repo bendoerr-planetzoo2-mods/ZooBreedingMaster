@@ -1,4 +1,3 @@
-// The tooltips of the settings and the figures (tips.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
@@ -41,12 +40,9 @@ test('brief: at most two lines, none over 110 letters, no full stop at the end',
 test('what they say of the planner is so', () => {
     for (const f of FILL_STEPS.slice(1)) assert.equal(CHOICE_TIPS.fill[f.id], `${Math.round(f.fill * 100)}% of the room`);
     assert.equal(FILL_STEPS[0].fill, 0);
-    // Moves, from the fewest to any gain
     assert.deepEqual(PROGRAMME_STEPS.map(s => s.cost), [0.15, 0.08, 0.04, 0]);
-    // Join a settled group as Moves: free at Best genetics, else Low
     const low = PROGRAMME_TUNING.find(t => t.key === 'outsiderCost').choices.find(c => c.id === 'low').value.outsiderCost;
     assert.deepEqual(PROGRAMME_STEPS.map(s => (s.outsider == null ? PROGRAMME_DEFAULTS.outsiderCost : s.outsider)), [low, low, low, 0]);
-    // Close kin from: a family of four generations
     const an = (guid, par = []) => ({ id: guid, guid, name: guid, species: 'Lion', sex: 0, par });
     const ped = new Pedigree(normalizeSnapshot({ animals: [an('g1'), an('g2'), an('ma', ['g1', 'g2']), an('aunt', ['g1', 'g2']), an('x'), an('y'), an('z'), an('me', ['ma', 'x']), an('half', ['ma', 'y']), an('cousin', ['aunt', 'z']), an('w'), an('child', ['cousin', 'w'])] }));
     const least = id => { const r = ped.relation('me', id); return r.game ? 'always' : r.kinship; };
@@ -54,7 +50,6 @@ test('what they say of the planner is so', () => {
 });
 
 test('whom Thin out sends from a habitat with room to spare: the ones its tooltip names, and no others', () => {
-    // five adults where 20 have room, all of it kept for adults
     const herd = (over = {}) => ['m', 'f', 'g', 'h', 'i'].map((id, i) => Object.assign({ id, guid: `g${id}`, name: id, species: 'Lion', sex: i ? 1 : 0, hab: '1', lt: 'habitat', age: 5,
         genes: { F: 'ABABABBABABA', I: 'ABABABBABABA', S: 'AAAAAAAAAAAA', L: 'AAAAAAAAAAAA' }, fert: { state: 'fertile' } }, over[id]));
     const ages = { maturity: 2, infertility: 12 };
@@ -111,7 +106,6 @@ test('on the panel: on a setting\'s name, its switch, and each choice, in a list
     assert.deepEqual(tip(row), [SETTING_TIPS.kin]);
     row.one('ZBM_drop').fire('click');
     assert.deepEqual(host.one('ZBM_list').all('ZBM_listRow').map(r => tip(r)[0]), ['Parents, young and siblings', 'Also grandparents, aunts and uncles', 'Also first cousins', 'Also a first cousin\'s young']);
-    // a name cut for want of room comes first, whole
     const s = Object.assign({}, ADVANCED.find(x => x.key === 'kin'), { label: 'Close kin from this far apart in the family tree' });
     assert.deepEqual(tip(drawSetting(ui, s, Object.assign({ pane: up }, o))), [s.label, SETTING_TIPS.kin]);
 });

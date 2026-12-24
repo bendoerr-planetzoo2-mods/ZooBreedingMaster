@@ -62,7 +62,6 @@ const cullDigest = c => c && { moves: moveRows(c.moves), before: copy(c.before),
 // match whatever the planners do, so the summary counts them
 const still = d => !d || (!d.moves.length && !(d.waits && d.waits.length));
 
-// planAutoRun without the search's wall-clock limit
 function autoRun(lib, input) {
     const prep = lib.auto.prepareAutoRun(input);
     if (!input.model || !input.species) return prep.out;

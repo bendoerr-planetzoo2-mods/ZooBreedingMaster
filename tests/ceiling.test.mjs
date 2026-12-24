@@ -1,4 +1,3 @@
-// The pane above a species' runs, on a small herd with genes written out.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
@@ -37,7 +36,6 @@ test('the pairs: those sharing a habitat, the best chance first, at most five; t
     assert.deepEqual([c.pairs, c.able, c.top], [3, 2, [{ names: 'M2 × F2', place: 'Plain', chance: 1 / 4 }, { names: 'M1 × F1', place: 'Den', chance: 1 / 8 }]]);
     const many = ceilingOf(modelOf([an('m', 0, '1', BEST)].concat(Array.from({ length: 8 }, (_, i) => an(`f${i}`, 1, '1', BEST)))), 'Lion', INFO);
     assert.deepEqual([many.pairs, many.able, many.top.length], [8, 8, TOP_PAIRS]);
-    // where only the leaders breed the others are no pair (the game's rules)
     const pack = ceilingOf(modelOf([an('m', 0, '1', BEST), an('f', 1, '1', BEST, { age: 8 }), an('g', 1, '1', BEST)]), 'Lion', Object.assign({}, INFO, { leaderMale: true, leaderFemale: true }));
     assert.deepEqual([pack.pairs, pack.top[0].names], [1, 'M × F']);
 });
@@ -55,13 +53,11 @@ test('close kin are no pair, by the species\' own line and rule for them', () =>
 
 test('bonded mates living together pair only with each other; apart, or in a species without bonds, with the others too', () => {
     const poor = genes([FAIR, FAIR], [FAIR, FAIR]), MONO = Object.assign({}, INFO, { mating: 'monogamy' });
-    // the two best animals, each with a poor mate
     const couples = (over = {}) => [an('m1', 0, '1', BEST, { mates: ['f1'] }), an('f1', 1, '1', poor, { mates: ['m1'] }), an('m2', 0, '1', poor, { mates: ['f2'] }), an('f2', 1, '1', BEST, { mates: ['m2'] })].map(a => Object.assign(a, over[a.id]));
     const of = (animals, info) => { const c = ceilingOf(modelOf(animals), 'Lion', info); return [c.pairs, c.able, c.top.map(p => p.names)]; };
     assert.deepEqual(of(couples(), MONO), [2, 0, []]);
     assert.deepEqual(of(couples(), INFO), [4, 1, ['M1 × F2']]);
     assert.deepEqual(of(couples({ f1: { hab: '2', loc: 'Plain' }, m2: { hab: '3', loc: 'Rock' } }), MONO), [1, 1, ['M1 × F2']], 'their mates live elsewhere');
-    // a couple and a single male, whichever the herd has first
     const couple = [an('m', 0, '1', BEST, { mates: ['f'] }), an('f', 1, '1', BEST, { mates: ['m'] })], single = an('s', 0, '1', BEST);
     for (const herd of [couple.concat(single), [single].concat(couple)]) assert.deepEqual(of(herd, MONO), [1, 1, ['M × F']]);
 });
@@ -72,7 +68,6 @@ test('no pair can have a 100% young: which genes rule them out, the most first',
     const c = ceilingOf(modelOf([an('m1', 0, '1', genes(full, full, same, [X, Y])), an('f1', 1, '1', genes(full, full, same, [X, Y])),
         an('m2', 0, '2', genes(full, full, same, same)), an('f2', 1, '2', genes(full, full, same, same))]), 'Lion', INFO);
     assert.deepEqual([c.pairs, c.able, c.out], [2, 0, { size: 0, longevity: 0, fertility: 2, immunity: 1 }]);
-    // on the pane: a row a gene that rules them out, the most first, with what that means on hover
     const doc = fakeDocument(), ui = createUi({ document: doc, setTimeout: () => 0 });
     const rows = cc => drawCeiling(ui, cc, 57).all('ZBM_box')[2].all('ZBM_infoRow');
     const tip = e => { e.fire('mouseenter'); return doc.body.one('ZBM_tip').children.map(x => x.text()); };
@@ -81,7 +76,6 @@ test('no pair can have a 100% young: which genes rule them out, the most first',
         ['Immunity rules out 2 of 2', 'Longevity rules out 1 of 2', 'Fertility rules out 1 of 2'], 'the most first');
     assert.equal(rows(c)[0].all('BEAST_icon').length, 1, 'with the gene\'s icon');
     assert.match(tip(rows(c)[0])[0], /^Ruled out: none of the pair's young can be 100% in that gene/);
-    // nothing to show of the pairs
     assert.deepEqual(rows(Object.assign({}, c, { pairs: 0 })).map(r => r.text()), ['No unrelated pairs share a habitat']);
     assert.deepEqual(rows(Object.assign({}, c, { out: { size: 0, longevity: 0, fertility: 0, immunity: 0 } })).map(r => r.text()), ['No genes known for its pairs']);
 });
@@ -121,7 +115,6 @@ test('the pane: three boxes in the game\'s management look; full genes and expec
         ['M1 × F1, Den', 'The pair with the highest expected four-gene average in its young'], ['M2 × F2, Plain', 'The pair with the lowest expected four-gene average in its young']]);
     assert.deepEqual(pairs.all('ZBM_infoRow').map(r => r.text()), ['M1 × F1 Den 1 in 4', 'M2 × F2 Plain 1 in 8']);
     assert.deepEqual(tip(pairs.one('ZBM_boxHead').children[1]), ['100% in all four genes, the likeliest pairs first', 'Pairs that share a habitat, not close kin; bonded mates only with each other']);
-    // before the game has told the species' rules
     const none = drawCeiling(ui, null, 57);
     const edge = drawCeiling(ui, Object.assign({}, c, { young: Object.assign({}, c.young, { mean: 0.6596 }) }), 57).all('ZBM_box')[1].all('ZBM_pill')[0];
     assert.deepEqual([edge.text(), edge.className.split(' ').at(-1)], ['66%', 'ZBM_pill_good'], 'its colour from the percent it shows');

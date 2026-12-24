@@ -1,4 +1,3 @@
-// The plans for the seeded zoos as plain JSON, for engines_equivalence.test.mjs.
 import { buildKinModel } from '../../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kincore.js';
 import { suggestPlan } from '../../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kinboardcore.js';
 import { planProgramme } from '../../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kinprogramme.js';
