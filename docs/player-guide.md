@@ -41,19 +41,19 @@ If the animals, habitats or settings in a plan have changed, **Plan again** repl
 
 Animals move one at a time, while the zoo is running. **Stop** ends the run after the current move and undoes nothing. **Earlier runs** keeps the species' history. The oldest runs lose their details first.
 
-Breeders without a place in a group go to the trade center, except the last breeder of each sex. In a Franchise, animals there are in your Animal Storage. These are never moved:
+Breeders without a place in a group go to the trade center, except the last breeder of each sex and, under Push the ceiling, the animals a 100% offspring depends on. In a Franchise, animals there are in your Animal Storage. These are never moved:
 
 - animals ticked in **Hands off**
 - pregnant animals
 - animals already being moved
 
-Juveniles are never sent to the trade center.
+Juveniles are never sent to the trade center. In species whose leaders breed in a season, runs keep the leaders together from a month before it until it ends, unless the group's females are all pregnant.
 
 ## Auto
 
 **Auto** runs a species by itself, without review, also while the page is closed. The first run starts at once, or a minute after the zoo loads. The next one is due **Run every** after the last ended. Species take turns.
 
-Auto leaves an animal alone for a year after a run moved it, except to meet the game's limit for a sex or to replace a leader too old to breed. It also keeps breeding groups together from a month before their breeding season until it ends. **Run now** starts a run early.
+Auto leaves an animal alone for a year after a run moved it, except to meet the game's limit for a sex or to replace a leader too old to breed. **Run now** starts a run early.
 
 <img src="images/auto-runs.png" width="760" alt="The Auto runs timeline for twelve species">
 
@@ -69,7 +69,7 @@ The figures cover the herd as it is now, without close kin.
 |---|---|
 | Full genes | The share of the herd's Vitality and Longevity strands with six good letters. [Genes and strands](https://github.com/bendoerr-planetzoo2-mods/GeneLensMaster/blob/main/docs/player-guide.md#genes) explains them |
 | Expected young | Expected gene average of the offspring: all pairs, the highest pair and the lowest |
-| Chance of a 100% young | The five pairs most likely to have offspring with 100% in all four genes. Mutation isn't counted. It spoils about 1 in 5 |
+| Chance of a 100% young | Up to five pairs, those most likely to have offspring with 100% in all four genes. Mutation isn't counted. It spoils about 1 in 5 |
 
 ## Thin out
 
@@ -127,7 +127,7 @@ Each species has its own settings in each zoo.
 | Setting | Effect | Options | Default |
 |---|---|---|---|
 | Split a bonded pair | How much splitting mates that would mourn counts against a plan. High and Never apply to Thin out too | Free, Low, Normal, High, Never | Normal |
-| Who counts as related | Family tree: all close kin. Young's genes: distant kin count only if their offspring would average under 50% in Fertility or Immunity | Family tree, Young's genes | Family tree |
+| Who counts as related | Family tree: all close kin. Young's genes: parents, young and siblings, and other close kin only if their offspring would average under 50% in Fertility or Immunity | Family tree, Young's genes | Family tree |
 | Close kin from | The most distant close kin: 1/4 siblings, 1/8 grandparents, aunts and uncles, 1/16 first cousins, 1/32 a first cousin's young | 1/4, 1/8, 1/16, 1/32 | 1/16 |
 | Related pairs together | Whether close kin that could breed may share a habitat. Avoid: only for a large gain | Never, Avoid, Allow | Never |
 | Spare adults | Adults that don't breed and exceed the make-up | Trade center, Leave them | Trade center |
@@ -142,13 +142,13 @@ The gear opens the settings for every zoo.
 
 | Setting | Effect | Options | Default |
 |---|---|---|---|
-| Classic search | The longest a plan takes | Quick 1.5 s, Standard 6 s, Long 20 s, Very long 60 s | Standard |
+| Classic search | The longest a plan searches | Quick 1.5 s, Standard 6 s, Long 20 s, Very long 60 s | Standard |
 | Optimizer for Manual runs | Deep searches longer for a better plan. Auto always uses Classic | Classic, Deep | Classic |
-| Deep search | The longest a Deep plan takes | Quick 2 min, Standard 10, Thorough 20, Extreme 120, Marathon no limit, Custom | Standard |
+| Deep search | The longest a Deep plan searches | Quick 2 min, Standard 10, Thorough 20, Extreme 120, Marathon no limit, Custom | Standard |
 | Custom: starts | Searches from a new start | 1 to 4096 | 16 |
 | Custom: effort | Length of each search | 0.5 to 8 | 1 |
 | Custom: repair | Improves each result exactly, part by part | Off, Light, Strong | Light |
 | Custom: minutes | The time limit | 1 to 480, No limit | 30 |
 | Custom: stop after rounds with no gain | Rounds of 4 starts without a better plan | Off, 1, 2, 4, 8 | Off |
-| Advanced: plan with stored animals | Runs may fetch breeders from Animal Storage, Auto's too. Your screen goes there and back | On, Off | Off |
+| Advanced: plan with stored animals | Runs may fetch breeders from Animal Storage, Auto's too, for species with Trade center breeders on. Your screen goes there and back | On, Off | Off |
 | Seconds between actions | The wait between moves. Shared by all BEAST mods | 1 to 10 | 1.5 |
