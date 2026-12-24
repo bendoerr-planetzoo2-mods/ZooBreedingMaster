@@ -1,11 +1,14 @@
 // ZBM's data kept per zoo (js/mods/zbm/zoostore.js, park.js; release 1 plan Z4a; spec 12): each zoo's data apart, the
 // others carried along unread, the room a zoo may take. With BEAST set to a BEAST checkout the same runs through BEAST's
-// own page store (storecore.js); without it that test is a counted skip (CI has no BEAST checkout).
+// own page store (storecore.js); without it that test is a counted skip, unless CI or BEAST_REQUIRED=1 is set: then it
+// fails (tests/helpers/beast.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { register } from 'node:module';
+import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { beast } from './helpers/beast.mjs';
 import { fakeDocument, node } from './helpers/dom.mjs';
 import { ASK_REPORT, BUDGET, MIN_ROOM, createZooStore } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/zoostore.js';
 import { runSize } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/run.js';
@@ -338,9 +341,11 @@ test('park.js: asks Lua by event, takes its answer, and logs the zoo\'s data onc
     assert.match(reports[0].join(' '), new RegExp(`^ZooBreedingMaster info zoo data: ${A}, 9 characters, room for 872\\d\\d of run history$`));
 });
 
-const BEAST = process.env.BEAST;
-test('through BEAST\'s own page store: two zoos come back the same, and a full slot is within BEAST\'s budget', { skip: BEAST ? false : 'skipped: 0 of 1 compared (set BEAST to a BEAST checkout)' }, async () => {
-    const { createStores, parse, serialise } = await import(pathToFileURL(`${BEAST}/packs/BEAST/UI/UIGameface/js/beast/storecore.js`).href);
+const STORECORE = 'packs/BEAST/UI/UIGameface/js/beast/storecore.js';
+const BEAST = beast([STORECORE], 'skipped: 0 of 1 compared (set BEAST to a BEAST checkout)');
+test('through BEAST\'s own page store: two zoos come back the same, and a full slot is within BEAST\'s budget', { skip: BEAST.skip }, async () => {
+    assert.ok(BEAST.ok, BEAST.why);
+    const { createStores, parse, serialise } = await import(pathToFileURL(path.join(BEAST.root, STORECORE)).href);
     let text = '{}';   // what BEAST's Lua holds
     async function beastPage(key) {
         const stores = createStores({
