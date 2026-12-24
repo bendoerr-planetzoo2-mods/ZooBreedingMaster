@@ -5,6 +5,7 @@
 <h3 align="center">Master the family tree.</h3>
 
 <p align="center">
+  <a href="docs/player-guide.md">Player guide</a> ·
   <a href="#install">Install</a> ·
   <a href="#if-something-looks-wrong">Something wrong?</a> ·
   <a href="#faq">FAQ</a> ·
@@ -13,6 +14,15 @@
 </p>
 
 A Planet Zoo 2 mod that plans each species' breeding, shows you every move it plans and why, and makes the moves when you say so, or by itself with Auto.
+
+<p align="center">
+  <a href="docs/player-guide.md"><img src="docs/images/species.png" width="860" alt="One species in Zoo Breeding Master: its Auto runs, herd figures, last run and settings"></a>
+</p>
+
+<p align="center">
+  <a href="docs/player-guide.md#auto"><img src="docs/images/auto-runs.png" width="50%" alt="The Auto runs of twelve species on a timeline"></a>
+  <a href="docs/player-guide.md#runs"><img src="docs/images/run.png" width="48%" alt="A run's card: every move and the reason for it"></a>
+</p>
 
 Open it from the heart button in the zoo's tools, on the left. For each species, it:
 
@@ -60,7 +70,7 @@ If the past year of AI has taught me anything, it's that the value of my work is
 3. Open the game's folder. In Steam, right-click Planet Zoo 2, then **Manage** > **Browse local files**.
 4. Put the `ZooBreedingMaster` folder in `Win64\ovldata`, next to the `BEAST` folder.
 5. Start the game, open a zoo, and press the heart button in the tools on the left.
-6. Pick a species and press **Run programme**. Its card shows the planned moves. Press **Move now** or **Discard**.
+6. Pick a species and press **Run program**. Its card shows the planned moves. Press **Move now** or **Discard**.
 
 **Updating?** Close the game and replace the old `ZooBreedingMaster` folder with the new one. Your settings and run history are kept, because they're in your player profile.
 
@@ -73,7 +83,7 @@ If the past year of AI has taught me anything, it's that the value of my work is
 
 - **A run is making moves you don't want.** Press **Stop** on its card. It finishes the move under way and makes no more.
 - **Auto is moving animals you'd rather move yourself.** Switch **Auto** off in the species' panel.
-- **Some adults have left the zoo.** They're in your Animal Storage. Get them back with **Bring from storage** in the species' panel. To keep them in the zoo, set **Spare adults** to **Leave them**.
+- **Some adults have left the zoo.** They're in your Animal Storage. Get them back with **Bring from storage** in the species' panel. If they left since you opened the zoo, they're still in its Trade Center. To keep an animal where it is, tick it in **Hands off**, under **More settings**.
 - **There's no heart button, or a message says BEAST's mods are off.** The line at the bottom left of the main menu names the mods that loaded, and says why any were skipped. Another mod may have replaced the same screens, or the game was updated and you need a newer BEAST.
 - **Found a bug?** You can also [open an issue](https://github.com/bendoerr-planetzoo2-mods/ZooBreedingMaster/issues) or talk to me on [Discord](https://discord.gg/xZvnJqwAX9). Say which species it was, what you pressed and what the run's card showed. If you have [BEAST Debug](https://github.com/bendoerr-planetzoo2-mods/BEAST/tree/main/packs/BEASTDebug), paste its log too.
 
@@ -92,7 +102,7 @@ It moves animals, and the game saves that like any move you make yourself. Its o
 Check that the zoo isn't paused. It waits until the zoo is running again.
 
 **Why does the game jump to Animal Storage?**<br>
-**Bring from storage** has to go there, because a zoo can't take animals out of storage itself. Then it comes back, and the animals are in the zoo's Trade Center.
+**Bring from storage** has to go there, because a zoo can't take animals out of storage itself. Then it comes back, and the animals are in the zoo's Trade Center. Runs do the same while **plan with stored animals** is on.
 
 That's all you need to play. Everything below is for developers.
 
