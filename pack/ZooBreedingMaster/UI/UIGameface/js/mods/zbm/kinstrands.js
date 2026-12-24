@@ -209,8 +209,9 @@ export function lastCarrier(stats, a, staying) {
 
 // ------------------------------------------- the most 100% young
 //
-// The Breeding goal "Push the ceiling": the most young that are 100% in all
-// four genes, not the best average young. Per gene a
+// The Breeding goal "Push the ceiling": a young that is 100% in all four genes
+// is worth far more than a 90% one, so the goal is the most such young, not
+// the best average young. Per gene a
 // pair has 4 equally likely strand combinations and the genes are drawn
 // independently (checked on 565 trios from real saves), so the chance of a 100%
 // young is the product over the genes of (combinations at 100%) / 4:
