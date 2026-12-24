@@ -40,7 +40,7 @@ local BEASTEntry = {
 			overlay = "ZooBreedingMaster/UI/ZooBreedingMasterUI",
 			park = { css = { "css/mods/zbm.css" }, scripts = { "js/mods/zbm/park.js" } },
 			hub = { css = { "css/mods/zbm.css" }, scripts = { "js/mods/zbm/hub.js" } },
-			-- 98rem wide, as Trade Center Master's pages
+			-- at most 98rem wide, as Trade Center Master's pages
 			pages = { { name = "Main", title = "Zoo Breeding Master", icon = "img/icons/Icon_Heart.svg", width = 98, where = "park" } },
 			-- BEAST's settings page shows the options as they are written here, and js/mods/zbm/globals.js reads those words
 			settings = {
