@@ -11,18 +11,14 @@ export const TUNE_PREF = 'progTune';
 // exactLimit, which stays at its default (kinprogramme.js)
 export const FIXED_OPTIONS = Object.freeze({ defaultCapacity: 4 });
 
-// The tuning keys that are global settings, not per species
 export const GLOBAL_TUNING_KEYS = Object.freeze(['search']);
 
-// A species' tuning before the player changes it
 export const START_TUNING = Object.freeze({ goal: 'ceiling' });
 
 // choices: { id, label, value (the options patch) }; the default first-class
 // choice has id 'default' and no patch.
 export const PROGRAMME_TUNING = Object.freeze([
     {
-        // kinstrands.js perfectState: the most young that are 100% in all
-        // four genes
         key: 'goal', group: 'Goal', label: 'Breeding goal',
         help: 'Push the ceiling breeds for the most young that are 100% in all four genes: a pair scores its expected young plus its chance of a 100% young, and the best pairs stay. An animal that brings a strand the pairs lack (a bought 6/6 Vitality carrier, say) is held with a mate until its young carry it. Where no pair can have a 100% young it breeds for the average young.',
         choices: [
@@ -68,7 +64,6 @@ export const PROGRAMME_TUNING = Object.freeze([
     },
     {
         key: 'bondBreakCost', group: 'Moves', label: 'Splitting a bonded pair',
-        // Thin out follows it too (tuningCull, kincull.js PAIR_STEPS)
         help: 'Cost of separating two monogamous mates (they mourn). Thin out follows it: High sends unpaired animals first; Never sends a bonded one only with its mate.',
         choices: [
             { id: 'free', label: 'Free', value: { bondBreakCost: 0 } },
@@ -164,9 +159,8 @@ export function tuningChoice(tune, key) {
     return t ? (t.choices.find(c => c.id === v) || t.choices.find(c => c.id === 'default')) : null;
 }
 
-// The programme options with the tuning on top (a new object). The slider's
-// move cost stays unless "Cost of a move" / "Joining a settled group" is set.
-// ZBM: the removed options at their fixed values first (FIXED_OPTIONS).
+// FIXED_OPTIONS first, then the tuning. The slider's move cost stays unless "Cost of a move" / "Joining a settled group"
+// is set.
 export function applyTuning(options, tune) {
     const out = Object.assign({}, options, FIXED_OPTIONS);
     const t = normalizeTuning(tune);
@@ -177,7 +171,7 @@ export function applyTuning(options, tune) {
     return out;
 }
 
-// A short stable key ('' for the defaults): part of a plan's cache key.
+// Part of a plan's cache key; '' for the defaults.
 export function tuningKey(tune) {
     const t = normalizeTuning(tune);
     return Object.keys(t).sort().map(k => `${k}=${t[k]}`).join(',');
@@ -187,7 +181,6 @@ export function tuningCount(tune) {
     return Object.keys(normalizeTuning(tune)).length;
 }
 
-// The breeding goal the tuning picks: 'average' (the default) or 'ceiling'.
 export function tuningGoal(tune) {
     return normalizeTuning(tune).goal === 'ceiling' ? 'ceiling' : 'average';
 }
@@ -200,14 +193,12 @@ export function tuningCull(tune) {
     return { goal: tuningGoal(tune), kinRule: t.kinRule === 'genes' ? 'genes' : 'pedigree', pairs: t.bondBreakCost || 'normal' };
 }
 
-// ZBM: a species' own tuning, without the global keys
 export function speciesTuning(raw) {
     const t = normalizeTuning(raw);
     for (const k of GLOBAL_TUNING_KEYS) delete t[k];
     return t;
 }
 
-// ZBM: only the global keys of a tuning
 export function globalTuning(raw) {
     const t = normalizeTuning(raw);
     const out = {};
@@ -215,8 +206,7 @@ export function globalTuning(raw) {
     return out;
 }
 
-// ZBM: the tuning a run plans with: the species' own, then the global
-// settings read once for the run
+// The global settings are read once for the run.
 export function runTuning(species, globals) {
     return Object.assign(speciesTuning(species), globalTuning(globals));
 }

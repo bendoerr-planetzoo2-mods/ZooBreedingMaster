@@ -1,4 +1,3 @@
-// Species display names.
 // The game's own name for a species is the text symbol Animal_<SpeciesId>
 // (e.g. [Animal_Warthog_Common]). Without a translation the internal id is
 // shown with spaces ("Warthog Common").
@@ -8,7 +7,6 @@ export function speciesId(raw) {
     return String(raw == null ? '' : raw).replace(/^\[/, '').replace(/\]$/, '').replace(/^Animal_/, '');
 }
 
-// The internal name: 'Warthog Common' (or 'Unknown species').
 export function plainSpeciesName(raw) {
     return speciesId(raw).replace(/_/g, ' ').trim() || 'Unknown species';
 }

@@ -173,7 +173,6 @@ export function createPlanner(env) {
         stop() {
             if (job) job.stop = true;
         },
-        // the zoo closes: what is being made is dropped
         cancel() {
             if (job) job.cancelled = true;
         },

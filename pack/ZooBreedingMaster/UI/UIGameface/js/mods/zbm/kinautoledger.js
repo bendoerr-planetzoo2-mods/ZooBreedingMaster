@@ -33,7 +33,6 @@ export const MAP_MAX = 150;         // animals kept per memory (history, refusal
 // long history can't push out the last run's moves
 export const LOG_FLOOR = 12;
 
-// a park clock time as it is kept
 const keepT = t => Math.round(Number(t) * 1000) / 1000;
 
 export function emptyLedger() {
@@ -42,8 +41,7 @@ export function emptyLedger() {
 
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
-// A saved ledger, checked. Another version starts afresh (never misread;
-// version 1 was the unreleased zoo-wide Autopilot).
+// Another version starts afresh, never misread.
 export function normalizeLedger(raw) {
     const e = emptyLedger();
     if (!raw || typeof raw !== 'object' || raw.v !== LEDGER_VERSION) return e;
@@ -54,7 +52,6 @@ export function normalizeLedger(raw) {
         if (s && s.last && typeof s.last === 'object') n.last = Object.assign({}, s.last);
         e.sp[sp] = n;
     }
-    // (the old "moved by you" holds, raw.manual, are dropped)
     for (const k of ['pins', 'leave', 'hist', 'fails', 'rev', 'stopped']) e[k] = Object.assign({}, obj(raw[k]));
     // older saves have times in full
     for (const [g, list] of Object.entries(e.hist)) if (Array.isArray(list)) e.hist[g] = list.map(h => (Array.isArray(h) ? [h[0], h[1], keepT(h[2])] : h));
@@ -67,14 +64,11 @@ export function normalizeLedger(raw) {
     return e;
 }
 
-// ------------------------------------------------------------- settings
-
 export function speciesSettings(l, species) {
     return l && l.sp[species] ? l.sp[species] : Object.assign(normalizeSpecies(null), { next: 0 });
 }
 
-// Changes a species' settings. Turning it on starts the schedule at once
-// (the first run comes as soon as the zoo is settled); a shorter interval
+// Turning it on starts the schedule at once (the first run comes as soon as the zoo is settled); a shorter interval
 // counts from now (nowMonths: the park calendar, null if not known yet).
 export function setSpeciesSettings(l, species, patch, nowMonths = null) {
     const old = l.sp[species] || Object.assign(normalizeSpecies(null), { next: 0 });
@@ -91,7 +85,6 @@ export function setSpeciesSettings(l, species, patch, nowMonths = null) {
     return n;
 }
 
-// Auto mode stopped itself for the species; the player hands it back.
 export function resumeSpecies(l, species) {
     delete l.stopped[species];
     delete l.rev[species];
@@ -102,9 +95,6 @@ export function speciesOn(l) {
     return l ? Object.keys(l.sp).filter(sp => l.sp[sp].on && !l.stopped[sp]) : [];
 }
 
-// ------------------------------------------------------------- habitats
-
-// A habitat as it is kept: its name and the game's habitat id.
 export function habRef(model, habId) {
     if (habId == null || habId === '' || habId === 'away') return { n: '', h: '' };
     if (habId === TRADE) return { n: 'Trade centre', h: TRADE };
@@ -113,7 +103,6 @@ export function habRef(model, habId) {
     return { n: (s && s.name) || (h && h.name) || '', h: s && s.hid != null ? String(s.hid) : '' };
 }
 
-// Today's id of a kept habitat (by habitat id, then by a unique name).
 export function resolveHab(model, n, hid) {
     if (hid === TRADE) return TRADE;
     const habs = model && model.snapshot && Array.isArray(model.snapshot.habs) ? model.snapshot.habs : [];
@@ -139,9 +128,7 @@ function guidMap(model) {
     return byGuid;
 }
 
-// ----------------------------------------------------------------- view
-
-// This load's view for planAutoRun(). clock: years of the park's calendar; realNow: ms.
+// clock: years of the park's calendar; realNow: ms.
 export function ledgerView(l, model, clock, realNow) {
     const byGuid = guidMap(model);
     const ids = (o, test) => {
@@ -179,7 +166,6 @@ export function ledgerView(l, model, clock, realNow) {
         if (!a || !Array.isArray(v)) continue;
         const to = dest === TRADE ? TRADE : resolveHab(model, dest, '');
         if (!to) continue;
-        // 10 minutes after a refusal; for good after the third
         if (v[0] >= 3 || realNow - v[1] < 10 * 60 * 1000) blocked.add(`${a.id}>${to}`);
     }
     return {
@@ -192,8 +178,6 @@ export function ledgerView(l, model, clock, realNow) {
     };
 }
 
-// Moves the game refused three times (Auto mode no longer tries them), for
-// the panel: [{ id, to }]
 export function refusedMoves(l, model, species) {
     const byGuid = guidMap(model);
     const out = [];
@@ -206,8 +190,6 @@ export function refusedMoves(l, model, species) {
     return out;
 }
 
-// --------------------------------------------------------------- record
-
 function guidOf(model, id) {
     const a = model && model.animals.get(String(id));
     return a ? (a.guid || '') : '';
@@ -218,7 +200,6 @@ function cut(s, n) {
     return s.length > n ? s.slice(0, n - 1) + '…' : s;
 }
 
-// One log entry for a move about to run (outcome 'wait').
 export function logAction(l, model, x, { run, clock, realNow, species }) {
     const a = model.animals.get(String(x.id));
     const from = a ? (a.hab || (a.lt === 'trade' ? TRADE : '')) : '';
@@ -235,7 +216,6 @@ export function logAction(l, model, x, { run, clock, realNow, species }) {
     return e;
 }
 
-// The game confirmed it (ok) or not (skip): update what Auto mode remembers.
 export function settleAction(l, e, x, ok, { clock, realNow, why = '', noFail = false } = {}) {
     e.o = ok ? 'ok' : 'skip';
     if (!ok) {
@@ -258,9 +238,7 @@ export function settleAction(l, e, x, ok, { clock, realNow, why = '', noFail = f
     else delete l.leave[e.g];
 }
 
-// A move that a run made, of any kind: kept
-// so the animal stays put for Auto mode's cooldown. from: its habitat
-// before the move (or TRADE).
+// Kept so the animal stays put for Auto mode's cooldown. from: its habitat before the move (or TRADE).
 export function noteModMove(l, model, id, from, to, clock) {
     const g = guidOf(model, id);
     if (!g) return;
@@ -272,8 +250,6 @@ export function noteModMove(l, model, id, from, to, clock) {
     else delete l.leave[g];
 }
 
-// A move back to a habitat left within the window: two of them for one
-// species and Auto mode stops for it (the player looks).
 export function noteReversal(l, species, clock) {
     const list = (Array.isArray(l.rev[species]) ? l.rev[species] : []).filter(t => clock - t <= AUTO_LIMITS.reversalYears);
     list.push(keepT(clock));
@@ -284,8 +260,6 @@ export function noteReversal(l, species, clock) {
     }
     return false;
 }
-
-// ---------------------------------------------------------------- pins
 
 export function togglePinAnimal(l, model, id) {
     const g = guidOf(model, id);
@@ -300,11 +274,7 @@ export function isPinnedAnimal(l, model, id) {
     return !!(g && l && l.pins[g]);
 }
 
-// ---------------------------------------------------------------- undo
-
-// The move that undoes a log entry, if it is still possible: back to where
-// it came from (Return to habitat for an animal waiting at the trade
-// centre). -> { action: { id, to } } or { why }
+// -> { action: { id, to } }, or { why } when it can't be undone
 export function undoOf(l, model, e) {
     if (!e || e.u) return { why: 'already undone' };
     if (e.o !== 'ok') return { why: 'it did not happen' };
@@ -330,10 +300,6 @@ export function noteUndone(l, model, e, clock) {
     delete l.leave[e.g];
 }
 
-// --------------------------------------------------------------- tidy
-
-// Drops what refers to animals that are gone (sold, released, dead) and
-// what has run its course (the player's holds, old history and refusals).
 export function pruneLedger(l, model, clock) {
     const present = new Set();
     for (const a of model ? model.animals.values() : []) if (a.guid) present.add(a.guid);
@@ -383,7 +349,6 @@ export function fitBudget(l, budget = SAVE_BUDGET) {
     trimMap('hist', histAge);
     trimMap('fails', failAge);
     let size = savedSize(l);
-    // the log above its floor: the oldest entry outside its species' last run
     const lastRun = new Map();
     for (const e of l.log) if (!lastRun.has(e.sp) || Number(e.c) > lastRun.get(e.sp)) lastRun.set(e.sp, Number(e.c));
     while (size > budget && l.log.length > LOG_FLOOR) {
@@ -394,14 +359,12 @@ export function fitBudget(l, budget = SAVE_BUDGET) {
         }
         size = savedSize(l);
     }
-    // the last runs' notes, the oldest run first
     const noted = Object.values(l.sp).filter(s => s && s.last && s.last.notes).sort((a, b) => (Number(a.last.real) || 0) - (Number(b.last.real) || 0));
     for (const s of noted) {
         if (size <= budget) break;
         delete s.last.notes;
         size = savedSize(l);
     }
-    // the history, refusals and trade centre memory, the oldest first
     for (const [key, age] of [['hist', histAge], ['fails', failAge], ['leave', () => 0]]) {
         while (size > budget && Object.keys(l[key]).length) {
             const keys = Object.keys(l[key]).sort((a, b) => age(l[key][a]) - age(l[key][b]));

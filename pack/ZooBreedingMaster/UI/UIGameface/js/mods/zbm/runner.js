@@ -88,7 +88,6 @@ export function createRunner(env) {
         env.report('info', `${who(run)}: the run ended (${run.ended}), ${moved} of ${run.moves.length} moved`);
     }
 
-    // the stored animals of a run, all in one visit
     async function fetch(entry) {
         const { run } = entry;
         hand = entry;
@@ -218,7 +217,6 @@ export function createRunner(env) {
         const list = entry.waits.filter(({ wait }) => !(wait.after || []).concat(wait.arrive || []).some(id => own.has(String(id))));
         return list.length ? list : entry.waits;
     }
-    // a waiting move that may go now, its run and itself; the dropped ones are told on their rows
     function readyWait() {
         const model = env.herd.model();
         for (const entry of active.slice()) {
@@ -299,7 +297,6 @@ export function createRunner(env) {
             env.changed();
             next();
         },
-        // a plan whose turn hasn't come is taken back
         drop(run) {
             const i = queue.findIndex(p => p.run === run);
             if (i >= 0) queue.splice(i, 1);
@@ -312,7 +309,6 @@ export function createRunner(env) {
             const e = active.find(x => x.main.length || x === hand);
             return e ? e.run.species : null;
         },
-        // Stop: after the move in hand
         stop(run) {
             const entry = entryOf(run);
             if (!entry) return;
@@ -322,7 +318,6 @@ export function createRunner(env) {
         },
         stopping: run => !!(entryOf(run) || {}).stop,
         going: () => active.map(e => e.run),
-        // its next move waits for the zoo to run again
         paused: run => !!(entryOf(run) || {}).paused,
         // whom a run's last moves wait for: "Adunbi", "Adunbi +1"; null while it has others to make
         waitsFor(run) {
@@ -346,7 +341,6 @@ export function createRunner(env) {
             });
             return sent.concat(...active.map(e => e.waits.concat(hand === e && asked ? [asked] : []).map(t => ({ id: t.id, to: t.to }))));
         },
-        // the zoo closes: what is left isn't made
         close() {
             queue.length = 0;
             hand = null;

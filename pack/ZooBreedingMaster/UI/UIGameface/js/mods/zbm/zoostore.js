@@ -31,7 +31,6 @@ const isEntry = e => plain(e) && typeof e.text === 'string';
 // a zoo's characters in the slot: its key, its date and its text
 export const storedSize = (key, text) => key.length + 40 + textSize(text);
 
-// a zoo's data as its text
 const zooText = data => toText(Array.isArray(data.runs) ? Object.assign({}, data, { runs: data.runs.map(packRun) }) : data);
 
 // takes at least `over` characters off another zoo's history, or all of it. -> the characters it gave up
@@ -48,17 +47,15 @@ function trim(entry, over) {
     }
 }
 
-// env: { store (the mod's page store), ask(), setTimeout, clearTimeout, now(), report(status, text) }
 export function createZooStore(env) {
     let key = null;
     let data = null;
     let damaged = null;     // { key, text }: this zoo's text that didn't read, kept by its next save
-    let loaded = false;     // BEAST's store has loaded
+    let loaded = false;
     let asks = 0;
     let timer = null;
     const waiting = [];
 
-    // the slot, a fresh copy with its zoos; null before the store loads
     function slot() {
         const s = env.store.get();
         if (!plain(s)) return null;
@@ -103,12 +100,10 @@ export function createZooStore(env) {
         try {
             env.ask();
         } catch (e) {
-            // asked again
         }
         timer = env.setTimeout(ask, ASK_MS);
     }
 
-    // the slot's characters but for this zoo's
     function others(s) {
         let n = 0;
         for (const [k, e] of Object.entries(s.zoos)) if (k !== key && isEntry(e)) n += storedSize(k, e.text);
@@ -126,7 +121,6 @@ export function createZooStore(env) {
         data.runs.splice(0, data.runs.length, ...compactRuns(data.runs, Math.max(0, budget)).runs);
     }
 
-    // this zoo's data into the slot, and the slot within its budget
     function put(s) {
         const runs = Array.isArray(data.runs);
         if (runs) fit(roomIn(s));
@@ -158,7 +152,6 @@ export function createZooStore(env) {
     ask();
 
     return {
-        // Lua's answer: ZBM_Zoo { key }
         onKey(p) {
             if (key || !p || typeof p.key !== 'string' || !p.key) return;
             key = p.key;
@@ -186,7 +179,6 @@ export function createZooStore(env) {
             const s = data && slot();
             return s ? roomIn(s) : 0;
         },
-        // the slot's characters this zoo's data takes
         size: () => (data ? textSize(zooText(data)) : 0),
     };
 }

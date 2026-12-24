@@ -23,17 +23,15 @@ import { carrierKeepers, lastCarrier, speciesStrands } from './kinstrands.js';
 // and runs faster at 2x and 5x.
 export const EVERY_CHOICES = Object.freeze([1, 3, 6, 12]);
 
-// One species' settings, as kept per zoo (kinautoledger.js).
 export const SPECIES_DEFAULTS = Object.freeze({
     on: false,
     every: 3,                   // EVERY_CHOICES (months): a season
-    step: PROGRAMME_DEFAULT_STEP, // PROGRAMME_STEPS: Fewest moves .. Best genetics
+    step: PROGRAMME_DEFAULT_STEP,
     trade: true,                // the programme may bring breeders from the trade centre
-    thin: true,                 // then Thin out the habitats over their room
-    fill: 'balanced',           // Thin out's fill level (FILL_STEPS)
+    thin: true,
+    fill: 'balanced',
 });
 
-// The search budget of one run.
 export const AUTO_SEARCH = Object.freeze({ maxEvaluations: 3000000, timeBudgetMs: 6000 });
 
 export const AUTO_LIMITS = Object.freeze({
@@ -62,7 +60,6 @@ export const AUTO_LIMITS = Object.freeze({
                                 // first (stageRestructures)
 });
 
-// A kept settings object, checked (unknown values fall back to the defaults).
 export function normalizeSpecies(raw) {
     const s = Object.assign({}, SPECIES_DEFAULTS);
     if (!raw || typeof raw !== 'object') return s;
@@ -75,16 +72,11 @@ export function normalizeSpecies(raw) {
     return s;
 }
 
-// The strand bonus Auto mode plans with (kinprogramme.js strandBonus; the
-// fine tuning's "Strand bonus" overrides it). 0: off.
+// kinprogramme.js strandBonus; the fine tuning's "Strand bonus" overrides it. 0: off.
 export const AUTO_STRAND_BONUS = 0;
 
-// The programme's options for these settings: the slider step, trade switch
-// and make-up, Auto mode's strand
-// bonus, and the player's fine tuning (kinprogtune.js). Auto mode's own: in
-// a pack a broken bond costs the litters its mourning loses (packMourn; the
-// player's "Splitting a bonded pair" keeps the flat cost), and the animals
-// in their cooldown that may move once more for cooledCost each (cooled:
+// Auto mode's own: in a pack a broken bond costs the litters its mourning loses (packMourn; the player's "Splitting a
+// bonded pair" keeps the flat cost), and the animals in their cooldown that may move once more cost cooledCost each (cooled:
 // locksOf's waive).
 export function programmeOptionsFor(settings, ratio = 'auto', pinIds = null, tune = null, cooled = null, cooledCost = AUTO_LIMITS.waiveGain) {
     const st = PROGRAMME_STEPS[settings.step] || PROGRAMME_STEPS[PROGRAMME_DEFAULT_STEP];
@@ -108,9 +100,8 @@ function homeOf(a) {
     return a.hab || (a.lt === 'trade' ? TRADE : '');
 }
 
-// The ledger's view for this load, checked: { pinned, cooled, once (cooled,
-// moved once in the cooldown), leaving, recentFrom: Map(id -> Set(hab)),
-// blocked: Set('id>to') }.
+// -> { pinned, cooled, once (cooled, moved once in the cooldown), leaving, recentFrom: Map(id -> Set(hab)),
+// blocked: Set('id>to') }
 function viewOf(v) {
     const o = v || {};
     const recent = new Map();
@@ -180,7 +171,6 @@ export function prepareAutoRun(input) {
     if (!model || !species) return prep;
     const { locked, pins, view, waive } = locksOf(model, species, input.view, waiveGain);
     Object.assign(prep, { locked, pins, view, waive, tradeLeft: input.tradeFree == null ? Infinity : Math.max(0, input.tradeFree) });
-    // the pens the player stocked with this species alone count as its places
     const places = handStockedPlaces(model, species, input.assignments, destinations);
     Object.assign(prep, { assignments: places.assignments, places: places.habs });
     if (settings.thin) {
@@ -196,8 +186,6 @@ export function prepareAutoRun(input) {
         out.thin = c;
         if (c) for (const m of c.moves) addMove(prep, model.animals.get(String(m.id)), TRADE, `Thin out: ${m.reason}`, 'thin', { overCooldown: !!m.limit, limit: !!m.limit, yields: !!m.yields });
     }
-    // only the leader of a sex mates and the eldest leads: an adult too old to
-    // breed blocks its group, so it leaves (the programme then fills the gap)
     if (settings.trade !== false) {
         for (const a of leaderBlockers(model, species, info)) {
             addMove(prep, a, TRADE, `too old to breed, and it leads its group: only the leaders breed`, 'programme', { overCooldown: true });
@@ -290,7 +278,6 @@ export function handStockedPlaces(model, species, assignments, destinations = nu
     for (const h of lives) {
         const hab = model.habitats.get(h);
         if (assign.has(h) || others.has(h) || (hab && hab.kind === 'exhibit')) continue;
-        // not suitable for it (the rule for an assigned habitat too)
         if (ok && ok[h] && !ok[h].ok) continue;
         out.habs.push(h);
     }
@@ -311,7 +298,6 @@ function addMove(prep, a, to, reason, stage, { overCooldown = false, limit = fal
     if (!a || !canMove(a) || isPinned(a) || taken.has(a.id)) return false;
     if (locked.has(a.id) && !(overCooldown && !view.pinned.has(a.id))) return false;
     if (String(to) === homeOf(a)) return false;
-    // in its cooldown (locksOf's waive): never back where it came from
     if (prep.waive && prep.waive.has(a.id) && view.recentFrom.has(a.id) && view.recentFrom.get(a.id).has(String(to))) {
         out.held.push({ id: a.id, why: 'it left there lately' });
         return false;
@@ -333,7 +319,6 @@ function addMove(prep, a, to, reason, stage, { overCooldown = false, limit = fal
     return true;
 }
 
-// The programme's moves (made on prep.model) added to the run.
 export function finishAutoRun(input, prep, programme) {
     const { out } = prep;
     out.programme = programme || null;
@@ -424,7 +409,6 @@ function keepCarriers(input, out) {
         const m = out.moves[i];
         if (m.to !== TRADE) continue;
         const a = model.animals.get(String(m.id));
-        // giving way to one that can't go (move.yields): it goes
         if (m.yields) continue;
         const why = m.limit ? (a ? lastCarrier(stats, a, staying) : '') : keep.get(m.id);
         if (!why) continue;
@@ -434,8 +418,6 @@ function keepCarriers(input, out) {
     }
 }
 
-// ------------------------------------- the breeding season, and staging
-//
 // Where only the leaders breed (the game's mating rules, info.leaderMale /
 // leaderFemale: a pack's leader pair, a harem's leader male), a group whose
 // leader leaves breeds again only once the new leader is there, of age and
@@ -512,9 +494,8 @@ function breedsBy(a, ages, when) {
 
 const NOW = Object.freeze({ from: 0, to: 0 });
 
-// The species' grown animals per habitat after `moves` (none: as they are
-// now). One that comes in does not lead there (a staying leader keeps its
-// role). -> Map(hab -> [animal])
+// After `moves` (none: as they are now). One that comes in does not lead there (a staying leader keeps its role).
+// -> Map(hab -> [animal])
 function groupsAfter(model, species, moves) {
     const to = new Map(moves.map(m => [String(m.id), m.to === TRADE ? '' : String(m.to)]));
     const out = new Map();
@@ -549,9 +530,8 @@ function breedingLeaders(group, sexes, ages, when, bonds) {
     return leaders;
 }
 
-// The groups that breed (in the window `when`) and the run's moves taking
-// one of their leaders out (the game's most per sex, move.limit, always
-// goes). -> [{ hab, group, leaders, leaving: [move] }]
+// The run's moves that take a leader out of a group that breeds in the window `when` (the game's most per sex, move.limit,
+// always goes). -> [{ hab, group, leaders, leaving: [move] }]
 function brokenGroups(input, out, when, ages) {
     const { model, species } = input;
     const sexes = leaderSexes(input.info);
@@ -599,7 +579,7 @@ function leaderChanges(input, out) {
     return h => (parent.has(h) ? find(h) : h);
 }
 
-// Moves held back (a mother's young following her stay with her).
+// A mother's young following her stay with her.
 function holdMoves(model, out, moves, why) {
     for (const m of moves) {
         const i = out.moves.indexOf(m);
@@ -618,7 +598,6 @@ function holdMoves(model, out, moves, why) {
     }
 }
 
-// "Wild Dog 01", "Wild Dog 01 and Wild Dog 03", "Wild Dog 01, Wild Dog 03 and 2 more"
 function placesText(model, habs) {
     const names = habs.map(h => (model.habitats.get(h) || {}).name || 'a habitat');
     if (names.length <= 2) return names.join(' and ');
@@ -656,7 +635,6 @@ function seasonHold(input, out) {
     const ages = fertilityAgesOf(input);
     const when = { from: win.startsIn, to: win.endsIn };
     const near = win.inSeason || win.startsIn <= AUTO_LIMITS.seasonLeadMonths;
-    // close enough to the season to hold a group left with nobody to lead
     const every = input.settings && EVERY_CHOICES.includes(Number(input.settings.every)) ? Number(input.settings.every) : SPECIES_DEFAULTS.every;
     const soon = win.startsIn <= 12 - (win.endsIn - win.startsIn) - every;
     const breeds = group => !!group && !!breedingLeaders(group, sexes, ages, when, false);
@@ -667,13 +645,11 @@ function seasonHold(input, out) {
         const groups = brokenGroups(input, out, when, ages);
         const g = groups.find(b => {
             if (near) {
-                // the season's young are on the way
                 const mothers = sexes.includes(Sex.Female) ? b.leaders.filter(a => a.sex === Sex.Female) : b.group.filter(a => a.sex === Sex.Female && breedsBy(a, ages, when));
                 return !(mothers.length && mothers.every(a => a.preg));
             }
             const there = after.get(b.hab) || [];
             if (breeds(there)) return false;
-            // nobody of a leading sex left: only that close to the season
             return soon || sexes.every(sex => !!packLeaderOf(there, sex));
         });
         if (!g) break;
@@ -682,11 +658,9 @@ function seasonHold(input, out) {
             holdMoves(model, out, g.leaving, win.inSeason ? 'its group breeds: the breeding season is on' : 'its group breeds: the breeding season starts within a month');
             continue;
         }
-        // the breeding groups its change links keep their pairs too
         const changeOf = leaderChanges(input, out);
         const linked = groups.filter(b => b !== g && changeOf(b.hab) === changeOf(g.hab));
         for (const b of linked) holdMoves(model, out, b.leaving, `its group breeds this season, and its change goes with ${placesText(model, [g.hab])}'s`);
-        // who would lead instead, too young for the season
         for (const sex of sexes) {
             const a = packLeaderOf(after.get(g.hab) || [], sex);
             const under = a && typeof a.age === 'number' && ages.maturity != null && a.age + win.startsIn / 12 < ages.maturity;
@@ -718,8 +692,6 @@ function stageRestructures(input, out) {
     if (broken.length <= limit) return;
     const sexes = leaderSexes(input.info);
     const info = input.info || {};
-    // a group's breeding value: its leaders' expected young times the
-    // conception chance, with every partner where one sex leads
     const value = (group, bonds) => {
         const leaders = group && breedingLeaders(group, sexes, ages, NOW, bonds);
         if (!leaders) return 0;
@@ -803,14 +775,12 @@ function keepGameLimits(input, out) {
                 if (limit == null || group.filter(a => a.sex === sex).length <= limit) continue;
                 const place = (model.habitats.get(hab) || {}).name || 'its habitat';
                 const why = `${place} would hold more adult ${sex === Sex.Male ? 'males' : 'females'} than the game allows (${limit})`;
-                // the newest move bringing one of that sex, else anything coming in
                 const coming = out.moves.map((m, i) => ({ m, i, a: model.animals.get(String(m.id)) }))
                     .filter(x => String(x.m.to) === hab && x.a).reverse();
                 const pick = coming.find(x => x.a.sex === sex && !x.a.juv) || coming.find(x => !x.a.juv) || coming[0];
                 if (!pick) continue;
                 out.moves.splice(pick.i, 1);
                 dropped = [{ id: pick.a.id, why }];
-                // her young following her there stay with her
                 if (pick.a.sex === Sex.Female) {
                     for (let i = out.moves.length - 1; i >= 0; i--) {
                         const m = out.moves[i];
@@ -876,8 +846,6 @@ function waitForLeavingMales(input, out) {
         if (after.length) deps.set(String(m.id), after);
     }
     if (!deps.size) return;
-    // a wait that leads back to itself (males trading places): the first of
-    // them in the run goes now
     const waiting = new Set(deps.keys());
     const reaches = (from, target, seen) => {
         for (const d of deps.get(from) || []) {
@@ -932,8 +900,6 @@ function waitForNewLeaders(input, out) {
         if (arrive.length || after.length) deps.set(String(a.id), { arrive, after, at: a.hab });
     }
     if (!deps.size) return;
-    // a wait that leads back to itself (leaders trading packs): the first of
-    // them in the run goes now
     const waiting = new Set(deps.keys());
     const reaches = (from, target, seen) => {
         const d = deps.get(from);
@@ -999,7 +965,6 @@ function waitForMates(input, out) {
         w.names = w.names.concat([b.name]);
         waiting.push(w);
     }
-    // the waits in order (the mate after the one it waits for)
     for (const w of waiting) {
         const i = out.waits.indexOf(w);
         if (out.waits.slice(i + 1).some(x => w.after.includes(String(x.id)))) out.waits.push(out.waits.splice(i, 1)[0]);
@@ -1036,8 +1001,6 @@ function seasonWaits(input, out) {
     }
 }
 
-// A waiting move in words: what it waits for ('Kito and Zuri have left',
-// 'Abeo has arrived and Kito has left').
 export function waitText(w) {
     const list = names => names.join(' and ') + (names.length === 1 ? ' has' : ' have');
     if (w.kind !== 'leader') return `${list(w.names)} left`;
@@ -1080,7 +1043,6 @@ export function waitsReady(model, waits, months = null) {
         let stayed = null, missing = null, onTheWay = false;
         for (const id of w.after || []) {
             const b = model.animals.get(String(id));
-            // gone from the habitat: sold, carried off, or arrived elsewhere
             if (!b || b.alive === false || b.hab !== at) continue;
             if (b.moving) onTheWay = true;
             else stayed = b;
@@ -1109,8 +1071,6 @@ export function planAutoRun(input) {
     return finishAutoRun(input, prep, r);
 }
 
-// --------------------------------------------------------------- watching
-
 // Per species: what a plan depends on, as one string. A ready plan is made
 // again when this changes.
 export function speciesFingerprints(model) {
@@ -1127,8 +1087,6 @@ export function speciesFingerprints(model) {
     return out;
 }
 
-// ------------------------------------------------------------------ texts
-
 export function sexMark(a) {
     return a && a.sex === Sex.Male ? '♂' : a && a.sex === Sex.Female ? '♀' : '';
 }
@@ -1139,16 +1097,13 @@ export function actionText(model, x, destinations) {
     return moveText(model, x, destinations);
 }
 
-// The park's calendar as one number: months since the start of year 0
-// (Year*12 + Month-1 + the part of the month gone). gate: PZ2QoL_AutoGate's
-// answer. null when the game gave no date.
+// Months since the start of year 0 (Year*12 + Month-1 + the part of the month gone). null when the game gave no date.
 export function calendarMonths(gate) {
     if (!gate || typeof gate.year !== 'number' || typeof gate.month !== 'number') return null;
     const p = typeof gate.monthProp === 'number' ? Math.max(0, Math.min(1, gate.monthProp)) : 0;
     return gate.year * 12 + (gate.month - 1) + p;
 }
 
-// "1 month", "1 season", "2 seasons", "1 year"
 export function everyWords(months) {
     if (months === 12) return '1 year';
     if (months % 3 === 0) return months === 3 ? '1 season' : `${months / 3} seasons`;
@@ -1159,7 +1114,6 @@ export function everyText(months) {
     return months === 12 ? 'every year' : months === 3 ? 'every season' : `every ${everyWords(months)}`;
 }
 
-// Game time left, in months: "in 2 months", "in half a month", "now".
 export function dueText(months) {
     if (!(months > 0.02)) return 'now';
     if (months < 0.75) return 'in under a month';
@@ -1167,8 +1121,7 @@ export function dueText(months) {
     return `in ${m === 1 ? '1 month' : `${m} months`}`;
 }
 
-// The same in real time at the speed the game runs now ("about 4 min"), or
-// '' while it is paused or not measured yet. rate: months per real ms.
+// '' while the game is paused or its speed not measured yet. rate: months per real ms.
 export function realTimeText(months, rate) {
     if (!(months > 0) || !(rate > 0)) return '';
     const s = months / rate / 1000;

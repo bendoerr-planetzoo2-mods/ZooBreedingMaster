@@ -20,8 +20,6 @@ export const TRIES = 120;           // and given up after this many in a row, bu
 const WRAPPED = '__zbmFindHabitat';
 const MAX_FAILURES = 3;
 
-// ------------------------------------------------------------- hub: the button
-
 // a node of the game's vnode tree for which pred holds, within depth: its children and vnode-valued attributes (PZ2QoL's
 // kinhooks.js findVNode)
 export function findVNode(v, pred, depth = 12) {
@@ -77,12 +75,10 @@ export function createSendButton(env) {
         // the count first, so Lua knows these animals before the game sends them
         env.engine.trigger('ZBM_SendArm', String(keys.length));
         ourSendAt = env.now();
-        // the game's own Send to Zoo button handler for this selection
         if (inst && typeof inst.onSelectSendToZoo === 'function') inst.onSelectSendToZoo();
         else env.engine.trigger('AnimalStorage_SendToZoo', keys);
     }
 
-    // the row under Send to Zoo: the game's Button, and why it can't be pressed now
     function sendRowVNode(inst, state) {
         const keys = state && Array.isArray(state.selectedAnimalIDs) ? state.selectedAnimalIDs.slice() : [];
         // PZ2QoL took the press as the player's yes in Franchise too (allowOnline, on for good)
@@ -134,8 +130,6 @@ export function createSendButton(env) {
     };
 }
 
-// ------------------------------------------------------------- zoo: the run
-
 // env: { document, body, engine, ask(kind, ...parts) -> Promise (asks.js), move(todo) -> Promise (moves.js), pauseMs()
 // (BEAST's pause between actions), species(id) -> its name, openMain() (ZBM's page), refresh() (a fresh read of the herd),
 // setTimeout, clearTimeout, now, report(status, text) }
@@ -144,7 +138,7 @@ export function createSendRun(env) {
     let lastSeq = null;
     let card = null;
     const guids = new Map();    // entity id -> GUID, from its facts, for the move
-    const known = new Map();    // entity id -> its last facts
+    const known = new Map();
     const confirmed = new Set(); // entity ids whose move zbm.moves.lua confirmed
 
     const el = (cls, text) => {
@@ -313,7 +307,6 @@ export function createSendRun(env) {
         render();
         const sum = summarize(final.log, final.total);
         env.report('info', `Find a habitat: ${summaryText(sum)}`);
-        // ZBM's page: read the zoo again
         env.refresh();
     }
 

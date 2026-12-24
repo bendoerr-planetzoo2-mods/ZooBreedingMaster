@@ -49,7 +49,7 @@ local ANCESTORS    = 4        -- generations, and how many a step, as BEAST's pa
 local ANC_BATCH    = 20
 local CHUNK        = 12000    -- characters a ZBM_Answer event
 local ID_GUID      = 2        -- the id is a GUID (CompareMatesUIUtils.nGUID)
-local ASKS_MAX     = 60       -- asks waiting: more are refused
+local ASKS_MAX     = 60
 
 if type(global.ZBMState) ~= "table" then
 	global.ZBMState = {}
@@ -60,9 +60,7 @@ if type(S.tFacts) ~= "table" then
 end
 local F = S.tFacts
 
------------------------------------------------------------------------
--- JSON (ASCII only, so the text can be cut anywhere)
------------------------------------------------------------------------
+-- ASCII only, so the text can be cut anywhere
 local ARRAY = {}
 local function array(t)
 	return global.setmetatable(t or {}, ARRAY)
@@ -152,9 +150,6 @@ encode = function(v, tOut)
 	end
 end
 
------------------------------------------------------------------------
--- The game's calls
------------------------------------------------------------------------
 local function idString(n)
 	if type(n) == "number" and math.type and math.type(n) == "float" and n == math.floor(n) and math.abs(n) < 2 ^ 63 then
 		return string.format("%d", n)
@@ -181,9 +176,6 @@ local function entityName(e)
 	return nil
 end
 
------------------------------------------------------------------------
--- Where a species may go
------------------------------------------------------------------------
 local function salinityName(tAPIs, nSalinity)
 	local park = tAPIs.park
 	for _, k in ipairs({ { "Salinity_Freshwater", "freshwater" }, { "Salinity_Brackish", "brackish" }, { "Salinity_Saltwater", "saltwater" } }) do
@@ -195,7 +187,6 @@ local function salinityName(tAPIs, nSalinity)
 	return "salinity " .. tostring(nSalinity)
 end
 
--- Is habitat h a place these animals (GUIDs of one species) may go?
 -- The same checks the game's Move mode makes (UpdateValidDestinations).
 local function habitatOk(tAPIs, h, tGuids)
 	local editors = tAPIs.editors
@@ -233,9 +224,6 @@ local function habitatOk(tAPIs, h, tGuids)
 end
 Facts.HabitatOk = habitatOk      -- zbm.moves.lua asks it again just before a move
 
------------------------------------------------------------------------
--- A species' rules
------------------------------------------------------------------------
 local tAreaKeys = { nLandArea = "land", nWaterArea = "water", nClimbArea = "climb", nDeepSwimArea = "deepSwim", nFlyArea = "fly" }
 
 local function areas(t)
@@ -269,8 +257,6 @@ local tMatingWords = {
 	{ "polyandr", "polyandry" }, { "polygyn", "polygyny" }, { "monogam", "monogamy" },
 }
 
--- A short, readable form of a value the mod did not understand (for the
--- page's message): a table shows its first few fields.
 local function rawText(v)
 	if type(v) ~= "table" then
 		return tostring(v)
@@ -330,24 +316,19 @@ local function matingSystem(animals, sSpecies)
 	return nil, sRaw
 end
 
--- The species' own social groups (the release groups: mixed group, breeding
--- partners...), each with its adults by sex, so the programme knows how many
--- males go with how many females. Offline (decompiled
--- editors.wildterritory.releasegroupstoragemode.lua,
--- events.eventactioncreatereleasegroup.lua): the wild-territory API's
--- GetTerritorySocialGroupsForSpecies(sSpecies) gives an array of
--- { nSocialGroupType, sNameSymbol, nMale, nFemale }; the type values are
--- fields on that API (SocialGroupType_<name>), and sNameSymbol is that same
--- <name> (the objectives match the two), so it names the kind when a value is
--- missing. Names here: what the page gets as `kind`.
+-- The wild-territory API's GetTerritorySocialGroupsForSpecies(sSpecies) gives an array of
+-- { nSocialGroupType, sNameSymbol, nMale, nFemale }; the type values are fields on that API
+-- (SocialGroupType_<name>), and sNameSymbol is that same <name> (the objectives match the two), so
+-- it names the kind when a value is missing. From the game's decompiled
+-- editors.wildterritory.releasegroupstoragemode.lua and events.eventactioncreatereleasegroup.lua.
+-- Names here: what the page gets as `kind`.
 local tGroupKinds = {
 	MixedGroup = "mixed", MixedGroupLarge = "mixedLarge", BreedingPartners = "pair",
 	MaleBachelor = "maleBachelor", FemaleBachelor = "femaleBachelor",
 	MaleSolitary = "maleSolitary", FemaleSolitary = "femaleSolitary",
 }
-local GROUPS_MAX = 12        -- social groups sent per species
+local GROUPS_MAX = 12
 
--- array of { kind, m, f }, or nil; may raise (the caller pcalls)
 local function socialGroups(tAPIs, sSpecies)
 	local wild = tAPIs.wildterritory
 	if wild == nil then
@@ -357,7 +338,6 @@ local function socialGroups(tAPIs, sSpecies)
 	if type(tList) ~= "table" then
 		return nil
 	end
-	-- type value -> kind (a value the API lacks is simply not known)
 	local tByType = {}
 	for sName, sKind in pairs(tGroupKinds) do
 		local bOk, v = pcall(function() return wild["SocialGroupType_" .. sName] end)
@@ -561,10 +541,7 @@ local function readDb()
 	end
 end
 
------------------------------------------------------------------------
--- The steps of an ask. Each: function(tJob, tAPIs) -> true when done, else
--- it is called again for its next part
------------------------------------------------------------------------
+-- Each step: function(tJob, tAPIs) -> true when done, else it is called again for its next part
 local function gameMode(tAPIs)
 	local sMode = "unknown"
 	pcall(function()
@@ -602,7 +579,6 @@ local function stepDb()
 	return true
 end
 
--- every habitat of the zoo, whether this species may go there, and the trade centre
 local function stepPlaces(tJob, tAPIs)
 	local animals = tAPIs.animals
 	local guid = tJob.nEntity ~= nil and call(animals, "EntityIDToAnimalGUID", tJob.nEntity) or nil
@@ -674,7 +650,6 @@ local function stepRules(tJob, tAPIs)
 		tOut.breedingSeasons = tFlags
 	end)
 	tOut.mating, tOut.matingRaw = matingSystem(animals, sSpecies)
-	-- group make-up (males per female): the game's own social groups
 	local bGroups, tGroups = pcall(socialGroups, tAPIs, sSpecies)
 	if bGroups and tGroups ~= nil then
 		tOut.groups = tGroups
@@ -683,7 +658,6 @@ local function stepRules(tJob, tAPIs)
 	-- limits from its animal database (a bachelor group is another, one-sex
 	-- group), else whatever the Lua API carries
 	local tDb = F.tDb ~= nil and F.tDb[sSpecies] or nil
-	-- why the database gave nothing for this species (shown with the make-up)
 	if tDb == nil then
 		tOut.dbStatus = F.sDbStatus == "ok" and "no row for " .. sSpecies or tostring(F.sDbStatus or "not read")
 	end
@@ -704,14 +678,12 @@ local function stepRules(tJob, tAPIs)
 		local nM, nF = tDb.nMaxBachelorMale or 0, tDb.nMaxBachelorFemale or 0
 		tOut.bachelorMax = { male = nM > 0 and nM or nil, female = nF > 0 and nF or nil }
 	end
-	-- only the group's leader male (or female) mates: the game's mating rules
 	if tDb ~= nil and tDb.bLeaderMale then
 		tOut.leaderMale = true
 	end
 	if tDb ~= nil and tDb.bLeaderFemale then
 		tOut.leaderFemale = true
 	end
-	-- the seasons a monogamous animal mourns its mate (kinprogramme.js packMourn)
 	if tDb ~= nil and tDb.nMourning ~= nil and tDb.nMourning >= 0 then
 		tOut.mourningSeasons = tDb.nMourning
 	end
@@ -753,7 +725,6 @@ local function stepConception(tJob, tAPIs)
 	return true
 end
 
--- the room of the next AREA_BATCH habitats
 local function stepAreas(tJob, tAPIs)
 	local tOut = tJob.tOut.info
 	if tOut == nil then
@@ -810,7 +781,6 @@ local function bringable(animals, guid)
 	return type(t) ~= "table" or t.bForSale ~= true
 end
 
--- the next species of a list, or the next STORED_BATCH of its animals
 local function stepStored(tJob, tAPIs)
 	if tJob.tGuids == nil then
 		local sSpecies = table.remove(tJob.tList, 1)
@@ -866,7 +836,6 @@ local function letters(t)
 	return table.concat(tParts, bSingle and "" or ".")
 end
 
--- one stored animal as the planner reads it; nil when it can't breed (too young, infertile) or its genes aren't told
 local function stockAnimal(animals, guid)
 	local t = call(animals, "GetMarketAnimalCompareMatesData", guid, ID_GUID)
 	local g = call(animals, "GetMarketAnimalGenes", guid, ID_GUID)
@@ -880,7 +849,6 @@ local function stockAnimal(animals, guid)
 	return { guid = idString(guid), name = type(t.sName) == "string" and t.sName or nil, sex = t.nGender, maturity = t.nMaturity, genes = tGenes, par = parentsOf(animals, guid) }
 end
 
--- the next STOCK_BATCH of a species' stored adults
 local function stepStock(tJob, tAPIs)
 	local tOut = tJob.tOut
 	if tJob.tGuids == nil then
@@ -897,7 +865,6 @@ local function stepStock(tJob, tAPIs)
 	return tJob.iGuid > #tJob.tGuids
 end
 
--- the parents of their ancestors, a generation at a time
 local function stepAncestors(tJob, tAPIs)
 	local tAnc = tJob.tOut.anc
 	if tJob.tFront == nil then
@@ -929,11 +896,8 @@ local function stepAncestors(tJob, tAPIs)
 	return #tJob.tFront == 0 or tJob.nGeneration > ANCESTORS
 end
 
------------------------------------------------------------------------
--- Find a habitat: one animal sent from storage (PZ2QoL's StorageSend.Facts,
--- pz2qol.storagesend.lua at d9e56bf, read in steps; storagesendcore.js
--- reads the answer)
------------------------------------------------------------------------
+-- Find a habitat: PZ2QoL's StorageSend.Facts (pz2qol.storagesend.lua at d9e56bf), read in steps;
+-- storagesendcore.js reads the answer
 local function known(v)
 	return v ~= nil and v ~= 0 and v ~= "" and v ~= "0"
 end
@@ -958,7 +922,6 @@ local function locationKind(animals, e)
 	return "other"
 end
 
--- the animal, its parents' habitats, and the list of finished habitats
 local function stepPlaceAnimal(tJob, tAPIs)
 	local tOut = tJob.tOut
 	tOut.id = tJob.sPlace
@@ -988,7 +951,6 @@ local function stepPlaceAnimal(tJob, tAPIs)
 	tOut.assigned = known(nAssigned) and idString(nAssigned) or ""
 	-- the game is still waiting on a Franchise server request
 	tOut.busy = call(tAPIs.franchise, "IsDatabaseOperationInProgress") == true
-	-- where its parents live (a juvenile belongs with its mother)
 	local tParentHabs, tParentSeen = array(), {}
 	local tParents = call(animals, "GetParents", guid)
 	for _, pg in pairs(type(tParents) == "table" and tParents or {}) do
@@ -1004,7 +966,6 @@ local function stepPlaceAnimal(tJob, tAPIs)
 		end
 	end
 	tOut.parentHabs = tParentHabs
-	-- every finished habitat, once
 	local tHabitats = call(tAPIs.habitat, "GetAllCompleteHabitats")
 	if type(tHabitats) ~= "table" then
 		tHabitats = call(tAPIs.habitat, "GetHabitats") or {}
@@ -1021,7 +982,6 @@ local function stepPlaceAnimal(tJob, tAPIs)
 	return true
 end
 
--- the next AREA_BATCH habitats: may it go there (the Move screen's own checks), can a keeper reach it, and who lives there
 local function stepPlaceHabitats(tJob, tAPIs)
 	local tOut, tHabs = tJob.tOut, tJob.tPlaceHabs
 	if tOut.habitats == nil then
@@ -1081,7 +1041,6 @@ local KINDS = {
 	place = { { "animal", stepPlaceAnimal }, { "habitats", stepPlaceHabitats }, { "text", stepText }, { "send", stepSend } },
 }
 
--- the ask's next step; true when the ask is done (or can't go on)
 local function advance(tJob)
 	local tStep = KINDS[tJob.sKind][tJob.iStep]
 	local bOk, tAPIs = pcall(function() return api.world.GetWorldAPIs() end)
@@ -1102,7 +1061,6 @@ local function advance(tJob)
 	return tJob.iStep > #KINDS[tJob.sKind]
 end
 
--- BEAST's park tick
 Facts.Tick = function()
 	if F.tJobs[1] == nil then
 		return
@@ -1116,14 +1074,12 @@ Facts.Tick = function()
 	end
 end
 
--- BEAST's world events: the next park's asks are its own page's
 Facts.OnWorld = function(sEvent)
 	if sEvent == "park-close" then
 		F.tJobs = {}
 	end
 end
 
--- an ask from the page: refused (no answer) when it can't be read
 Facts.Ask = function(oView, sAsk)
 	local tPart = {}
 	for s in string.gmatch(tostring(sAsk) .. "\t", "([^\t]*)\t") do
@@ -1161,7 +1117,6 @@ Facts.Ask = function(oView, sAsk)
 	return true
 end
 
--- the zoo's page
 Facts.Attach = function(oView)
 	-- the game calls it with the view first, then the page's value (as BEAST's beast.swap.lua reads its own)
 	oView:AddEventListener("ZBM_Ask", 1, function(a, b)

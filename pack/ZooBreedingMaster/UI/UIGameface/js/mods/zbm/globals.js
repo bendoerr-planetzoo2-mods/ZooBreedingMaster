@@ -19,12 +19,10 @@ export function setPref(key, value) {
             fn(key, value);
         }
         catch (e) {
-            // a listener's error never stops the others
         }
     }
 }
 
-// fn(key, value) after every change; returns the function that removes it
 export function onPrefs(fn) {
     listeners.add(fn);
     return () => listeners.delete(fn);
@@ -39,7 +37,6 @@ export const STORED_PREF = 'stored';         // planner.js: stored animals count
 const SEARCH = { Quick: 'quick', Long: 'long', 'Very long': 'max' };
 const number = (v, word) => (v === word ? 0 : Number(v));
 
-// get(key): a setting's value (BEAST's handle, mod.settings.get)
 export function readSettings(get) {
     const word = key => String(get(key) == null ? '' : get(key));
     setPref(SEARCH_PREF, SEARCH[word('search')] || 'default');
@@ -57,7 +54,6 @@ export function readSettings(get) {
     });
 }
 
-// tests
 export function _resetGlobalsForTests() {
     values.clear();
     listeners.clear();

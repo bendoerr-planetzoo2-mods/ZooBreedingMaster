@@ -27,12 +27,12 @@ export function createAuto(env) {
     const rest = new Map();     // species -> not looked at before this (ms)
     let held = new Map();       // species whose turn has come, with an animal on the move -> its name
     const jobs = new Map();     // species -> { off: Auto was turned off meanwhile }: its last plan and run
-    let making = null;          // the species being planned, or whose run is about to start
-    let began = null;           // when the zoo's data was there (ms)
-    let read = -Infinity;       // when a herd last came (ms)
+    let making = null;
+    let began = null;
+    let read = -Infinity;
     let off = null;
     let timer = null;
-    let asking = false;         // the park's date is being asked
+    let asking = false;
     let dated = false;          // what is kept was held against the loaded zoo's date
     let closed = false;
 
@@ -41,7 +41,6 @@ export function createAuto(env) {
     const forget = sp => asked.delete(sp);
     const wanted = sp => making === sp || (asked.has(sp) && !(rest.get(sp) > env.now()));
 
-    // the species whose turn has come, in order
     function due() {
         const months = env.planner.months(), settings = env.settings();
         const list = Array.from(asked.keys());
@@ -58,7 +57,6 @@ export function createAuto(env) {
         held = new Map();
     }
 
-    // a species' run is over, or there was nothing to move: its next date
     function done(sp, kind) {
         const { ledger } = env.settings(), months = env.planner.months();
         forget(sp);
@@ -171,7 +169,6 @@ export function createAuto(env) {
         else if (was || held.size) env.changed();
     }
 
-    // goes on while a species is on Auto
     async function tick() {
         timer = null;
         if (!env.settings().auto().length) {
@@ -192,7 +189,6 @@ export function createAuto(env) {
     }
 
     return {
-        // the zoo's data is there
         open() {
             began = env.now();
             wake();
@@ -226,9 +222,7 @@ export function createAuto(env) {
         },
         // Run now or Thin out now was pressed and its run hasn't begun
         wanted,
-        // what a species waits for, or has planned or moved now, is Thin out alone
         thins: species => asked.get(species) === 'thin',
-        // the species whose turn has come, in order
         due: () => (began === null ? [] : due()),
         // the zoo closes: the runs still going end without a next date, so they are due when it is back
         close() {

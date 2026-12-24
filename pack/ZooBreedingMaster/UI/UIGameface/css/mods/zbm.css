@@ -11,7 +11,6 @@
   box-sizing: border-box;
 }
 
-/* ----- the page */
 .ZBM_main {
   display: flex;
   flex-direction: row;
@@ -138,7 +137,6 @@
   filter: var(--femaleGroup-filter);
 }
 
-/* ----- a box that scrolls, with the game's scrollbar */
 .ZBM_scroll {
   display: flex;
   flex-direction: column;
@@ -180,7 +178,6 @@
   background-color: rgba(var(--brown-triplet), 0.6);
 }
 
-/* ----- the search field */
 .ZBM_search {
   display: flex;
   flex-direction: row;
@@ -296,7 +293,7 @@
   opacity: 1;
 }
 
-/* ----- the species (the game's Zoopedia list row, AnimalListButton.css) */
+/* the game's Zoopedia list row, AnimalListButton.css */
 .ZBM_speciesWell {
   border-radius: 0.5555555556rem;
   background-color: rgba(var(--brown-triplet), 0.14);
@@ -426,7 +423,6 @@
   color: var(--white);
 }
 
-/* ----- the timeline */
 .ZBM_timeline {
   flex-shrink: 0;
   margin-bottom: 0.5555555556rem;
@@ -621,7 +617,6 @@
   background-color: var(--workshop);
 }
 
-/* ----- a run's card */
 .ZBM_card {
   flex-shrink: 0;
   margin-bottom: 0.5555555556rem;
@@ -746,9 +741,8 @@
   color: rgba(var(--brown-triplet), 0.72);
 }
 
-/* the pane above a species' runs, in the game's management look (its Overview and Education screens, as Trade Center
-   Master's Market Insights draws them): boxes, a heading over cream rows; a gene's pill as the game's Compare Mates. Three
-   boxes side by side. ceiling.js has the widths and heights too */
+/* the game's management look (its Overview and Education screens); a gene's pill as the game's Compare Mates. ceiling.js has the
+   widths and heights too */
 .ZBM_boxes {
   flex-direction: row;
   flex-shrink: 0;
@@ -842,7 +836,6 @@
   margin-left: 0.4444444444rem;
 }
 
-/* the moves, and a species' earlier runs: BEAST's rows on a pale well */
 .ZBM_tableHead {
   padding: 0 1.5555555556rem 0 0.6666666667rem;
 }
@@ -947,7 +940,6 @@
   color: rgba(var(--brown-triplet), 0.72);
 }
 
-/* ----- the panel */
 .ZBM_panel {
   flex: 1;
   min-height: 0;
@@ -1091,7 +1083,6 @@
   background-color: var(--pink);
 }
 
-/* a choice from a list: the game's white button as a pill, its list under it */
 .ZBM_drop {
   display: flex;
   flex-direction: row;
@@ -1180,7 +1171,7 @@
   background-color: var(--pink);
 }
 
-/* a tooltip: a line each, long ones wrapped, as the game's (Tooltip.css) */
+/* the game's Tooltip.css */
 .ZBM_tip {
   display: none;
   flex-direction: column;
@@ -1198,8 +1189,7 @@
   display: flex;
 }
 
-/* ----- Find a habitat (storagesend.js). In Animal Storage's panel: the game's own Button under its Send to Zoo,
-   in a row with the reason it can't be pressed now (PZ2QoL's pz2qol_storagesend.css: its gap, the note's size) */
+/* Find a habitat (storagesend.js): the gap and the note's size are PZ2QoL's pz2qol_storagesend.css's */
 .ZBM_sendRow {
   display: flex;
   flex-direction: column;
@@ -1214,8 +1204,7 @@
   font-size: 0.82rem;
   color: rgba(var(--brown-triplet), 0.72);
 }
-/* in the zoo: the run's card in the page's frame, where PZ2QoL's sat (the top of the screen, in the middle, 24rem wide);
-   under BEAST's pages (z-index 54 and 55), so a page opened from it covers it */
+/* under BEAST's pages (z-index 54 and 55), so a page opened from it covers it */
 .ZBM_sendCard {
   z-index: 53;
   left: 50%;
@@ -1267,7 +1256,6 @@
   margin-left: 0.5555555556rem;
 }
 
-/* ----- the visit to Animal Storage (hub.js): a card in the page's frame, only as big as what it says, over the dim */
 .ZBM_visitCover {
   display: flex;
 }

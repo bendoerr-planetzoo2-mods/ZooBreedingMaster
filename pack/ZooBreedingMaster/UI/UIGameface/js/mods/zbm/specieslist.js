@@ -1,5 +1,4 @@
-// The species on the page's left. A row is the game's Zoopedia list's (AnimalListButton), as Trade Center Master's Market
-// Insights draws it.
+// A row is the game's Zoopedia list's (AnimalListButton).
 
 // the species' picture by the game's naming: the adult in the usual coat
 export const portraitOf = id => `img/AnimalThumbnails/Textures/thumbnail_${id}_m_normal.png`;
@@ -28,7 +27,6 @@ export function drawSpeciesRow(ui, o) {
     return ui.onClick(row, o.pick);
 }
 
-// the well's content
 export function drawSpeciesList(ui, content, { all, rows, chosen, pick, query }) {
     ui.clear(content);
     if (!query.trim()) content.appendChild(drawSpeciesRow(ui, { name: 'All species', status: all.status, animals: all.animals, on: chosen == null, pick: () => pick(null) }));

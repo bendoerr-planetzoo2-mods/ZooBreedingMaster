@@ -67,7 +67,6 @@ local function zooClock()
 	return bOk and type(n) == "number" and n or nil
 end
 
--- an id as BEAST's park data writes it (beast.parkfetch.lua IdString): never "7.0"
 local function idString(n)
 	if math.type(n) == "float" and n == math.floor(n) and math.abs(n) < 2 ^ 63 then
 		return string.format("%d", n)
@@ -86,7 +85,6 @@ local function call(api_, sName, ...)
 	return table.unpack(tRes, 2, tRes.n)
 end
 
--- has it a transport job, and where to (an entity id, or nil)
 local function transporting(animals, e)
 	local t = call(animals, "GetAnimalTransportData", e)
 	if type(t) == "table" and t.bHasTransportJob == true then
@@ -106,7 +104,6 @@ local function isStill(animals, e, sGuid)
 	return guid ~= nil and idString(guid) == sGuid
 end
 
--- why this animal can't be moved at all now, or nil
 local function animalWhy(animals, e, sGuid)
 	if not isStill(animals, e, sGuid) then
 		return "No longer in the zoo"
@@ -276,14 +273,12 @@ Moves.Tick = function()
 	end
 end
 
--- BEAST's world events: a move in hand belongs to the zoo that closes
 Moves.OnWorld = function(sEvent)
 	if sEvent == "park-close" then
 		M.tJob = nil
 	end
 end
 
--- an ask from the page; false when it can't be read (no answer)
 Moves.Ask = function(oView, sAsk)
 	local sId, sEntity, sGuid, sTo = string.match(tostring(sAsk), "^([^\t]+)\t([^\t]*)\t([^\t]*)\t([^\t]+)$")
 	if sId == nil then
@@ -298,9 +293,7 @@ Moves.Ask = function(oView, sAsk)
 	return true
 end
 
--- the zoo's page
 Moves.Attach = function(oView)
-	-- the game calls it with the view first, then the page's value (zbm.facts.lua Attach)
 	oView:AddEventListener("ZBM_Move", 1, function(a, b)
 		local v = b
 		if v == nil and type(a) ~= "table" then

@@ -17,17 +17,13 @@ import { sizeOf } from './slottext.js';
 export const RUN_VERSION = 1;
 export const RUN_KINDS = Object.freeze(['auto', 'now', 'manual', 'thin']);
 export const RUN_ENDINGS = Object.freeze(['done', 'nothing', 'stopped', 'refused']);
-// a move's state on the card
 export const MOVE_STATES = Object.freeze(['planned', 'moved', 'failed', 'stopped', 'skipped']);
 
 const round4 = v => (v == null ? null : Math.round(v * 10000) / 10000);
-// a share as the card shows it: whole percent
 const pct = v => (v == null ? null : Math.round(v * 100));
 // a chance keeps 4 significant digits, so "1 in N" stays right however
 // small it is (a big herd's mean: one pair at 1 in 256 among 30 is 1 in 7680)
 const roundChance = v => (v == null ? null : Number(v.toPrecision(4)));
-
-// ------------------------------------------------------------- figures
 
 // The herd's figures for one species, over the pairs that breed
 // (explain.js breedingPairsIn: two breeders of sexes that breed together,
@@ -68,8 +64,6 @@ export function topTexts(top, chance) {
     return { text: p == null ? '–' : `${p}%`, chance: chance > 0 ? chanceText(chance) : '' };
 }
 
-// The figures as the card shows them: "76%", "94%" and its "1 in N", the
-// counts as numbers; '–' where unknown.
 export function figureTexts(fig) {
     const t = topTexts(fig && fig.top, fig && fig.chance);
     return {
@@ -81,8 +75,6 @@ export function figureTexts(fig) {
     };
 }
 
-// ------------------------------------------------------------- places
-
 // A place's name: a habitat's, the trade centre's (the page's own word: the game's "Animal Trade Centre" is cut in the
 // table), or storage.
 export function placeName(model, hab, destinations = null) {
@@ -93,15 +85,12 @@ export function placeName(model, hab, destinations = null) {
     return d ? d.name : String(hab);
 }
 
-// Where an animal is: its habitat, the trade centre or storage.
 export function animalPlace(model, a, destinations = null) {
     if (!a) return '';
     if (a.hab) return placeName(model, a.hab, destinations);
     if (a.lt === 'storage' || a.stored) return 'Storage';
     return placeName(model, TRADE, destinations);
 }
-
-// ------------------------------------------------------------- the record
 
 // A new run's record from its plan.
 // args: { species, kind (RUN_KINDS), months (the park's calendar,
@@ -163,9 +152,7 @@ export function makeRun({ species, kind, months = null, startedAt = Date.now(), 
     return rec;
 }
 
-// A move's state on the card ('moved', 'failed', 'stopped', 'skipped'),
-// with why when the game refused it or it was skipped ("listed on the
-// Market"). -> the record (changed in place).
+// -> the record, changed in place
 export function setMoveState(rec, id, state, why = '') {
     const m = rec && rec.moves.find(x => x.id === String(id));
     if (!m || !MOVE_STATES.includes(state)) return rec;
@@ -199,8 +186,6 @@ export function endRun(rec, ending, at = Date.now()) {
     return rec.ended === 'nothing' ? runLine(rec) : rec;
 }
 
-// Why a run moved nothing: the first held animal's reason, else the
-// planner's first note, else that the herd is as the plan wants it.
 export function nothingWhy(rec) {
     if (rec.why) return rec.why;
     const h = (rec.held || []).find(x => x.why);
@@ -241,8 +226,6 @@ export function parkDateText(months, seasonNames = null) {
     return `Y${year} M${inYear + 1}`;
 }
 
-// ------------------------------------------------------------- stored form
-
 // The stored form of a record: the same fields, with each move and held
 // animal as an array (no key names), no entity ids (they change every time
 // a zoo loads; the GUID stays) and packed: 1 to mark it. About 60% of the
@@ -267,7 +250,6 @@ const fromRow = (row, fields) => {
     return x;
 };
 
-// A record in its stored form; one already stored passes through.
 export function packRun(rec) {
     if (rec && rec.bare) return toRow(rec, BARE_FIELDS);
     if (!rec || !rec.moves || rec.packed) return rec;
@@ -288,16 +270,12 @@ export function unpackRun(rec) {
     return out;
 }
 
-// ------------------------------------------------------------- compaction
-
 // A record's stored size, plain or stored: its stored form's characters in
 // the slot, counted as the zoo's room is (zoostore.js).
 export function runSize(rec) {
     return sizeOf(packRun(rec));
 }
 
-// A run kept without its tables: date, kind, ending and figures, and how
-// many moved. From a plain or a stored record.
 export function runSummary(rec) {
     if (!rec || !rec.moves) return rec;
     const r = unpackRun(rec);
@@ -310,8 +288,6 @@ export function runSummary(rec) {
     }, idle);
 }
 
-// A run as its mark on the timeline: its species, kind, date, ending and how
-// many animals moved.
 function bareRun(rec) {
     if (rec.bare) return rec;
     const r = runSummary(rec);

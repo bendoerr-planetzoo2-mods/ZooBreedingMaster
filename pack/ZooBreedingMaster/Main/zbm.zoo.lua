@@ -56,7 +56,6 @@ local function hash(s)
 	return string.format("%08x", math.floor(h))
 end
 
--- this zoo's key, or nil: not known yet
 local function findKey(nWaited)
 	local tAPIs, sHub, sZoo, sName = nil, nil, nil, nil
 	local sMode = "unknown"
@@ -91,12 +90,10 @@ local function findKey(nWaited)
 	return "o_" .. sHub .. "_" .. keyPart(sName, 24) .. "_" .. hash(sName)
 end
 
--- the open zoo's key, or nil
 Zoo.Key = function()
 	return Z.sKey
 end
 
--- BEAST's park tick: nothing once the key is known
 Zoo.Tick = function()
 	if Z.sKey ~= nil then
 		return
@@ -110,14 +107,12 @@ Zoo.Tick = function()
 	Z.sKey = findKey(nNow - Z.nFirst)
 end
 
--- BEAST's world events: the next park has its own key
 Zoo.OnWorld = function(sEvent)
 	if sEvent == "park-close" then
 		Z.sKey, Z.nFirst, Z.nTried = nil, nil, nil
 	end
 end
 
--- the zoo's page: its ask answered once the key is known
 Zoo.Attach = function(oView)
 	oView:AddEventListener("ZBM_ZooAsk", 1, function()
 		if Z.sKey ~= nil then

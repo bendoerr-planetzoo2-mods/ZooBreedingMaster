@@ -1,4 +1,4 @@
-// The pane above a species' runs. Its measures are the planner's own (kinstrands.js, explain.js).
+// The measures are the planner's own (kinstrands.js, explain.js).
 import { breedingPairsIn, pairFigures } from './explain.js';
 import { Sex, strandGood } from './kincore.js';
 import { TRADE } from './kinboardcore.js';
@@ -69,11 +69,8 @@ export function ceilingOf(model, species, info = {}, kinRule = 'pedigree') {
 const PANE_REM = 2 * 0.5555555556 + 0.5555555556, BOX_REM = 2 * 0.4444444444 + 1.6666666667, ROW_REM = 1.8888888889 + 0.2777777778;
 export const ceilingRem = c => PANE_REM + BOX_REM + Math.max(3, c ? c.top.length || PERFECT_GENES.filter(g => c.out[g] > 0).length : 0) * ROW_REM;
 
-// the pairs' box's one row when it has no pair's and no gene's to show. c: ceilingOf's, with no pair able
 export const noneWhy = c => (c.pairs ? 'No genes known for its pairs' : 'No unrelated pairs share a habitat');
 
-// The game's management look (its Overview and Education screens, as Trade Center Master's Market Insights draws them):
-// boxes, each a heading over cream rows.
 // the parts' widths (zbm.css .ZBM_box, .ZBM_genes, .ZBM_young, .ZBM_infoRow, .ZBM_infoPlace, .ZBM_infoValue): a box's padding
 // is outside its width; a pair's names keep a gap before its habitat
 const GENES_REM = 16, YOUNG_REM = 14, GAP_REM = 0.5555555556, BOX_PAD_REM = 0.4444444444, ROW_PAD_REM = 0.5555555556, PLACE_REM = 6.5, CHANCE_REM = 4.4;
@@ -84,8 +81,7 @@ const level = v => (v < 0.33 ? 'bad' : v < 0.66 ? 'warn' : 'good');
 const box = (ui, title, right, cls = '') => ui.add(ui.el(`ZBM_box${cls}`), ui.add(ui.el('ZBM_row ZBM_boxHead'), ui.el('BEAST_title ZBM_grow', title), right || null));
 const row = (ui, cls, ...kids) => ui.add(ui.el(`ZBM_row ZBM_infoRow${cls ? ` ${cls}` : ''}`), ...kids);
 const dim = (ui, words) => row(ui, 'ZBM_dim', ui.el('ZBM_infoLabel BEAST_soft', words));
-// a gene's pill as the game's Compare Mates: a share as a bar and a whole percent, in the game's colours for a gene. v: 0..1
-// or null; round: how it becomes a whole percent
+// v: 0..1 or null; round: how it becomes a whole percent
 function pill(ui, v, round) {
     const pct = v == null ? null : Math.min(100, Math.max(0, round(v * 100 + (round === Math.floor ? 1e-9 : 0))));
     const fill = ui.el('ZBM_pillFill');
@@ -93,11 +89,8 @@ function pill(ui, v, round) {
     return ui.add(ui.el(`ZBM_row ZBM_pill ZBM_pill_${v == null ? 'none' : level(pct / 100)}`), ui.add(ui.el('ZBM_pillTrack'), fill), ui.el('ZBM_pillValue BEAST_strong', v == null ? '–' : `${pct}%`));
 }
 
-// The pane, three boxes side by side. Full genes: a gene's row as the game's Compare Mates, its icon, its name and its pill,
-// the share rounded down as the game shows genes. Expected young: the average over the pairs, the highest and the lowest
-// pair, rounded as the run card's Average young, the pair's names on hover. Chance of a 100% young: a row a pair, its chance
-// at the right; with none, a row a gene that rules them out. c: ceilingOf's, or null until the game has told the species'
-// rules. widthRem: the pane's inside
+// A gene's share is rounded down, as the game shows genes; the young as the run card's Average young. c: ceilingOf's, or null
+// until the game has told the species' rules. widthRem: the pane's inside
 export function drawCeiling(ui, c, widthRem) {
     const icon = g => ui.icon(GENE_ICON[g], 'ZBM_infoIcon');
     const genes = box(ui, 'Full genes', null, ' ZBM_genes');

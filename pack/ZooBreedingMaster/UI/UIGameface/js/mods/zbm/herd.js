@@ -1,4 +1,3 @@
-// The zoo's animals as the planner's model, from BEAST's park snapshot, and what the page says of each species.
 import { buildKinModel, isCollective, normalizeSnapshot, Sex, DEFAULT_CLOSE_KINSHIP } from './kincore.js';
 import { speciesFingerprints } from './kinautocore.js';
 import { withStock } from './stored.js';
@@ -34,7 +33,6 @@ export function createHerd() {
             const all = snap && withStock(snap, species, stock);
             return all === snap ? this.model(kinship) : buildKinModel(all, { closeKinship: kinship });
         },
-        // what a species' plan depends on, as one string ('' when it has no animals)
         print(species) {
             const m = this.model();
             return (m && speciesFingerprints(m).get(species)) || '';

@@ -28,7 +28,6 @@ export const STRAND_GENES = Object.freeze(['S', 'L']);
 export const STRAND_LABEL = Object.freeze({ S: 'V', L: 'L' });
 export const STRAND_NAME = Object.freeze({ S: 'Vitality', L: 'Longevity' });
 
-// The species' fertility ages: the game's (info), else the kin snapshot's.
 function withAges(model, species, info) {
     if (info && info.fertilityAges) return info;
     const facts = model && model.speciesFacts && model.speciesFacts[species];
@@ -99,14 +98,12 @@ export function usefulCopies(stats, a) {
     return stats.past.has(a.id) ? { S: 0, L: 0 } : c;
 }
 
-// "V2 L1" ('' without gene data).
 export function copiesText(c) {
     if (!c) return '';
     return STRAND_GENES.filter(k => c[k] != null).map(k => `${STRAND_LABEL[k]}${c[k]}`).join(' ');
 }
 
-// "Ceiling 87% · best V 5/6 (3 carry) · L 4/6 (only Fola)" ('' without gene
-// data). The percentage is rounded down, as the game shows genes.
+// Rounded down, as the game shows genes. '' without gene data.
 export function ceilingText(stats) {
     if (!stats || stats.ceiling == null) return '';
     const part = k => {
@@ -205,8 +202,6 @@ export function lastCarrier(stats, a, staying) {
     return '';
 }
 
-// ------------------------------------------- the most 100% young
-//
 // The Breeding goal "Push the ceiling": a young that is 100% in all four genes
 // is worth far more than a 90% one, so the goal is the most such young, not
 // the best average young. Per gene a
@@ -251,7 +246,6 @@ export function perfectChance(m, f) {
     return w ? PERFECT_GENES.reduce((p, g) => p * w[g] / 4, 1) : null;
 }
 
-// "1 in 8" ('none' for 0).
 export function chanceText(p) {
     return p > 0 ? `1 in ${Math.round(1 / p)}` : 'none';
 }
@@ -390,7 +384,6 @@ export function perfectSummary(st, bestStrands = null) {
     };
 }
 
-// One line for the Breeding window and the Auto panel ('' without data).
 export function perfectText(s) {
     if (!s || !s.state) return '';
     if (s.state === 'ready') {
@@ -414,8 +407,6 @@ export function perfectText(s) {
     return holds.length ? `${text} Held together: ${holds.join('; ')}.` : text;
 }
 
-// ------------------------------------------------- the strand bonus
-//
 // Auto mode's pair value adds the young's expected copies of the herd's best
 // Size and Longevity strands (kinprogramme.js strandBonus: "optimal haploid
 // value" for strands that don't recombine), per gene only while that strand
@@ -463,8 +454,6 @@ export function youngCopies(m, f, best) {
     return sum;
 }
 
-// ----------------------------------------- better strands elsewhere
-//
 // Animals outside the herd (on the market, in Animal Storage, waiting at the
 // trade centre) that carry a better Size or Longevity strand than any animal
 // in the herd's habitats: the only way to raise its ceiling.
@@ -542,8 +531,6 @@ export function strandEdgeText(edge, labels = STRAND_LABEL) {
     return STRAND_GENES.filter(k => edge && edge[k] && edge[k].beats).map(k => `${labels[k]}${edge[k].value}${edge[k].exact ? '' : '+'}`).join(' ');
 }
 
-// The same in words, for a tooltip ('' when it beats none). where: the
-// herd's zoo, or ''.
 export function strandEdgeWords(edge, where = '') {
     const parts = STRAND_GENES.filter(k => edge && edge[k] && edge[k].beats).map(k => {
         const e = edge[k];

@@ -18,7 +18,6 @@ export function thumbOf(view, total, top) {
     return { show: true, size, at: Math.max(0, Math.min(1, (top || 0) / (total - view))) * (1 - size) };
 }
 
-// env: { document, setTimeout }
 export function createUi(env) {
     const doc = env.document;
 
@@ -35,14 +34,12 @@ export function createUi(env) {
     const clear = e => { while (e.firstChild) e.removeChild(e.firstChild); };
     const onClick = (e, fn) => { if (fn) e.addEventListener('click', fn); return e; };
 
-    // src: 'img/icons/X.svg', the game's
     function icon(src, cls = '') {
         const i = el(`BEAST_icon${cls ? ` ${cls}` : ''}`);
         i.style.backgroundImage = `url(/${src})`;
         return i;
     }
 
-    // ----- text cut to its room
     let remPx = 18;
     let emPerRem = 1;       // Font Size 100%; less room than any smaller size, so nothing is cut short of its edge
     // Two boxes, one 10rem wide and one 10em. They stay in the page (host): the game lays a new box out in a later frame,
@@ -63,14 +60,12 @@ export function createUi(env) {
     // widthRem: the room; size: the text's own size in em of the page's
     const fit = (text, widthRem, weight = 'regular', size = 1) => fitTextEm(text, (widthRem * emPerRem) / size - SPARE_EM, weight);
 
-    // a text's width in rem
     const widthOf = (text, weight = 'regular', size = 1) => (textEm(text, weight) * size) / emPerRem;
 
-    // ----- tooltips: one, under what the mouse is over; over it in the page's lowest quarter. text: a text, a list of them (a
-    // line each), or a function giving either. A long line wraps at TIP_REM. beside: the pane it stands to the left of
-    // instead, level with the target, so it covers none of the pane's controls
+    // text: a text, a list of them (a line each), or a function giving either. beside: the pane it stands to the left of instead,
+    // level with the target, so it covers none of the pane's controls
     let tip = null;
-    let tipOf = null;       // what it is of, while it shows
+    let tipOf = null;
     const hideTip = () => {
         if (tip) tip.classList.remove('ZBM_tipOn');
         tipOf = null;
@@ -116,7 +111,6 @@ export function createUi(env) {
         return e;
     }
 
-    // ----- controls
     // kind: '' (the game's green), 'secondary', 'negative'
     function button(label, { kind = 'secondary', disabled = false, cls = '', onClick: fn = null, tipText = null } = {}) {
         const b = el(`BEAST_button${kind ? ` BEAST_${kind}` : ''}${disabled ? ' BEAST_disabled' : ''}${cls ? ` ${cls}` : ''}`, label);
@@ -132,7 +126,7 @@ export function createUi(env) {
         }
         return t;
     }
-    // the game's on/off toggle (ToggleButton.css), its label before it
+    // the game's ToggleButton.css
     function onOff(label, on, flip) {
         const row = el(`ZBM_switch${on ? ' ZBM_on' : ''}`);
         const box = el('ZBM_switchBox');
@@ -141,10 +135,8 @@ export function createUi(env) {
         return onClick(row, flip);
     }
 
-    // ----- a choice from a list: a pill with the value and an arrow; a click opens the list under it (over it when there
-    // is no room below), a click on a row picks it, a click anywhere else closes it. many: the rows are ticked, and the
-    // list stays open. rows: [{ id, label, on, off (greyed, with why), tip }] or a function giving them. host: the page's root;
-    // beside: where the rows' tooltips stand (addTip)
+    // many: the rows are ticked, and the list stays open. rows: [{ id, label, on, off (greyed, with why), tip }] or a function
+    // giving them. host: the page's root; beside: where the rows' tooltips stand (addTip)
     let open = null;        // { list, shade }
     function closeList() {
         if (!open) return;
@@ -201,7 +193,6 @@ export function createUi(env) {
         return box;
     }
 
-    // ----- a box that scrolls by the wheel, the game's scrollbar at its right edge while its content is taller.
     // keep: { get(), set(top) }, its place for the next draw. -> { root, content, update }
     function scroller(cls, keep) {
         const root = el(`ZBM_scroll ${cls}`);

@@ -11,8 +11,6 @@ import { buildKinModel, normalizeSnapshot, isCollective, severityRank, offspring
 export const TRADE = 'trade';
 const COUNTED = s => s === 'risk' || s === 'kin' || s === 'future';
 
-// Animals that may be moved: in a habitat or the trade centre, not exhibit
-// animals, not already on their way somewhere.
 export function canMove(a) {
     return !!a && !a.exhibit && !a.moving && a.alive !== false && (a.lt === 'habitat' || a.lt === 'trade' || (!a.lt && !!a.hab));
 }
@@ -31,11 +29,6 @@ function emptyCounts() {
     return { risk: 0, kin: 0, future: 0, held: 0, covered: 0 };
 }
 
-// -------------------------------------------------------------- species
-
-// Every species in the zoo (not exhibits, shoals or colonies), worst
-// problems first.
-// `muted` (a Set, optional): those species are flagged and listed after the rest.
 export function speciesList(model, { muted = null } = {}) {
     if (!model) return [];
     const map = new Map();
@@ -58,8 +51,6 @@ export function speciesList(model, { muted = null } = {}) {
         .sort((x, y) => (x.muted - y.muted) || y.counts.risk - x.counts.risk || y.counts.kin - x.counts.kin || y.counts.future - x.counts.future
             || y.animals - x.animals || (x.species < y.species ? -1 : 1));
 }
-
-// ----------------------------------------------------------- simulation
 
 function destName(model, to, destinations) {
     if (to === TRADE) return (destinations && destinations.tradeCentre && destinations.tradeCentre.name) || (model && model.tradeCentre && model.tradeCentre.name) || 'Trade centre';
@@ -93,8 +84,6 @@ export function plannedSnapshot(model, plan, destinations) {
     return Object.assign({}, snap, { animals, habitats, normalized: true });
 }
 
-// A rebuilt model keeps the options of the one it comes from (close-kin
-// threshold, the pair bond switch).
 function modelOptsOf(model) {
     return model.opts || { closeKinship: model.closeKinship };
 }
@@ -106,9 +95,6 @@ export function simulatePlan(model, plan, destinations) {
     return buildKinModel(plannedSnapshot(model, plan, destinations), Object.assign({}, modelOptsOf(model), { ped: model.ped || null }));
 }
 
-// What a plan changes: pairs it removes and pairs it creates (counted
-// severities only), and the counts before and after. Optionally for one
-// species.
 export function planImpact(before, after, species = null) {
     const pick = m => (m ? m.pairs.filter(p => COUNTED(p.severity) && (!species || p.species === species)) : []);
     const key = p => p.key;
@@ -139,8 +125,6 @@ export function planImpact(before, after, species = null) {
     };
 }
 
-// ----------------------------------------------------------- assignments
-
 // The player's habitat assignments: habitat id -> Set of species. A habitat
 // with an assignment is reserved for those species: suggestions put no
 // other species there, and a species with assigned habitats is only ever
@@ -162,14 +146,11 @@ export function assignedHabitatsOf(assignments, species) {
     return out;
 }
 
-// May `species` go into `habId` under the assignments?
 export function habitatAllowedFor(assignments, habId, species) {
     const set = normalizeAssignments(assignments).get(String(habId));
     return !set || set.has(species);
 }
 
-// ------------------------------------------------- saved assignments
-//
 // Habitat entity ids are handed out afresh each time a zoo loads, so a saved
 // id may point at nothing (a ghost column) or at another habitat. Each saved
 // assignment keeps a fingerprint of its habitat, refreshed while the zoo
@@ -193,8 +174,6 @@ export function fullHabitatList(model) {
     return !!(model && model.snapshot && Array.isArray(model.snapshot.habs) && model.snapshot.habs.length);
 }
 
-// The zoo's habitats as fingerprints: [{ id, name, names, hid, guids }].
-// Uses the scan's full habitat list (empty habitats too) when there is one.
 export function habitatPrints(model) {
     if (!model) return [];
     const out = new Map();
@@ -224,13 +203,11 @@ export function habitatPrints(model) {
     return Array.from(out.values());
 }
 
-// What is saved for one habitat besides its species. `token`: the load the
-// player clicked in (toggleAssignment only).
+// token: the load the player clicked in (toggleAssignment only).
 export function printOf(p, token) {
     return { name: p.name || '', hid: p.hid != null ? p.hid : undefined, guids: p.guids.slice(0, PRINT_GUIDS), seen: token || undefined };
 }
 
-// How sure are we that saved entry `e` (saved under `key`) is habitat `p`?
 // 0 = no evidence. An entity id only counts within its own load.
 function matchScore(key, e, p, token, nameCount) {
     let score = 0;
@@ -318,15 +295,12 @@ export function rekeyAssignments(section, prints, token, { countMisses = true } 
     return out;
 }
 
-// habitat id -> Set(species), only for habitats the zoo has now.
 export function assignmentsFromSection(section, prints, token) {
     const { byHab } = resolveAssignments(section, prints, token);
     const out = {};
     for (const [hab, key] of byHab) out[hab] = section[key].species;
     return normalizeAssignments(out);
 }
-
-// --------------------------------------------------------------- columns
 
 function habitatOk(destinations, species, habId) {
     const bySpecies = destinations && destinations.bySpecies && destinations.bySpecies[species];
@@ -365,7 +339,6 @@ export function boardColumns(model, species, plan, destinations, { includeEmpty 
         }
         return columns.get(id);
     };
-    // where every animal of the species is after the plan
     for (const a of after.animals.values()) {
         if (a.species !== species || a.exhibit) continue;
         const before = model.animals.get(a.id);
@@ -382,7 +355,6 @@ export function boardColumns(model, species, plan, destinations, { includeEmpty 
             fromCol.leaving.push({ a: before, to: m.to, toName: destName(model, m.to, destinations) });
         }
     }
-    // suitable habitats without this species yet, and every habitat assigned to it
     if (includeEmpty && destinations && destinations.bySpecies && destinations.bySpecies[species]) {
         for (const [habId, d] of Object.entries(destinations.bySpecies[species])) {
             if (!d.ok || columns.has(habId)) continue;
@@ -395,12 +367,9 @@ export function boardColumns(model, species, plan, destinations, { includeEmpty 
     // the trade centre is always offered: the Lua side finds it when the
     // move is made (the game's own "send to trade centre" does the same)
     col(TRADE, destName(model, TRADE, destinations), 'trade');
-    // the player's stored adults (Franchise): read-only, outside counts and risk
     col(TRADE, destName(model, TRADE, destinations), 'trade').stored = storedCards(model, species, stored);
-    // the other species sharing each habitat, and its risks for this species
     for (const c of columns.values()) {
         c.counts = countsOf(c.animals);
-        // assignments: whose habitat this is, and who does not belong there
         const set = c.kind === 'habitat' ? assign.get(c.id) : null;
         c.assigned = set ? Array.from(set) : [];
         c.mine = !!set && set.has(species);
@@ -424,9 +393,6 @@ export function boardColumns(model, species, plan, destinations, { includeEmpty 
         || (y.risk.risk - x.risk.risk) || (y.animals.length - x.animals.length) || (x.name < y.name ? -1 : 1));
 }
 
-// ------------------------------------------------ stored adults (Franchise)
-
-// Stored adults the trade column shows before "N more".
 export const STORED_SHOW = 6;
 const storedCardCache = new WeakMap(); // stored answer -> { model, species, out }
 
@@ -475,11 +441,7 @@ export function storedCards(model, species, stored) {
     return out;
 }
 
-// --------------------------------------------------------- plan editing
-
-// Adds or replaces the move for one animal; moving it back home removes it.
-// byPlayer: the player planned it by hand (drag, Move N here); only such a
-// move of a pregnant animal is run (isPinned).
+// byPlayer: the player planned it by hand; only such a move of a pregnant animal is run (isPinned).
 export function setMove(model, plan, id, to, { byPlayer = false } = {}) {
     const a = model && model.animals.get(String(id));
     const out = (plan || []).filter(m => String(m.id) !== String(id));
@@ -490,7 +452,6 @@ export function setMove(model, plan, id, to, { byPlayer = false } = {}) {
     return out;
 }
 
-// Drops moves whose animal is gone, already moving, or already there.
 export function prunePlan(model, plan) {
     return (plan || []).filter(m => {
         const a = model && model.animals.get(String(m.id));
@@ -500,8 +461,6 @@ export function prunePlan(model, plan) {
     });
 }
 
-// Problems with a plan before running it: unknown or unsuitable
-// destinations, animals that cannot move.
 export function planProblems(model, plan, destinations, { assignments = null } = {}) {
     const out = [];
     const assign = normalizeAssignments(assignments);
@@ -529,10 +488,6 @@ export function planProblems(model, plan, destinations, { assignments = null } =
     return out;
 }
 
-// ------------------------------------------------------------ suggestions
-
-// An animal that can breed now: adult, mature, alive, not on contraception,
-// fertile and not too old.
 export function fertileAdult(a) {
     return !!a && !a.contra && a.alive !== false && fertileNow(a);
 }
@@ -543,22 +498,18 @@ function pairWeight(a, b) {
     return (a.fert && a.fert.state === 'ending') || (b.fert && b.fert.state === 'ending') ? 0.5 : 1;
 }
 
-// Why an animal does not breed, in words.
 export function notBreedingText(a) {
     if (!a) return '';
     if (a.contra) return 'on contraception';
     return fertilityText(a) || (a.juv ? 'too young to breed yet' : 'not breeding');
 }
 
-// Not related closely enough to count (the game's rule or close kin).
 function unrelatedEnough(model, a, b) {
     const rel = a.guid && b.guid ? model.ped.relation(a.guid, b.guid) : null;
     return !rel || (!rel.game && rel.kinship < model.closeKinship - 1e-9);
 }
 
-// The breeding pairs of one species in one habitat: fertile adult males x
-// fertile adult females that are not related (unisex species: any two).
-// { pairs, males, females, best } (best: the best expected young, 0..100)
+// { pairs, males, females, best (the best expected young, 0..100) }. Unisex species: any two.
 export function breedingPairs(model, habId, species) {
     const g = model && model.groups.get(String(habId));
     const list = ((g && g.get(species)) || []).filter(fertileAdult);
@@ -578,20 +529,7 @@ export function breedingPairs(model, habId, species) {
     return { pairs, weighted, males: males.length, females: females.length, best };
 }
 
-// A plan that removes this species' inbreeding risks (and close kin) by
-// moving as few animals as possible. Every candidate move is scored on:
-//   - related pairs fixed (and never one created);
-//   - breeding: where the animal goes, the new fertile, unrelated
-//     male x female pairs it forms (a habitat with no breeding pair that
-//     gets one counts extra), the best expected young there; where it comes
-//     from, a habitat must not lose its last breeding pair;
-//   - no groups of only males or only females (two or more adults);
-//   - the player's habitat assignments (only the species' own habitats,
-//     never another species' ones).
-// Falls back to the trade centre only when `allowTrade` is set. Returns
-// [{ id, to, reason }].
-// The kin model of one species only (its pairs, its lineage): simulating a
-// move there is fast even in a zoo of hundreds of animals.
+// One species only: simulating a move there is fast even in a zoo of hundreds of animals.
 function speciesModel(model, species) {
     const snap = model.snapshot;
     if (!snap) return model;
@@ -604,8 +542,6 @@ export function suggestPlan(model, species, destinations, { maxMoves = 12, allow
     const watched = s => s === 'risk' || (includeKin && s === 'kin');
     const options = (destinations && destinations.bySpecies && destinations.bySpecies[species]) || null;
     let habitatsOk = options ? Object.entries(options).filter(([, d]) => d.ok).map(([id]) => id) : [];
-    // the player's assignments: only the species' own habitats if it has
-    // any, and never a habitat assigned to other species
     const assign = normalizeAssignments(assignments);
     const mine = assignedHabitatsOf(assign, species);
     if (mine.length) habitatsOk = mine.filter(h => !options || !options[h] || options[h].ok);
@@ -627,7 +563,6 @@ export function suggestPlan(model, species, destinations, { maxMoves = 12, allow
             .filter(x => x.a && canMove(model.animals.get(x.a.id)) && !isPinned(model.animals.get(x.a.id)) && !tried.has(x.a.id) && !plan.some(m => m.id === x.a.id))
             .sort((x, y) => y.n - x.n || (y.a.juv - x.a.juv) || ((y.a.sex === Sex.Male) - (x.a.sex === Sex.Male)) || (x.a.name < y.a.name ? -1 : 1));
         if (!candidates.length) break;
-        // the best move among the most loaded animals
         const top = candidates.slice(0, 6);
         let chosen = null;
         for (const cand of top) {
@@ -651,9 +586,6 @@ export function suggestPlan(model, species, destinations, { maxMoves = 12, allow
                 const gained = toAfter ? Math.max(0, toAfter.pairs - toBefore.pairs) : 0;
                 const firstPair = !!toAfter && toBefore.pairs === 0 && toAfter.pairs > 0;
                 const breaksOrigin = !!fromBefore && fromBefore.pairs > 0 && fromAfter.pairs === 0;
-                // breeding across the two habitats the move touches: pairs
-                // gained or lost, and groups of only males or only females
-                // pairs near the end of their fertile years count half
                 const pairsOf = b => (b ? b.weighted : 0);
                 const pairGain = (pairsOf(toAfter) - pairsOf(toBefore)) + (pairsOf(fromAfter) - pairsOf(fromBefore));
                 const singleSex = b => (!!b && b.males + b.females >= 2 && (b.males === 0 || b.females === 0)) ? 1 : 0;
@@ -669,7 +601,6 @@ export function suggestPlan(model, species, destinations, { maxMoves = 12, allow
                     chosen = { a, to, score, fixedBad, gained, firstPair, breaksOrigin, fromName: from ? destName(model, from, destinations) : '' };
                 }
             }
-            // no good move for this animal at all: do not try it again
             if (!movable) tried.add(a.id);
         }
         if (!chosen) break;
@@ -690,7 +621,6 @@ export function suggestPlan(model, species, destinations, { maxMoves = 12, allow
     return plan;
 }
 
-// Text for one move ("Kito ♂: Savannah Habitat → Jungle Habitat").
 export function moveText(model, m, destinations) {
     const a = model && model.animals.get(String(m.id));
     if (!a) return String(m.id);

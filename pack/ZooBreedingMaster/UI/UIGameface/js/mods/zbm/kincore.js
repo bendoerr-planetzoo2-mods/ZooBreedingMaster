@@ -73,8 +73,6 @@ function normalizeBond(b) {
     };
 }
 
-// ------------------------------------------------------------- snapshot
-
 export function normalizeSnapshot(raw) {
     const snap = raw && typeof raw === 'object' ? raw : {};
     const animals = asArray(snap.animals).filter(a => a && a.id != null).map(a => ({
@@ -174,8 +172,6 @@ export function normalizeSnapshot(raw) {
     };
 }
 
-// ------------------------------------------------------------ fertility
-
 // Where an animal is in its breeding life, from the game's flags, its age
 // and the species' fertility ages:
 //   state: 'juvenile' (too young), 'young' (adult in looks, not yet
@@ -224,8 +220,6 @@ function yearsText(n) {
     return `about ${r} year${r === 1 ? '' : 's'}`;
 }
 
-// A short phrase for cards: 'too old to breed', 'fertile for about 2 more
-// years', 'breeds in about 1 year'... ('' when there is nothing to say).
 export function fertilityText(a) {
     const f = a && a.fert;
     if (!f) return a && a.juv ? 'too young to breed' : a && a.infertile ? 'infertile' : '';
@@ -242,10 +236,6 @@ export function fertilityText(a) {
     }
 }
 
-// A small tag for animal lists: { cls, text, title } or null.
-//   young (juvenile / not yet mature), old (too old to breed), infertile,
-//   ending (last fertile years), elderly (fertile, but in the game's
-//   elderly age group)
 export function fertilityTag(a) {
     const f = a && a.fert;
     const say = fertilityText(a);
@@ -265,14 +255,12 @@ export function fertilityTag(a) {
     }
 }
 
-// Breeds now, as far as age and fertility go (contraception aside).
+// Contraception aside.
 export function fertileNow(a) {
     if (!a || a.juv || a.infertile) return false;
     const s = a.fert && a.fert.state;
     return s !== 'old' && s !== 'young' && s !== 'sterile';
 }
-
-// ------------------------------------------------------------- pedigree
 
 export class Pedigree {
     // prev: an earlier Pedigree. When the parentage is the same (every scan
@@ -305,7 +293,7 @@ export class Pedigree {
         }
     }
 
-    // Every guid's parent list, in one string (sorted, so order never matters).
+    // Sorted, so order never matters.
     parentage() {
         if (this._sig == null) {
             const parts = [];
@@ -318,7 +306,6 @@ export class Pedigree {
 
     sameParentage(prev) {
         if (prev.parents.size !== this.parents.size) return false;
-        // fast: the same ancestor table and the very same parent lists
         if (prev._ancRef === this._ancRef) {
             let same = true;
             for (const [g, p] of this.parents) {
@@ -407,7 +394,6 @@ export class Pedigree {
         if (!known(x) || !known(y) || x === y) return null;
         const ax = this.ancestors(x);
         const ay = this.ancestors(y);
-        // fast path: no direct line and no common ancestor
         if (!ax.has(y) && !ay.has(x)) {
             let common = false;
             const [small, big] = ax.size <= ay.size ? [ax, ay] : [ay, ax];
@@ -441,7 +427,6 @@ export class Pedigree {
             via = py.filter(p => this.parentsOf(p).includes(x));
         }
         else {
-            // y is a sibling of one of x's parents, or the other way round
             for (const p of px) {
                 const s = this.parentsOf(p).filter(g => py.includes(g));
                 if (s.length && p !== y) {
@@ -492,8 +477,6 @@ export class Pedigree {
     }
 }
 
-// ----------------------------------------------------------- relation text
-
 const WORDS = {
     parent: ['father', 'mother', 'parent'],
     child: ['son', 'daughter', 'offspring'],
@@ -508,7 +491,7 @@ const WORDS = {
     distant: ['relative', 'relative', 'relative'],
 };
 
-// "half-sister", "mother", "cousin": what y is to x. ySex picks the word.
+// What y is to x.
 export function relationWord(rel, ySex) {
     if (!rel) return '';
     const words = WORDS[rel.code] || WORDS.distant;
@@ -524,8 +507,6 @@ export function percent(k) {
     if (!(k > 0)) return '0%';
     return String(Number((k * 100).toFixed(2))) + '%';
 }
-
-// ------------------------------------------------------------ genetics
 
 const STATS = [
     { id: 'fertility', key: 'F', hetero: true },
@@ -554,7 +535,7 @@ function goodCount(strand) {
     return n;
 }
 
-// An animal's own gene grades from its alleles (0..1), as the game shows them.
+// 0..1, as the game shows them.
 export function ownGrades(genes) {
     const out = {};
     for (const st of STATS) {
@@ -603,7 +584,6 @@ export function strandGood(genes, key) {
     return s ? [goodCount(s[0]), goodCount(s[1])] : null;
 }
 
-// A gene's two strands as arrays of 6 letters, or null (kinstrands.js).
 export function geneStrands(genes, key) {
     return strands(genes, key);
 }
@@ -630,15 +610,13 @@ export function offspringTwelfths(genesA, genesB) {
     return any ? out : null;
 }
 
-// One number for ranking mates: mean of the predicted means (0..100).
+// The mean of the predicted means, 0..100.
 export function offspringScore(pred) {
     if (!pred) return null;
     const vals = STATS.map(s => pred[s.id] && pred[s.id].mean).filter(v => typeof v === 'number');
     if (!vals.length) return null;
     return Math.round(vals.reduce((s, v) => s + v, 0) / vals.length * 100);
 }
-
-// ---------------------------------------------------------------- model
 
 function compatibleSexes(a, b) {
     if (a.sex === Sex.Unisex || b.sex === Sex.Unisex) return true;
@@ -665,7 +643,6 @@ function isCovered(a) {
     return !!a.infertile && !notYet(a);
 }
 
-// `other` is too old to breed by the time `young` can.
 function agesOutFirst(young, other) {
     const yf = young.fert, of = other.fert;
     return !!(yf && of && yf.yearsToMature != null && of.yearsLeft != null && yf.yearsToMature >= of.yearsLeft);
@@ -681,7 +658,6 @@ export function pairSeverity(x, y, tier) {
     return tier === 'game' ? 'risk' : 'kin';
 }
 
-// Why a covered pair cannot breed, in words ('' when it is not covered).
 export function coverReason(x, y) {
     for (const a of [x, y]) if (a.contra) return `${a.name} is on contraception`;
     for (const a of [x, y]) if (a.fert && a.fert.state === 'old') return `${a.name} is too old to breed`;
@@ -720,7 +696,6 @@ function bondIntact(self, mate) {
     return mate.hab === self.hab || (!mate.hab && b.here && mate.lt !== 'trade');
 }
 
-// Why a held pair cannot breed, in words ('' when it is not held).
 export function holdReason(p) {
     const h = p && p.held;
     if (!h) return '';
@@ -736,13 +711,11 @@ function pairKeyOf(x, y) {
     return a < b ? `${a}~${b}` : `${b}~${a}`;
 }
 
-// Orders a pair male first, so text reads "♂ Kito – ♀ Zuri".
 function ordered(x, y) {
     if (x.sex === Sex.Female && y.sex !== Sex.Female) return [y, x];
     return [x, y];
 }
 
-// Shoals (boids) and colonies, by the game's own species checks.
 export function isCollective(model, species) {
     const f = model && model.speciesFacts && model.speciesFacts[species];
     return !!(f && f.collective);
@@ -858,9 +831,6 @@ export function buildKinModel(raw, opts = {}) {
     return model;
 }
 
-// ----------------------------------------------------------- per animal
-
-// Pairs that count on the animal's own badge (not the distant ones).
 export function animalPairs(model, id, { includeDistant = false } = {}) {
     const list = (model && model.byAnimal.get(String(id))) || [];
     return includeDistant ? list : list.filter(p => p.severity !== 'distant');
@@ -871,12 +841,11 @@ export function animalSeverity(model, id) {
     return list.length ? list[0].severity : null;
 }
 
-// The other animal of a pair.
 export function partnerOf(pair, id) {
     return pair.a.id === String(id) ? pair.b : pair.a;
 }
 
-// What `other` is to `self` ("half-sister"), with the right sex word.
+// What `other` is to `self`.
 export function relationFor(model, self, other) {
     if (!self.guid || !other.guid) return null;
     return model.ped.relation(self.guid, other.guid);
@@ -887,7 +856,6 @@ export function describeRelation(model, self, other) {
     return rel ? relationWord(rel, other.sex) : '';
 }
 
-// A sentence on how two animals are related, naming the link if known.
 export function explainRelation(model, x, y) {
     const rel = relationFor(model, x, y);
     if (!rel) return `${x.name} and ${y.name} are not related as far as the game records.`;
@@ -919,8 +887,7 @@ export function explainRelation(model, x, y) {
     }
 }
 
-// Related animals as connected groups (over the counted pairs), so a list
-// can be sorted with relatives next to each other. id -> group key.
+// id -> group key, so a list can be sorted with relatives next to each other.
 export function kinClusters(model) {
     const parent = new Map();
     const find = x => {
@@ -940,8 +907,6 @@ export function kinClusters(model) {
     for (const id of parent.keys()) out.set(id, find(id));
     return out;
 }
-
-// --------------------------------------------------------- per habitat
 
 function summarizeHabitats(model) {
     const out = new Map();
@@ -978,14 +943,12 @@ export function habitatSummary(model, habId) {
     return model ? model.habitatSummaries.get(String(habId)) || null : null;
 }
 
-// By the location text the game shows ("Savannah Habitat").
 export function habitatByName(model, name) {
     if (!model || !name) return null;
     for (const h of model.habitatSummaries.values()) if (h.name === name) return h;
     return null;
 }
 
-// Habitats with problems, worst first.
 export function habitatsAtRisk(model) {
     if (!model) return [];
     return Array.from(model.habitatSummaries.values())
@@ -993,10 +956,6 @@ export function habitatsAtRisk(model) {
         .sort((x, y) => y.counts.risk - x.counts.risk || y.counts.kin - x.counts.kin || y.counts.future - x.counts.future
             || (x.name < y.name ? -1 : 1));
 }
-
-// --------------------------------------------------------- mate finder
-
-// ------------------------------------------------- stored adults (Franchise)
 
 // The game's EAnimalMaturity on a stored animal: 0 infant, 1 young adult,
 // 2 adult, 3 elderly, 4/5/6 the same but infertile.
@@ -1006,11 +965,8 @@ function storedFert(maturity) {
     return { state, yearsLeft: null, yearsToMature: null, elderly: m === 3 || m === 6, forLife: false };
 }
 
-// The player's stored adults of one species, as Lua sends them.
-// They are never put in model.animals
-// (the programme and Thin out loop over that);
-// only the mate finder looks at them, through withStored().
-// -> { species, animals, anc, error, capped }
+// They are never put in model.animals (the programme and Thin out loop over that); only the mate finder looks at them,
+// through withStored(). -> { species, animals, anc, error, capped }
 export function normalizeStored(raw) {
     const r = raw && typeof raw === 'object' ? raw : {};
     const animals = asArray(r.animals).filter(a => a && known(a.guid)).map(a => {
@@ -1118,9 +1074,7 @@ export function mateCandidates(model, id, { includeJuveniles = false, stored = n
             pred,
             score: offspringScore(pred),
             sameHabitat: !!self.hab && self.hab === other.hab,
-            // 'now' | 'later' (young) | 'never' (too old or infertile)
             breeds: fertileNow(other) ? 'now' : notYet(other) ? 'later' : 'never',
-            // in the player's Animal Storage (only with `stored`)
             ...(other.stored ? { stored: true } : {}),
         });
     }
@@ -1135,10 +1089,6 @@ export function mateCandidates(model, id, { includeJuveniles = false, stored = n
     return out;
 }
 
-// --------------------------------------------------------------- alerts
-
-// Pairs that are at risk now and were not at risk before (or did not
-// exist). With `includeKin`, close-kin pairs count too.
 export function newRisks(prev, next, { includeKin = false, muted = null } = {}) {
     if (!next) return [];
     const watched = s => s === 'risk' || (includeKin && s === 'kin');
@@ -1158,7 +1108,7 @@ export function newRisks(prev, next, { includeKin = false, muted = null } = {}) 
     const out = [];
     for (const p of next.pairs) {
         if (!watched(p.severity)) continue;
-        if (muted && muted.has(p.species)) continue; // the player muted this species' alerts
+        if (muted && muted.has(p.species)) continue;
         const was = before.get(p.key);
         if (watched(was)) continue;
         if (was === 'held' && noBondNews) continue;
@@ -1175,8 +1125,7 @@ export function newRisks(prev, next, { includeKin = false, muted = null } = {}) 
     return out;
 }
 
-// Pair counts like model.counts, without the species in `muted` (a Set):
-// what the alerts talk about. Badges and panels keep model.counts.
+// For the alerts; badges and panels keep model.counts.
 export function countsExcluding(model, muted) {
     const counts = { risk: 0, kin: 0, future: 0, held: 0, covered: 0, distant: 0 };
     if (!model) return counts;
@@ -1187,8 +1136,6 @@ export function countsExcluding(model, muted) {
     return counts;
 }
 
-// Habitats with inbreeding risks among species not in `muted`, most first:
-// [{ id, name, risk }].
 export function riskHabitatsExcluding(model, muted) {
     if (!model) return [];
     const by = new Map();
@@ -1204,10 +1151,7 @@ export function riskHabitatsExcluding(model, muted) {
     return Array.from(by.values()).sort((x, y) => y.risk - x.risk || (x.name < y.name ? -1 : x.name > y.name ? 1 : 0));
 }
 
-// ------------------------------------------------------- storage (hub)
-
-// Storage animals are not in habitats; every related pair among them is
-// reported (both sexes), for the "related to selection" filter.
+// Storage animals are in no habitat: every related pair among them, both sexes.
 export function relatedAmong(model, ids) {
     const list = ids.map(id => model.animals.get(String(id))).filter(a => a && a.guid);
     const out = [];
@@ -1223,7 +1167,6 @@ export function relatedAmong(model, ids) {
     return out.sort((p, q) => (q.tier === 'game') - (p.tier === 'game') || q.kinship - p.kinship);
 }
 
-// All relatives of one animal among the given set.
 export function relativesOf(model, id, pool) {
     const self = model && model.animals.get(String(id));
     if (!self || !self.guid) return [];

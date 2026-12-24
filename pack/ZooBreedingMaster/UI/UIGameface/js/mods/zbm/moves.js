@@ -1,10 +1,8 @@
-// One move asked of the game (zbm.moves.lua) and its answer.
-
 export const SILENT_MS = 30000;     // Lua starts a move within 10 s or not at all, and looks at it for 12 s
 
 // env: { trigger(event, text), setTimeout, clearTimeout }
 export function createMoves(env) {
-    const waiting = new Map();      // id -> { resolve, timer }
+    const waiting = new Map();
     let seq = 0;
     return {
         // todo: { id (entity id), guid, to (a habitat's entity id or 'trade') } -> { moved, why, again: ask later, paused: the zoo is }
@@ -20,7 +18,6 @@ export function createMoves(env) {
                 env.trigger('ZBM_Move', [id, todo.id, todo.guid, todo.to].join('\t'));
             });
         },
-        // ZBM_Moved(id, moved, why); "busy", "wait", "paused": the zoo isn't ready for it
         onAnswer(id, moved, why) {
             const w = waiting.get(String(id));
             if (!w) return;
