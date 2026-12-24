@@ -37,7 +37,7 @@
 -- game saves those as it closes (Fetch.FiltersKept).
 --
 -- The state is in the global ZBMState, because the game can run a module's file more than once
--- and its locals start empty each time.
+-- (seen in the game), and its locals start empty each time.
 
 local global   = _G
 local api      = global.api
