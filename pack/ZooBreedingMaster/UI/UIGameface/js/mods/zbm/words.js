@@ -1,4 +1,4 @@
-// Zoo Breeding Master: the page's words for runs and dates (spec 3.2, 4.4, 5.2). Pure (Node tests).
+// The page's words for runs and dates. No game imports, so Node can test it.
 import { lengthText } from './run.js';
 
 export const KIND_WORDS = Object.freeze({ auto: 'Auto', now: 'Run now', manual: 'Manual', thin: 'Thin out' });
@@ -6,7 +6,7 @@ export const KIND_WORDS = Object.freeze({ auto: 'Auto', now: 'Run now', manual: 
 // "breeding programme" -> "Breeding programme"
 export const capital = s => String(s == null ? '' : s).replace(/^./, c => c.toUpperCase());
 
-// the kinds that stand on an Auto species' lane (spec 6.2): every one but a Manual run
+// the kinds that stand on an Auto species' lane: every one but a Manual run
 export const onLane = run => run.kind !== 'manual';
 
 // how many a run moved, and how many it was to move (null: not known any more)

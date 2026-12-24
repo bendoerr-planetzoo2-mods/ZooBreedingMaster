@@ -30,8 +30,7 @@
 // covers monogamous mates living together: Free to Normal only weigh the
 // bond; High sends unpaired animals first; Never sends a bonded animal only
 // with its mate (both go, or both stay), and a pair only to get a habitat 2
-// over its target or over its room (2026-10-28: Never still split 12 flamingo
-// pairs in 20 years). The player's own sends still split a pair.
+// over its target or over its room. The player's own sends still split a pair.
 // Where the game allows one adult male per mixed group (rule.oneMale), a
 // second adult male goes even from a habitat with room; so does any adult
 // over the game's most of its sex in a mixed group or in a one-sex group
@@ -39,8 +38,7 @@
 // A habitat's target never exceeds its room, and its breeding core keeps no
 // more of a sex than the game allows (two leopards to a habitat).
 // Juveniles are only sent away by hand, or by the gene rules with `young`.
-// Never sent away: pregnant females,
-// animals on the move, the best fertile
+// Never sent away: pregnant females, animals on the move, the best fertile
 // male and the best fertile females of each habitat (a breeding core), and
 // the species' best genes overall (`keepBest` per sex).
 //
@@ -49,8 +47,7 @@
 // stay: the last two carriers of each best strand (one of each sex where
 // possible), the animals of the pairs with the best chance of a 100% young,
 // and the pairs the needed-strands guard holds. (Culling by what an animal
-// passes on, 2026-10-21 to 2026-11-30, lowered the herd's mean in a
-// simulation of the owner's herds and never ran in game: it waited.)
+// passes on lowered the herd's average in simulations.)
 //
 // Who counts as related (kinRule, kinprogramme.js relatedBy) follows the
 // programme's rule.
@@ -61,14 +58,12 @@
 // mate), and a grown animal that does not lead goes once it has less than
 // retireYears of breeding left, full or not, while it can still be traded
 // (the species' best genes too: they end with its breeding life): an elderly
-// one can only be rehomed (the developer, 2026-10-28: elderly wild dogs
-// filled the trade centre).
+// one can only be rehomed, and would fill the trade centre.
 //
 // Herd (opts.herd, Auto mode's choice: AUTO_CULL): the species' adults are
 // held to their habitats' targets together, not each habitat to its own.
-// Habitat by habitat, the weakest there went even when it was better than
-// the herd (a third of the wild dogs sent away were above the herd's
-// average, simulator 2026-10-28), while weaker ones stayed in habitats under
+// Habitat by habitat, the weakest there would go even when it is better than
+// the herd, while weaker ones stay in habitats under
 // their target. So after the rules above: a habitat over its room gives up
 // its own (by the order below); then, while the herd is over its target,
 // the next in the herd's order goes, from any habitat above its floor (the
@@ -124,7 +119,7 @@ export const CULL_DEFAULTS = Object.freeze({
     herd: false,            // the herd held to its habitats' targets together, the weakest first
 });
 
-// What Auto mode's Thin out adds to the board's (kinautocore.js).
+// What a run's Thin out adds (kinautocore.js).
 export const AUTO_CULL = Object.freeze({ herd: true });
 
 // Splitting a bonded pair (the fine tuning's choices, kinprogtune.js): what
@@ -431,8 +426,8 @@ export function cullPlan(model, species, info = {}, { options = {} } = {}) {
         // the breeding core: no more of a sex than the game allows in a mixed group
         const coreM = Math.min(opts.coreMales, rule.gameMales || Infinity);
         const coreF = Math.min(opts.coreFemales, rule.gameFemales || Infinity);
-        // never more than the habitat's room (two leopards: a core of three
-        // never let Thin out see the third, 2026-10-26)
+        // never more than the habitat's room: in a habitat for two leopards,
+        // a core of three would keep Thin out from seeing the third
         let target = Math.max(coreM + coreF, Math.floor(capacity * opts.fill + 1e-9));
         if (room != null) target = Math.min(target, capacity);
         // the fertile males ranked by genes; the make-up says how many stay breeding
@@ -524,8 +519,8 @@ export function cullPlan(model, species, info = {}, { options = {} } = {}) {
                 over--;
             }
         }
-        // the game's own most adults per sex (rule.oneMale: Plains zebra,
-        // 2026-10-22; sexLimit: two male or two female leopards, 2026-10-26):
+        // the game's own most adults per sex (rule.oneMale: Plains zebra;
+        // sexLimit: two male or two female leopards):
         // the extra ones go even when the habitat has room. The best by keep
         // value stay (fixed ones first). A one-sex group is held to the
         // game's one-sex limit only when the game gave one. Fixed ones over
@@ -534,8 +529,8 @@ export function cullPlan(model, species, info = {}, { options = {} } = {}) {
             const limit = sexLimit(rule, sex, group);
             if (limit == null) continue;
             // (not yet of age: the programme places it in a group of its own;
-            // one that can't go holds a place the game counts: a young male
-            // the player put there, Cradle #2's leopards 2026-10-27)
+            // one that can't go holds a place the game counts, such as a
+            // young male the player put there)
             const here = scored.filter(x => x.a.sex === sex && !x.a.juv && !why.has(x.a.id) && (!(x.a.fert && x.a.fert.state === 'young') || heldForLimit(x.a)))
                 .sort((x, y) => limitTier(y.a) - limitTier(x.a) || y.k.value - x.k.value);
             // the places taken by ones that can't go: the rest give way

@@ -1,16 +1,14 @@
-// Zoo Breeding Master: why each move of a run, and its best pair's young
-// (spec 5.3, 5.4; release 1 plan Z2, Z4). Pure (Node tests).
+// Why each move of a run, and its best pair's young. No game imports, so Node
+// can test it.
 //
-// Why is the planner's own reason. Where it is only "breeding programme" or
-// "from the trade centre into a breeding group", ZBM names the best mate in
-// the animal's new group and how many more there are, found with the
-// planner's functions on the planned layout ("To breed with Hondo or 2
-// others"). A mate that is still too young is named with the age it breeds
-// from; a pack's new leader gets that age too, whichever of the two it is.
-// An animal with no mate where it goes makes room where it was, when others
-// of the run come there. why.js words all this for the card.
-// Explaining never changes a plan: it reads the models and the moves and
-// returns new objects.
+// Why is the planner's own reason. Where that is only "breeding programme" or
+// "from the trade centre into a breeding group", it names the best mate in the
+// animal's new group and how many more there are, found with the planner's
+// functions on the planned layout. A mate, or a pack's new leader, that is
+// still too young gets the age it breeds from. An animal with no mate where it
+// goes makes room where it was, when others of the run come there. why.js
+// words all this for the card.
+// It only reads the models and the moves, and returns new objects.
 import { Sex, predictOffspring } from './kincore.js';
 import { TRADE } from './kinboardcore.js';
 import { AUTO_LIMITS, projectGrownUp } from './kinautocore.js';
@@ -96,8 +94,8 @@ export function bestPair(animal, mates) {
 
 const nameOf = a => a.name || String(a.id);
 
-// The age an animal breeds from when it is still under it, else null: the plan counts one as a breeder half a year early
-// (spec 5.4, 7.7), and then it makes no pair to name
+// The age an animal breeds from when it is still under it, else null: the plan counts one as a breeder half a year early,
+// and then it makes no pair to name
 export function tooYoungUntil(a, info = {}) {
     const from = info && info.fertilityAges ? info.fertilityAges.maturity : null;
     return a && typeof from === 'number' && typeof a.age === 'number' && a.age < from ? from : null;
@@ -110,7 +108,7 @@ export function mateText(mate, more = 0) {
     return `To breed with ${nameOf(mate)}${more > 0 ? ` or ${more} other${more === 1 ? '' : 's'}` : ''}`;
 }
 
-// Why each move, and its best pair's figures (spec 5.3, 5.4).
+// Why each move, and its best pair's figures.
 // args: { after (the model with the plan's moves made, kinboardcore.js
 // simulatePlan), info (the species' info), kinRule ('pedigree' | 'genes'),
 // moves ([{ id, to, reason }]), homeOf(id) -> { id, name } of the habitat an

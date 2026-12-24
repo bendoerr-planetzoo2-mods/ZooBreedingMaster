@@ -1,9 +1,7 @@
-// Zoo Breeding Master: the species on the page's left (spec 3.2): Species Search, All species, then Moving animals, On
-// Auto and Manual. A row is the game's Zoopedia list's (AnimalListButton), as Trade Center Master's Market Insights draws
-// it: a white pill, the species' picture at its left end, the name bold, its status under it, its animals at the right.
-// No game imports, so Node tests it.
+// The species on the page's left: Species Search, All species, then Moving animals, On Auto and Manual. A row is the game's
+// Zoopedia list's (AnimalListButton), as Trade Center Master's Market Insights draws it. No game imports, so Node can test it.
 
-// the species' picture by the game's naming: the adult in the usual coat (Trade Center Master's specieslist.js, S36)
+// the species' picture by the game's naming: the adult in the usual coat
 export const portraitOf = id => `img/AnimalThumbnails/Textures/thumbnail_${id}_m_normal.png`;
 const WORDS_REM = 8.6;              // the row's width less its picture, its ends and the count's margin (zbm.css .ZBM_spInner)
 

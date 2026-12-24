@@ -1,5 +1,5 @@
-// Zoo Breeding Master: what the settings and the figures mean, in tooltips (spec 3.5). As brief as it can be and still exact:
-// nothing the name already says, so a choice that speaks for itself has none. Pure (Node tests).
+// The tooltips of the settings and the figures. As brief as it can be and still exact: nothing the name already says, so a
+// choice that speaks for itself has none. No game imports, so Node can test it.
 import { FILL_STEPS } from './kincull.js';
 
 const ROOM = Object.fromEntries(FILL_STEPS.map(f => [f.id, f.fill ? `${Math.round(f.fill * 100)}% of the room` : 'Only each habitat\'s best breeders']));

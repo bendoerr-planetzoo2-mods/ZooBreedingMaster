@@ -1,14 +1,13 @@
-// Zoo Breeding Master: the runs that move animals (spec 4.5 to 4.11; release 1 plan Z5). One animal at a time: each move is
-// asked of the game (zbm.moves.lua by moves.js) and answered before the next, with BEAST's pause between them. No game
-// imports, so Node tests it. It runs on while the page is closed.
+// The runs that move animals. One animal at a time: each move is asked of the game (zbm.moves.lua by moves.js) and answered
+// before the next, with BEAST's pause between them. It runs while the page is closed. No game imports, so Node can test it.
 //
 // - A run's moves go in the plan's order. One the game refuses is marked on its row and the run goes on.
 // - Moves that wait for others to leave or arrive (the planner's waits) go when waitsReady (kinautocore.js) says so, from a
 //   herd read after the run's last move. A run with only waits left lets the next one start.
 // - While the zoo is paused a run waits, however long that is.
 // - The stored animals a plan picked (stored.js) are fetched first, all in one visit to Animal Storage (fetch.js). From then
-//   on they are animals of the zoo, with an entity id. When one doesn't come the run ends with nothing moved, its row says
-//   why: others were to leave only because it comes (zoo 1's lions in the tests would have lost their only male).
+//   on they are animals of the zoo, with an entity id. When one doesn't come the run ends with nothing moved, and its row says
+//   why: others were to leave only because it comes, and a group could lose its only male.
 // - A plan started while another run has moves left waits its turn, and is checked again when it comes (plan.check).
 // - The run is in the zoo's history from its start; saved then and at its end (zoostore.js).
 import { visitOf } from './fetch.js';
@@ -212,9 +211,8 @@ export function createRunner(env) {
         later(env.pauseMs());
     }
 
-    // the waits to look at now: not one that waits for an animal whose own move still waits (S38: Imamu waited for Babafemi,
-    // who waited for Runako; asked all at once, waitsReady took Babafemi to be staying). Should they all wait for one
-    // another, all of them, so the run ends
+    // the waits to look at now: not one that waits for an animal whose own move still waits, as waitsReady would take that
+    // animal to be staying. Should they all wait for one another, all of them, so the run ends
     function open(entry) {
         const own = new Set(entry.waits.map(t => t.id));
         const list = entry.waits.filter(({ wait }) => !(wait.after || []).concat(wait.arrive || []).some(id => own.has(String(id))));
@@ -314,7 +312,7 @@ export function createRunner(env) {
             const e = active.find(x => x.main.length || x === hand);
             return e ? e.run.species : null;
         },
-        // Stop: after the move in hand (spec 4.6)
+        // Stop: after the move in hand
         stop(run) {
             const entry = entryOf(run);
             if (!entry) return;
@@ -371,7 +369,7 @@ function holdMade(ledger, model, run, m) {
     else delete ledger.leave[m.guid];
 }
 
-// Runs a quit or a crash left open (spec 4.3), ended by what the herd shows: a move whose animal, by its GUID, is where it
+// Runs a quit or a crash left open, ended by what the herd shows: a move whose animal, by its GUID, is where it
 // was sent or on its way, or gone after a send to the trade centre, was made; the others weren't. going: runs being made
 // now, left alone. ledger (Auto's, kinautoledger.js): the moves made get their year's hold in it, as it is saved only at a
 // run's start and end; ranFrom(species, from): the same for the habitat it left. -> how many were ended

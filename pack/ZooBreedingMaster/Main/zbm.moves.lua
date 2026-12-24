@@ -1,30 +1,26 @@
------------------------------------------------------------------------
---  ZBM.Moves: one animal to a habitat or the trade centre (release 1
---  plan Z5, 3.11, 3.12; spec 4.11, 8.3). The calls are PZ2QoL's
---  (Kin.Move, pz2qol.kin.lua:1780-1894 at d9e56bf) without its
---  quarantine step (spec 7.6): the game's own Move and Send to Trade
---  Centre.
+-- ZBM.Moves: one animal to a habitat or the trade centre, with the game's own Move and Send to
+-- Trade Centre. The calls are PZ2QoL's (Kin.Move, pz2qol.kin.lua:1780-1894 at d9e56bf) without its
+-- quarantine step.
 --
---  The zoo's page asks "id<TAB>entity id<TAB>GUID<TAB>to" (event ZBM_Move;
---  to: a habitat's entity id, or "trade") and gets one answer:
---  ZBM_Moved(id, moved, why). One animal at a time: an ask while another
---  move is in hand is refused ("busy"), and one the park guard kept back
---  for START_S seconds isn't made any more ("wait"): the page asks again.
---  While the zoo is paused (its own clock stands still) the answer is
---  "paused" and nothing is begun: the game takes a send to the trade
---  centre then and makes it once time runs again (S38b), so it can't be
---  confirmed. The page asks again until the zoo runs. Paused after the
---  game took the move, before it is confirmed: made, for the same reason.
+-- The zoo's page asks "id<TAB>entity id<TAB>GUID<TAB>to" (ZBM_Move; to: a habitat's entity id, or
+-- "trade") and gets one answer: ZBM_Moved(id, moved, why). why is what the player reads on the
+-- move's row, or one of these, to ask again:
+--   "busy"    another move is in hand
+--   "wait"    the park guard kept it back for START_S seconds
+--   "paused"  the zoo is paused
 --
---  Work: on BEAST's park tick, under its park guard. The first tick after
---  the ask checks the animal and asks the game; the next ones look at that
---  animal every LOOK_FRAMES frames until the game has it on its way (a
---  transport job or a box) or where it was sent, for CONFIRM_S seconds at
---  most. A move counts as made when the animal is on its way: a keeper's
---  walk takes park time, which stands still while the zoo is paused.
---  The why is what the player reads on the move's row.
---  State lives in the global ZBMState (BEAST spec 2.46).
------------------------------------------------------------------------
+-- While the zoo is paused nothing is begun: the game would take a send to the trade centre and
+-- make it only once time runs again, so it couldn't be confirmed. For the same reason, a move the
+-- game had taken when the zoo was paused counts as made.
+--
+-- On BEAST's park tick, under its park guard: the first tick after the ask checks the animal and
+-- asks the game. Then the animal is looked at every LOOK_FRAMES frames, for CONFIRM_S seconds at
+-- most, until it is where it was sent or on its way (a transport job or a box). On its way counts
+-- as made, because a keeper's walk takes park time, which stands still while the zoo is paused.
+--
+-- The state is in the global ZBMState, because the game can run a module's file more than once
+-- and its locals start empty each time.
+
 local global   = _G
 local api      = global.api
 local pcall    = global.pcall

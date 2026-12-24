@@ -1,6 +1,6 @@
-// Zoo Breeding Master's script on BEAST's park page: the zoo's data (zoostore.js; release 1 plan Z4a), the main page
-// (page.js; Z4) and its button in the zoo's left toolbar. BEAST calls start(mod) once a page, with the mod's page handle
-// (beast.js). install takes everything it needs, so Node tests it.
+// Entry on the park page, loaded by BEAST: the zoo's data (zoostore.js), the main page (page.js) and its button in the zoo's
+// left toolbar. BEAST calls start(mod) once a page, with the mod's page handle. install takes everything it needs, so Node can
+// test it.
 import { createAsks } from './asks.js';
 import { createAuto } from './auto.js';
 import { createFetch, visitOf } from './fetch.js';
@@ -93,7 +93,7 @@ export function install(env) {
             fn();
         });
     }, NAME);
-    // what has changed in the zoo since a plan was made, in words, or null (spec 4.8)
+    // what has changed in the zoo since a plan was made, in words, or null
     const stale = plan => {
         const sp = plan.run.species, model = herd.model();
         return staleWhy(plan.uses, model, settings.planPrint(sp, model), { species, place: plan.place }, runner.sent());
@@ -107,14 +107,14 @@ export function install(env) {
         if (r.here.size) main.brought();
         return r;
     }
-    // Find a habitat (spec 8.5): the animals the player sent from Animal Storage with it, placed one at a time
+    // Find a habitat: the animals the player sent from Animal Storage with it, placed one at a time
     const pauseMs = () => Math.max(1, Number(env.pause()) || 1.5) * 1000;
     const send = createSendRun({ document: env.document, body: env.document.body, engine: env.engine, ask: asks.ask, move: moves.move, pauseMs, species,
         openMain: () => env.page.show(), refresh: shared.refresh, setTimeout: env.setTimeout, clearTimeout: env.clearTimeout, now: env.now, report });
     runner = createRunner(Object.assign({}, shared, {
         move: moves.move, bring, missed: planner.missed, noVisit: planner.noVisit, months: planner.months, pinned: id => settings.pinned(herd.model(), id),
         unticked: (sp, to) => settings.unticked(sp, herd.model(), to),
-        // an animal a run moved stays put for a year, as far as Auto goes (spec 7.7); a habitat it emptied stays its species'
+        // an animal a run moved stays put for a year, as far as Auto goes; a habitat it emptied stays its species'
         moved(id, from, to) {
             const animal = herd.model().animals.get(String(id));
             if (animal) settings.ranFrom(animal.species, herd.model(), from, to, new Set(runner.sent().map(m => String(m.id))));

@@ -1,6 +1,6 @@
-// Zoo Breeding Master: whether a plan still fits the zoo (spec 4.8), and what it was made without (4.10). Release 1 plan
-// Z5. Pure (Node tests). What a plan uses is noted as it is made (usesOf) and compared with each new herd (staleWhy): the
-// animals it moves, the habitats it moves them into, the species' settings. The rest of the zoo may change as it likes.
+// Whether a plan still fits the zoo, and what it was made without. No game imports, so Node can test it.
+// What a plan uses is noted as it is made (usesOf) and compared with each new herd (staleWhy): the animals it moves, the
+// habitats it moves them into, the species' settings. The rest of the zoo may change.
 import { TRADE } from './kinboardcore.js';
 import { isStored } from './stored.js';
 
@@ -24,7 +24,7 @@ function groupOf(model, species, hab, sent) {
 }
 
 // moves: [{ id, to }]; settings: the species' settings as one text (settings.js planPrint). left: the habitats they leave
-// count too, as Thin out goes by how many live there (spec 4.8)
+// count too, as Thin out goes by how many live there
 export function usesOf(model, species, moves, settings = '', sent = [], left = false) {
     const habitats = new Map();
     const from = left ? moves.map(m => ({ to: homeOf(model.animals.get(String(m.id))) })) : [];
@@ -61,8 +61,8 @@ export function staleWhy(uses, model, settings, names, sent = []) {
     return null;
 }
 
-// What the game didn't say when the plan was made, so the planner used its estimates (PZ2QoL's programmeWarnings,
-// kinboard.js), as at most two lines. info: the species' facts (null: none), habitats: the ids the programme planned with,
+// What the game didn't say when the plan was made, so the planner used its estimates (PZ2QoL's programmeWarnings),
+// as at most two lines. info: the species' facts (null: none), habitats: the ids the programme planned with,
 // place(id) -> its name; breeds: the breeding chances count too (not for Thin out alone); stored: it fetches an animal from storage
 export function estimatesOf(info, habitats, place, breeds = true, stored = false) {
     if (!info) return ['Uses estimates: the game gave no rules for this species'];

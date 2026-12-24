@@ -1,6 +1,6 @@
-// Zoo Breeding Master: the programme panel on the page's right, with the storage's room above it (spec 3.4): all species (what runs, what's next, what
-// waits, which breeders have no unrelated partner, what is in storage), one species (Auto, its settings up front, its
-// herd), and its other settings (7.3, 7.4). No game imports, so Node tests it.
+// The programme panel on the page's right, with the storage's room above it. It shows all species (what runs, what's next,
+// what waits, which breeders have no unrelated partner, what is in storage), one species (Auto, its main settings, its herd),
+// or that species' other settings. No game imports, so Node can test it.
 import { ADVANCED, MORE, UP_FRONT } from './settings.js';
 import { portraitOf } from './specieslist.js';
 import { CHOICE_TIPS, PARTNER_TIP, SETTING_TIPS, THIN_TIP } from './tips.js';
@@ -9,7 +9,7 @@ const PANEL_REM = 22;
 const ROOM_REM = PANEL_REM - 1.2;
 const DROP_REM = 9;
 
-// how much of the storage is used, above the panel: built once, as it changes while a button is held (spec 3.4).
+// how much of the storage is used, above the panel: built once, as it changes while a button is held.
 // show(zoo): the planner's last answer about the zoo { mode, tcCount, tcMax }, or null
 export function createRoom(ui) {
     const name = ui.el('BEAST_strong', 'Storage'), fill = ui.el('ZBM_roomFill'), value = ui.el('BEAST_strong', '–');

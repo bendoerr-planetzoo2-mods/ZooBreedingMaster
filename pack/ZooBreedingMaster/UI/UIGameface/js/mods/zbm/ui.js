@@ -1,8 +1,8 @@
-// Zoo Breeding Master: the pieces its page is made of, in the game's look (spec 3.1; BEAST DESIGN.md): BEAST's shared
-// classes (fieldkit.css) where it has them, else the game's own forms as Trade Center Master draws them (its look.js and
-// deskparts.js): the on/off toggle, the scrollbar, the search field, tooltips; and a choice from a list. Text is cut to its
-// width here, as Gameface draws no "…": widths are in rem, text in em, and how many em a rem holds depends on the
-// player's Font Size, so it is measured (emPerRem). No game imports, so Node tests it.
+// The pieces the page is made of, in the game's look (BEAST DESIGN.md): BEAST's shared classes (fieldkit.css) where it has
+// them, else the game's own forms as Trade Center Master draws them (its look.js and deskparts.js). No game imports, so Node
+// can test it.
+// Text is cut to its width here, as Gameface draws no "…". Widths are in rem and text in em, and how many em a rem holds
+// depends on the player's Font Size, so it is measured (emPerRem).
 import { fitTextEm, gameSpelling, textEm } from './text.js';
 
 export const RECHECK_MS = Object.freeze([0, 60, 250, 800]);    // when a box measures itself again after a draw
@@ -47,7 +47,7 @@ export function createUi(env) {
     let remPx = 18;
     let emPerRem = 1;       // Font Size 100%; less room than any smaller size, so nothing is cut short of its edge
     // Two boxes, one 10rem wide and one 10em. They stay in the page (host): the game lays a new box out in a later frame,
-    // so one measured as it is made reads 0 (S37). While they read 0 the last figures stand
+    // so one measured as it is made reads 0. While they read 0 the last figures stand
     let probes = null;
     function measure(host) {
         if (!probes) {
@@ -237,7 +237,7 @@ export function createUi(env) {
 
     // the game's search field (InputField.css): get() and set(text) hold its text; set runs SEARCH_MS after the last key.
     // Enter and Esc take the caret out and keep the text, as the game's do (InputFieldBase.js onWindowKeyDown); the page's
-    // own Esc doesn't come while the caret is in (S37)
+    // own Esc doesn't come while the caret is in
     function search(prompt, get, set) {
         const root = el('ZBM_search');
         const input = doc.createElement('input');

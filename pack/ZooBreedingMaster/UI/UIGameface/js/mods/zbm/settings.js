@@ -1,12 +1,12 @@
-// Zoo Breeding Master: each species' settings in this zoo (spec 7; release 1 plan Z4), kept in the zoo's data
-// (zoostore.js). Pure (Node tests).
+// Each species' settings in this zoo, kept in the zoo's data (zoostore.js). No game imports, so Node can test it.
 //
-// Where each is kept: Auto, Run every, Room kept, Trade centre breeders, Moves and Thin out first are Auto mode's own,
-// in its ledger as PZ2QoL keeps them (data.auto, kinautoledger.js), with the next run and the animals hands off; the
-// rest in data.more[species]: { ratio, kin, tune }; the habitats the player picked, as PZ2QoL's board keeps the ones set
-// aside, in data.habitats (kinboardcore.js: matched to today's habitats by their own id, name and residents, since a
-// habitat's entity id changes with each load). Only what the player changed is kept, and in data.emptied, kept the same way
-// without residents, the habitats a run moved a species' last animal out of.
+// data.auto             Auto mode's ledger (kinautoledger.js): Auto, Run every, Room kept, Trade centre breeders, Moves, Thin
+//                       out first, the next run and the animals hands off
+// data.more[species]    { ratio, kin, tune }: the rest
+// data.habitats         the habitats the player picked, matched to today's by their own id, name and residents
+//                       (kinboardcore.js), since a habitat's entity id changes with each load
+// data.emptied          the same without residents: the habitats a run moved a species' last animal out of
+// Only what the player changed is kept.
 import { FILL_STEPS } from './kincull.js';
 import { EVERY_CHOICES, normalizeSpecies } from './kinautocore.js';
 import { isPinnedAnimal, normalizeLedger, setSpeciesSettings, speciesOn, speciesSettings, togglePinAnimal } from './kinautoledger.js';
@@ -15,7 +15,7 @@ import { DEFAULT_CLOSE_KINSHIP } from './kincore.js';
 import { PROGRAMME_STEPS, RATIO_CHOICES } from './kinprogramme.js';
 import { PROGRAMME_TUNING, START_TUNING, speciesTuning, tuningChoice } from './kinprogtune.js';
 
-// ----- the settings as the page draws them (spec 7.2 to 7.4): { key, label, kind: 'toggle' | 'switch' | 'list',
+// ----- the settings as the page draws them: { key, label, kind: 'toggle' | 'switch' | 'list',
 // choices: [{ id, label }] }. A key "tune.x" is the planner's fine tuning x (kinprogtune.js)
 const choices = (...list) => Object.freeze(list.map(([id, label]) => Object.freeze({ id, label })));
 const setting = (key, label, kind, list) => Object.freeze({ key, label, kind, choices: list || null });

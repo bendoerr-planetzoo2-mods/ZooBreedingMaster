@@ -1,8 +1,6 @@
-// Zoo Breeding Master's log, for the carried algorithm's own calls
-// (breadcrumb, reportError, dlog in kinprogdeep.js). Pure (Node tests).
-//
-// Release 1 plan Z1: the last entries in memory. Z4 forwards them to
-// BEAST's log (onLog).
+// The log for the carried algorithm's own calls (breadcrumb, reportError, dlog
+// in kinprogdeep.js): the last entries in memory, and passed on to BEAST's log
+// (onLog). No game imports, so Node can test it.
 
 const MAX = 200;
 const entries = [];

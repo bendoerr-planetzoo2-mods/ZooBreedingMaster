@@ -1,7 +1,7 @@
-// Zoo Breeding Master: one species' run planned for the zoo as it is now (spec 4.1, 4.7; release 1 plan Z4): Thin out
-// first when the species' setting says so, then the programme, with PZ2QoL's own steps (kinautocore.js prepareAutoRun,
-// finishAutoRun) around its search (kinprogramme.js), in slices so the page keeps drawing; or Thin out alone (spec 9.1). The
-// result is a run's record (run.js makeRun), planned and not moved. One plan at a time. No game imports at the top, so Node tests it.
+// Plans one species' run for the zoo as it is now: Thin out first when the species' setting says so, then the programme; or
+// Thin out alone. The steps are PZ2QoL's own (kinautocore.js prepareAutoRun, finishAutoRun) around its search
+// (kinprogramme.js), in slices so the page keeps drawing. The result is a run's record (run.js makeRun), planned and not
+// moved. One plan at a time. No game imports at the top, so Node can test it.
 import { calendarMonths, finishAutoRun, prepareAutoRun, programmeOptionsFor } from './kinautocore.js';
 import { ledgerView } from './kinautoledger.js';
 import { perfectStateOf, planProgrammeAsync } from './kinprogramme.js';
@@ -15,8 +15,8 @@ import { isStored } from './stored.js';
 
 export const FACTS_MS = 60000;      // a species' facts are asked again after this (PZ2QoL: its rules 60 s, its places 30 s)
 
-// Where a species may go (spec 7.2). places: settings.js placesOf. By itself the carried planner would use every habitat the
-// game allows, empty ones and others' too (S37: flamingos in with hyenas), and with some picked also those the species lives
+// Where a species may go. places: settings.js placesOf. By itself the carried planner would use every habitat the game
+// allows, empty ones and others' too (flamingos in with hyenas), and with some picked also those the species lives
 // in all the same (handStockedPlaces), an unticked one too. -> the destinations, with every habitat that isn't the species'
 // refused; the given ones are not changed
 export function placesFor(destinations, species, places) {
@@ -47,7 +47,7 @@ export function createPlanner(env) {
 
     const months = () => calendarMonths(zoo);
     // the habitats a plan's figures rest on: those the programme planned with that the species lives in or goes to. The game
-    // is always "still measuring" a free one nobody asked about (S38)
+    // is always "still measuring" a free one nobody asked about
     const uses = (r, todo, species) => {
         const mine = env.herd.of(species).habitats.map(String);
         const all = new Set(mine.concat(todo.map(t => t.to)));
@@ -73,7 +73,7 @@ export function createPlanner(env) {
         return value;
     }
 
-    // the one-year hold on moved animals is Auto's (spec 7.7): the player looks a Manual plan over, so there only hands off counts
+    // the one-year hold on moved animals is Auto's: the player looks a Manual plan over, so there only hands off counts
     const viewFor = (looked, view) => (looked ? { pinned: view.pinned } : view);
 
     // kind: run.js RUN_KINDS. 'thin' is Thin out alone, whatever the species' Thin out first and Trade centre breeders say
@@ -94,7 +94,7 @@ export function createPlanner(env) {
             if (!env.herd.model() || !env.herd.of(species)) return { why: 'no animals' };
             const places = s.placesOf(species, env.herd.model(), sent());
             if (!places.ids.length) return { why: 'no habitat' };
-            // the player's stored breeders count as the trade centre's do, so only where those may be used (spec 8.4)
+            // the player's stored breeders count as the trade centre's do, so only where those may be used
             // A run that can't fetch what it picked moves nothing, so Auto doesn't plan with what failed before
             const asks = !thin && set.trade && getPref(STORED_PREF) === true && !(shut && kind !== 'manual');
             const stock = asks ? await env.asks.ask('stock', species) : null;
@@ -111,7 +111,7 @@ export function createPlanner(env) {
                 view: viewFor(kind === 'manual' || (thin && !set.on), ledgerView(s.ledger, model, years, at)), tradeFree: free, tune, months: months() };
             const prep = prepareAutoRun(input);
             const options = programmeOptionsFor(prep.settings, set.ratio, prep.pins, tune, prep.waive, prep.waiveGain);
-            // Deep is for the runs the player starts by hand (spec 7.5)
+            // Deep is for the runs the player starts by hand
             const optimiser = getOptimiser();
             if (kind === 'manual' && optimiser.engine === 'deep') {
                 const d = deepSettings(optimiser);

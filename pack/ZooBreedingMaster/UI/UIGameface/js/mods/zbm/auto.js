@@ -1,15 +1,14 @@
-// Zoo Breeding Master: Auto (spec 4.1, 4.2, 4.5, 7.7; release 1 plan Z6): each species on Auto has its run on its schedule,
-// and Run now starts it early; Thin out now runs Thin out alone, in the same way. It never asks: a plan is made (planner.js) and its moves go to the game at once (runner.js).
-// It runs on while the page is closed, and does nothing at all with no species on Auto. No game imports, so Node tests it.
+// Auto: runs each species on Auto on its schedule, or early (Run now), and Thin out alone (Thin out now). It never asks the
+// player, and runs while the page is closed. No game imports, so Node can test it.
 //
-// - One species at a time: the ones Run now asked for, then the ones whose date has come. Planned only when no other run
-//   has moves to make and no other plan is being made, so each plan sees the zoo as the last one left it.
+// - One species at a time: the ones asked for, then the ones whose date has come. Planned only when no other run has moves to
+//   make and no other plan is being made, so each plan sees the zoo as the last one left it.
 // - A plan needs the herd as it is: read within HERD_MS, and after the last run's moves. BEAST is asked for it only while a
 //   species' turn has come.
 // - A species with an animal on the move keeps its turn and lets the next one go first.
 // - Thin out now leaves the schedule as it is.
-// - The next date is set when a run ends, so one cut off (a quit, no answer from the game) is due again: a Run now too, as
-//   the press makes the species due.
+// - The next date is set when a run ends, so one cut off (a quit, no answer from the game) is due again. So is a Run now that
+//   was cut off: it makes the species due.
 import { endRun } from './run.js';
 import { AUTO_LIMITS } from './kinautocore.js';
 import { pruneLedger } from './kinautoledger.js';
@@ -66,7 +65,7 @@ export function createAuto(env) {
         if (kind === 'thin' || months == null || !ledger.sp[sp]) return;
         ledger.sp[sp].next = Math.round((months + ledger.sp[sp].every) * 10000) / 10000;
         // the player's own marks stay: an animal hands off may be in storage for a while. A plan can count stored animals too
-        // (spec 8.4), so of one out of the zoo stays what Auto goes by: that it sent it away, and the year's hold (7.7)
+        // so of one out of the zoo stays what Auto goes by: that it sent it away, and the year's hold
         const { pins, hist, leave } = ledger;
         Object.assign(ledger, { pins: Object.assign({}, pins), hist: Object.assign({}, hist), leave: Object.assign({}, leave) });
         pruneLedger(ledger, env.herd.model(), months / 12);

@@ -1,12 +1,12 @@
-// Zoo Breeding Master: a run's record (spec 4.3), its figures before and
-// after (5.2) and the run history's compaction (12.2). Release 1 plan Z2.
-// Pure (Node tests). A record is plain data, kept per zoo in ZBM's store.
+// A run's record, its figures before and after, and the run history's
+// compaction. A record is plain data, kept per zoo in ZBM's store. No game
+// imports, so Node can test it.
 //
-// A run: one pass of the programme for one species (spec 4.1). Its kind:
+// A run: one pass of the programme for one species. Its kind:
 //   auto    Auto mode's schedule
 //   now     Run now: Auto's next run, started early
 //   manual  Run programme on a Manual species (reviewed before moves)
-//   thin    Thin out now (spec 9.1)
+//   thin    Thin out now
 // Its ending: done, nothing (done with no moves), stopped, refused (by the
 // game).
 import { TRADE, simulatePlan } from './kinboardcore.js';
@@ -30,7 +30,7 @@ const roundChance = v => (v == null ? null : Number(v.toPrecision(4)));
 
 // ------------------------------------------------------------- figures
 
-// The herd's figures for one species (spec 5.2), over the pairs that breed
+// The herd's figures for one species, over the pairs that breed
 // (explain.js breedingPairsIn: two breeders of sexes that breed together,
 // sharing a habitat; where only leaders breed, that sex's leader only).
 //   offspring  the mean, over the pairs, of the expected average of the four
@@ -85,7 +85,7 @@ export function figureTexts(fig) {
 // ------------------------------------------------------------- places
 
 // A place's name: a habitat's, the trade centre's (the page's own word: the game's "Animal Trade Centre" is cut in the
-// table, S37), or storage.
+// table), or storage.
 export function placeName(model, hab, destinations = null) {
     if (hab === TRADE) return 'Trade centre';
     const h = model && model.habitats && model.habitats.get(String(hab));
@@ -104,14 +104,14 @@ export function animalPlace(model, a, destinations = null) {
 
 // ------------------------------------------------------------- the record
 
-// A new run's record from its plan (spec 4.3).
+// A new run's record from its plan.
 // args: { species, kind (RUN_KINDS), months (the park's calendar,
 // kinautocore.js calendarMonths; null: unknown), startedAt (ms, wall clock),
 // model (the herd as the run found it), info, destinations, kinRule,
 // plan: { moves, held, notes, waits, programme } (Auto's run,
 // kinautocore.js; a programme or Thin out gives moves only) }.
 // Every move gets its Why and its best pair's figures (explain.js); idle is
-// the planner's count of breeders with no unrelated partner (spec 3.6). The
+// the planner's count of breeders with no unrelated partner. The
 // plan's own objects are not changed.
 export function makeRun({ species, kind, months = null, startedAt = Date.now(), model, info = {}, destinations = null, kinRule = 'pedigree', plan = {} }) {
     const moves = (plan.moves || []).concat(plan.waits || []);
@@ -177,10 +177,10 @@ export function setMoveState(rec, id, state, why = '') {
 }
 
 // The run's end: its ending (RUN_ENDINGS) and the wall-clock time. The
-// moves still planned when a run stops stay as not made ('stopped', spec
-// 4.6). A move still planned when a run is done (a wait that was never
+// moves still planned when a run stops stay as not made ('stopped').
+// A move still planned when a run is done (a wait that was never
 // made) is skipped, with a note saying so, so the summary counts it. A run
-// done with no moves planned becomes one line (spec 12.2); a run whose
+// done with no moves planned becomes one line; a run whose
 // moves all failed is kept whole. -> the record (a new one for a line).
 export function endRun(rec, ending, at = Date.now()) {
     if (!rec) return rec;
@@ -211,16 +211,15 @@ export function nothingWhy(rec) {
     return 'the herd is as the plan wants it';
 }
 
-// A run that moved nothing, as one line: its date, kind and why (spec 12.2),
+// A run that moved nothing, as one line: its date, kind and why,
 // and its wall-clock start and end (the order of runs on one park date, and
-// its length). About 160 to 180 of the slot's characters; spec 12.3
-// guessed under 100.
+// its length). About 160 to 180 of the slot's characters.
 export function runLine(rec) {
     return Object.assign({ v: rec.v, species: rec.species, kind: rec.kind, at: rec.at, start: rec.start, end: rec.end, ended: 'nothing', why: nothingWhy(rec) },
         rec.until == null ? {} : { until: rec.until }, rec.idle == null ? {} : { idle: rec.idle });
 }
 
-// "took 6 min", "4 min so far", "took under a minute" (spec 4.4: wall
+// "took 6 min", "4 min so far", "took under a minute" (wall
 // clock, start to end). "so far" only while it runs: a run that ended
 // without its end kept has no length ('').
 export function lengthText(rec, now = Date.now()) {
@@ -299,7 +298,7 @@ export function runSize(rec) {
 }
 
 // A run kept without its tables: date, kind, ending and figures, and how
-// many moved (spec 12.2). From a plain or a stored record.
+// many moved. From a plain or a stored record.
 export function runSummary(rec) {
     if (!rec || !rec.moves) return rec;
     const r = unpackRun(rec);
@@ -325,7 +324,7 @@ function bareRun(rec) {
 const WHOLE_SHARE = 0.6;
 const FIGURES_SHARE = 0.72;
 
-// The run history within budget characters (spec 12.2), given and returned
+// The run history within budget characters, given and returned
 // in its plain form, oldest first (the order the runs were added in: a run
 // may have no park date); the size is the stored one. Over budget, the oldest
 // runs lose their move tables (runSummary), then everything but their mark

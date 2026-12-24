@@ -1,10 +1,10 @@
-// Zoo Breeding Master's global settings (spec 7.5): Plan with stored
-// animals, Classic search, and the optimiser (Classic or Deep, Deep's
-// numbers). Everything else is per species, per zoo. Pure (Node tests).
+// The global settings: Plan with stored animals, Classic search, and the
+// optimiser with Deep's numbers. Everything else is per species, per zoo. No
+// game imports, so Node can test it.
 //
-// Release 1 plan Z1, Z4: kept in memory, with the names kinprogdeep.js reads
-// (getPref, setPref, onPrefs), filled from BEAST's settings page (E4) by
-// readSettings. A run reads them once at its start.
+// Kept in memory under the names kinprogdeep.js reads (getPref, setPref,
+// onPrefs), and filled from BEAST's settings page by readSettings. A run reads
+// them once at its start.
 
 const values = new Map();
 const listeners = new Set();
@@ -36,7 +36,7 @@ export function onPrefs(fn) {
 // player's words; here they become the planner's values.
 export const SEARCH_PREF = 'search';         // kinprogtune.js, the global tuning key
 export const OPTIMISER_PREF = 'progOpt';     // kinprogdeep.js
-export const STORED_PREF = 'stored';         // planner.js: stored animals count as trade-centre ones (spec 8.4)
+export const STORED_PREF = 'stored';         // planner.js: stored animals count as trade-centre ones
 const SEARCH = { Quick: 'quick', Long: 'long', 'Very long': 'max' };
 const number = (v, word) => (v === word ? 0 : Number(v));
 

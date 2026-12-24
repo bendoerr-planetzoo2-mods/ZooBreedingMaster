@@ -1,5 +1,4 @@
-// Zoo Breeding Master: one move asked of the game (ZBM.Moves, zbm.moves.lua; release 1 plan Z5) and its answer. Pure (Node
-// tests).
+// One move asked of the game (zbm.moves.lua) and its answer. No game imports, so Node can test it.
 
 export const SILENT_MS = 30000;     // Lua starts a move within 10 s or not at all, and looks at it for 12 s
 

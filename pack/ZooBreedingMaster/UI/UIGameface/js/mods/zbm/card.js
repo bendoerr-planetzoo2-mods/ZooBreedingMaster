@@ -1,5 +1,5 @@
-// Zoo Breeding Master: a run's card (spec 5): its date, kind and state, the four figures before and after, every move
-// with its reason, the held animals; and a species' earlier runs as rows (6.5). No game imports, so Node tests it.
+// A run's card: its date, kind and state, the four figures before and after, every move with its reason, and the held
+// animals; and a species' earlier runs as rows. No game imports, so Node can test it.
 import { Sex } from './kincore.js';
 import { figureTexts, parkDateText, topTexts } from './run.js';
 import { capital, KIND_WORDS, movedOf, stateOf } from './words.js';
@@ -12,7 +12,7 @@ const SEX_ICONS = { [Sex.Male]: ['img/icons/IconMale.svg', 'ZBM_male', 'Male'], 
 // a move's state's icon
 const STATE_ICONS = { moved: ['img/icons/Icon_Tick.svg', 'ZBM_good'], failed: ['img/icons/Icon_Close.svg', 'ZBM_bad'], moving: ['img/icons/IconMove.svg', 'ZBM_good'] };
 
-// the arrow between a figure before and after (spec 5.2): the way it went, good or worse; plain when the same, or when
+// the arrow between a figure before and after: the way it went, good or worse; plain when the same, or when
 // neither way is better (good: 'up', 'down' or null)
 export function trendOf(before, after, good) {
     const n = t => (/\d/.test(String(t)) ? parseInt(String(t).replace(/[^\d]/g, ''), 10) : null);
@@ -165,7 +165,7 @@ export function drawLast(ui, run, o) {
     return ui.add(line, ui.el('BEAST_strong', parkDateText(run.at, o.seasons)), ui.el('BEAST_soft', [KIND_WORDS[run.kind], state].filter(Boolean).join(' · ')));
 }
 
-// a species' earlier runs, newest first (spec 6.5). o: { seasons, now, keep, pick(run), widthRem }
+// a species' earlier runs, newest first. o: { seasons, now, keep, pick(run), widthRem }
 export function drawHistory(ui, runs, o) {
     const pane = ui.el('BEAST_pane ZBM_card ZBM_fill');
     const head = ui.el('BEAST_tableHead ZBM_tableHead');
@@ -194,7 +194,7 @@ export function drawHistory(ui, runs, o) {
     return ui.add(pane, head, well.root);
 }
 
-// the card while a plan is being made (spec 4.7): "Planning…", how far it is, and Stop. -> { card, chip }
+// the card while a plan is being made: "Planning…", how far it is, and Stop. -> { card, chip }
 export function planCard(ui, job, o) {
     const chip = ui.el('ZBM_chip ZBM_chip_plan', planCard.words(job));
     const head = ui.add(ui.el('ZBM_row ZBM_cardHead'), ui.el('BEAST_title', parkDateText(o.months, o.seasons)), ui.el('BEAST_soft', KIND_WORDS[job.kind] || ''), chip,

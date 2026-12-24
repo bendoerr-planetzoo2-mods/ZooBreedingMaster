@@ -1,7 +1,7 @@
-// Zoo Breeding Master: how wide a text is, and a text cut to a width with "…" (Gameface draws none). Pure (Node tests).
+// How wide a text is, and a text cut to a width with "…" (Gameface draws none). No game imports, so Node can test it.
 //
 // The advance of each character of Noto Sans, the game's font (its NotoSans-Bold.ttf and -Regular.ttf), in thousandths of
-// an em, from " " to "~", as Trade Center Master measures it; any other character counts as a wide letter.
+// an em, from " " to "~"; any other character counts as a wide letter.
 const ADVANCE = Object.freeze({
     bold: [
         260, 286, 472, 646, 572, 901, 750, 266, 339, 339, 545, 572, 285, 322, 285, 413, 572, 572, 572, 572, 572, 572, 572, 572,

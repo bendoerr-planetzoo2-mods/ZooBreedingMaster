@@ -1,7 +1,7 @@
-// Zoo Breeding Master: a run card's Why (spec 5.4): each reason in a few words for the row, and in full for its tooltip.
-// Pure (Node tests). The reasons are the planner's own and stay as they are in the run's record (kinprogramme.js, kincull.js,
-// kinautocore.js, kinstrands.js, explain.js); this reads them, with what the record has of the move: the mates, their young,
-// who else the run moves. A reason it doesn't know is shown as the planner words it.
+// A run card's Why: each reason in a few words for the row, and in full for its tooltip. No game imports, so Node can test it.
+// The run's record keeps the planner's own reasons (kinprogramme.js, kincull.js, kinautocore.js, kinstrands.js, explain.js).
+// This words them, with what the record has of the move: the mates, their young, who else the run moves. A reason it doesn't
+// know is shown as the planner words it.
 import { Sex } from './kincore.js';
 import { chanceText } from './kinstrands.js';
 import { capital } from './words.js';
