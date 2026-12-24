@@ -45,7 +45,7 @@ If the past year of AI has taught me anything, it's that the value of my work is
 > [!CAUTION]
 > **Compatibility:** Don't use it with other mods that change the game's interface, unless they're BEAST mods too. Those mods take over a whole game screen, and Zoo Breeding Master won't show up on a screen another mod has taken.
 
-1. Install [BEAST](https://github.com/bendoerr/BEAST) first, in its newest version. Early test builds of BEAST 0.1 lack parts Zoo Breeding Master needs.
+1. Install [BEAST](https://github.com/bendoerr-planetzoo2-mods/BEAST) first, in its newest version. Early test builds of BEAST 0.1 lack parts Zoo Breeding Master needs.
 2. Close the game.
 3. Open the game's folder. In Steam, right-click Planet Zoo 2, then **Manage** > **Browse local files**.
 4. Put the `ZooBreedingMaster` folder in `Win64\ovldata`, next to the `BEAST` folder.
@@ -65,7 +65,7 @@ If the past year of AI has taught me anything, it's that the value of my work is
 - **Auto is moving animals you'd rather move yourself.** Switch **Auto** off in the species' panel.
 - **Some adults have left the zoo.** They're in your Animal Storage. Get them back with **Bring from storage** in the species' panel. To keep them in the zoo, set **Spare adults** to **Leave them**.
 - **There's no heart button, or a message says BEAST's mods are off.** The line at the bottom left of the main menu names the mods that loaded, and says why any were skipped. Another mod may have replaced the same screens, or the game was updated and you need a newer BEAST.
-- **Found a bug?** You can also [open an issue](https://github.com/bendoerr/ZooBreedingMaster/issues) or talk to me on [Discord](https://discord.gg/xZvnJqwAX9). Say which species it was, what you pressed and what the run's card showed. If you have [BEAST Debug](https://github.com/bendoerr/BEAST/tree/main/packs/BEASTDebug), paste its log too.
+- **Found a bug?** You can also [open an issue](https://github.com/bendoerr-planetzoo2-mods/ZooBreedingMaster/issues) or talk to me on [Discord](https://discord.gg/xZvnJqwAX9). Say which species it was, what you pressed and what the run's card showed. If you have [BEAST Debug](https://github.com/bendoerr-planetzoo2-mods/BEAST/tree/main/packs/BEASTDebug), paste its log too.
 
 ## FAQ
 
