@@ -536,6 +536,10 @@ function speciesModel(model, species) {
     return buildKinModel(Object.assign({}, snap, { animals: snap.animals.filter(a => a.species === species), normalized: true }), modelOptsOf(model));
 }
 
+// Never creates a related pair, and uses only the species' own habitats, or
+// none of another species' when it has none. The trade centre only with
+// allowTrade. Ending a habitat's last breeding pair or leaving a group of one
+// sex counts against a move, but doesn't rule it out. -> [{ id, to, reason }]
 export function suggestPlan(model, species, destinations, { maxMoves = 12, allowTrade = false, includeKin = true, assignments = null } = {}) {
     if (!model || !species) return [];
     model = speciesModel(model, species);
