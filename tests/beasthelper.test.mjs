@@ -35,15 +35,15 @@ function withEnv(env, fn) {
 const CASES = [
     ['1 unset', {}, FILES, undefined, { ok: false, skip: 'S', root: undefined, required: false }],
     ['2 empty is unset', { BEAST: '' }, FILES, undefined, { ok: false, skip: 'S', root: undefined, required: false }],
-    ['3 CI, unset', { CI: 'true' }, FILES, undefined, { ok: false, skip: false, root: undefined, required: true }, /CI/],
+    ['3 CI, unset', { CI: 'true' }, FILES, undefined, { ok: false, skip: false, root: undefined, required: true }, /CI or BEAST_REQUIRED=1/],
     ['4 CI empty, BEAST_REQUIRED 0', { CI: '', BEAST_REQUIRED: '0' }, FILES, undefined, { ok: false, skip: 'S', root: undefined, required: false }],
     ['5 not a checkout', { BEAST: '/nope' }, FILES, undefined, { ok: false, skip: false, root: '/nope', required: false }, /\/nope/],
-    ['6 CI=false is still CI', { CI: 'false' }, FILES, undefined, { ok: false, skip: false, root: undefined, required: true }, /CI/],
+    ['6 CI=false is still CI', { CI: 'false' }, FILES, undefined, { ok: false, skip: false, root: undefined, required: true }, /CI or BEAST_REQUIRED=1/],
     ['7 trailing slash', { BEAST: DIR + '/', CI: 'true' }, FILES, undefined, { ok: true, skip: false, root: DIR, required: true }],
     ['8 trailing backslash', { BEAST: DIR + '\\', BEAST_REQUIRED: '1' }, FILES, undefined, { ok: true, skip: false, root: DIR, required: true }],
     ['9 fallback found', {}, FILES, DIR, { ok: true, skip: false, root: DIR, required: false }],
-    ['10 fallback missing the files, not required', {}, ['x.js'], DIR, { ok: false, skip: 'S', root: DIR, required: false }, /x\.js/, /CI/],
-    ['11 fallback missing the files, CI', { CI: 'true' }, ['x.js'], DIR, { ok: false, skip: false, root: DIR, required: true }, /CI/],
+    ['10 fallback missing the files, not required', {}, ['x.js'], DIR, { ok: false, skip: 'S', root: DIR, required: false }, /x\.js/, /CI or BEAST_REQUIRED=1/],
+    ['11 fallback missing the files, CI', { CI: 'true' }, ['x.js'], DIR, { ok: false, skip: false, root: DIR, required: true }, /CI or BEAST_REQUIRED=1/],
 ];
 
 for (const [name, env, files, fallback, want, why, notWhy] of CASES) {
