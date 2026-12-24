@@ -1,6 +1,3 @@
-// The runs that move animals (release 1 plan Z5; spec 4.3 to 4.11): one move at a time, refusals, the moves that wait, Stop,
-// a plan's turn, what is stored, a run a quit left open; whether a plan still fits the zoo; the ask to the game. On a
-// stand-in herd and a hand-driven clock.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
@@ -27,7 +24,6 @@ const planOf = (moves, over = {}) => Object.assign({
     check: () => null,
 }, over);
 
-// a zoo: its herd as `list`, read again by herd(); the game's answers given by hand (answer) or at once (auto)
 function zoo(list, over = {}) {
     let seq = 1, now = 1000, id = 0, auto = null, watcher = null;
     let model = modelOf(list);
@@ -113,7 +109,6 @@ test('Stop: the move in hand is finished, the rest stay as not made', async () =
     assert.deepEqual([plan.run.ended, states(plan.run).slice(0, 2), z.saves.length], ['stopped', ['moved', 'stopped'], 2]);
     await z.tick();
     assert.equal(z.asked.length, 1);
-    // between two moves it ends at once
     const b = zoo([animal('a', '1'), animal('b', '1')]);
     const two = planOf([['a', '2'], ['b', '2']]);
     b.runner.start(two);
@@ -145,7 +140,6 @@ test('a move that waits for another to leave goes once a herd read after it show
     assert.deepEqual(z.asked, ['a>3', 'b>2'], 'A has left');
     await z.answer();
     assert.deepEqual(states(plan.run).slice(0, 2), ['moved', 'moved']);
-    // B stays after all: the last one is dropped, and the run is done
     await z.tick();
     await z.herd();
     await z.herd();
@@ -169,7 +163,6 @@ test('a chain: each goes once the one before it has left; one that stays ends th
     assert.deepEqual(z.asked, ['a>4', 'b>1', 'c>2']);
     await z.answer();
     assert.deepEqual([plan.run.ended, states(plan.run)], ['done', ['moved', 'moved', 'moved']]);
-    // B's move is refused: C can't go either
     const y = zoo([animal('a', '1'), animal('b', '2'), animal('c', '3')]), other = chain();
     y.runner.start(other);
     await y.answer();
@@ -203,12 +196,10 @@ test('a second run waits its turn and is checked again; a run that only waits le
     await z.answer();
     why = 'Z has moved';
     await z.tick();
-    // Lion waits for A; Zebra's plan no longer fits; Gnu's goes
     assert.deepEqual([z.asked, z.runner.ahead(two.run), two.run.going, z.runs.length], [['a>2', 'g>4'], null, undefined, 2]);
     assert.deepEqual(z.runner.going().map(r => r.species), ['Lion', 'Gnu']);
     await z.answer();
     assert.equal(three.run.ended, 'done');
-    // taken back before its turn
     const d = zoo([animal('a', '1'), animal('z', '3')]);
     const first = planOf([['a', '2']]), later = planOf([['z', '4']]);
     d.runner.start(first);
@@ -239,16 +230,13 @@ test('a habitat stays taken while its animal waits for a keeper, however many he
     await z.tick();
     assert.equal(lion.run.ended, 'done');
     assert.deepEqual([z.asked.includes('z>4'), zebra.run.going, zebra.check()], [false, undefined, 'Lion moved into Habitat 4']);
-    // a plan made meanwhile has it as the lions' too
     const dest = { bySpecies: { Zebra: { 3: { ok: true }, 4: { ok: true } }, Lion: { 4: { ok: true } } }, habitats: [] };
     const free = sp => Object.entries(placesFor(dest, sp, createSettings({}, 't').placesOf(sp, modelOf(list), z.runner.sent())).bySpecies[sp]).filter(([, d]) => d.ok).map(([h]) => h);
     assert.deepEqual([free('Zebra'), free('Lion')], [['3'], ['4']]);
-    // arrived: the herd says it
     await z.herd(h => { h.a.moving = false; h.a.hab = '4'; });
     await z.herd();
     assert.equal(z.runner.sent().some(m => m.id === 'a'), false);
     assert.equal(zebra.check(), 'Lion moved into Habitat 4');
-    // a move that still waits holds its habitat too: D goes to the free Habitat 4 once N has left
     const dogs = [animal('n', '1'), animal('d', '2'), animal('z', '3', { species: 'Zebra' })];
     const w = zoo(dogs);
     const free4 = usesOf(modelOf(dogs), 'Zebra', [{ id: 'z', to: '4' }]);
@@ -260,18 +248,15 @@ test('a habitat stays taken while its animal waits for a keeper, however many he
     await w.herd(h => { h.n.hab = '2'; });
     await w.herd();
     assert.equal(w.runner.behind(), false);
-    // with the game now, not yet made
     await w.tick();
     assert.deepEqual([w.asked, w.runner.sent()], [['n>2', 'd>4'], [{ id: 'd', to: '4' }]]);
     assert.equal(staleWhy(free4, modelOf(dogs), '', names, w.runner.sent()), 'Lion moved into Habitat 4');
-    // refused: it is free, though another move of the run still waits
     const c = zoo([animal('n', '1', { moving: true }), animal('d', '2'), animal('e', '3')]);
     c.runner.start(planOf([['d', '4', { after: [], names: [], from: '2', at: '2' }], ['e', '1', { after: ['n'], names: ['N'], from: '3', at: '1' }]]));
     await c.herd();
     assert.deepEqual([c.asked, c.runner.sent()], [['d>4'], [{ id: 'e', to: '1' }, { id: 'd', to: '4' }]]);
     await c.answer(false, 'The game refused the move');
     assert.deepEqual(c.runner.sent(), [{ id: 'e', to: '1' }]);
-    // turned back instead: the habitat is free again
     const b = zoo([animal('a', '1')]);
     b.runner.start(planOf([['a', '4']]));
     await b.answer();
@@ -323,7 +308,6 @@ test('asked again after no answer, the first ask had done it: made', async () =>
         await settle();
         assert.deepEqual(states(plan.run), [`failed: ${why}`], 'not on a first ask');
     }
-    // a move that waited, taken by the game though it gave no answer: its animal gone from where it was isn't "moved meanwhile"
     const w = zoo([animal('a', '1')]);
     const answers = [silent, { moved: true, why: '' }];
     w.auto(() => answers.shift());
@@ -352,7 +336,6 @@ test('the zoo is paused: the run waits however long that is, and says so', async
     assert.deepEqual([states(plan.run), z.runner.paused(plan.run)], [['moved', 'planned'], false]);
     await z.tick();
     assert.deepEqual([states(plan.run), plan.run.ended], [['moved', 'moved'], 'done']);
-    // nothing was begun then: no try, so "already there" isn't this run's doing; and a move that waited is looked at anew
     const n = zoo([animal('a', '1')]);
     const answers = [{ moved: false, why: 'paused', again: true, paused: true }, { moved: false, why: 'It is already there' }];
     n.auto(() => answers.shift());
@@ -380,7 +363,6 @@ test('the zoo is paused: the run waits however long that is, and says so', async
         while (says.length) await m.tick(AGAIN_MS);
         assert.deepEqual(m.moved, [`a ${from} 2`]);
     }
-    // Stop works while it waits
     const s = zoo([animal('a', '1')]);
     s.auto(() => ({ moved: false, why: 'paused', again: true, paused: true }));
     const stop = planOf([['a', '2']]);
@@ -499,7 +481,6 @@ test('a plan out of date: what it uses has changed, in words; the rest of the zo
     assert.equal(why(h => { h.m.alive = false; }), 'M is no longer in the zoo');
     assert.equal(why(() => {}, 'set', [{ id: 'z', to: '4' }]), 'Plains Zebra moved into Habitat 4', 'a move another run has just made, before the herd shows it');
     assert.equal(staleWhy(uses, null, 'set', names), null, 'no herd yet');
-    // seven species with a plan for the same empty habitat: the first one to move there puts the others out of date
     const seven = ['B', 'C', 'D', 'E', 'F', 'G', 'H'].map((sp, i) => animal(`x${i}`, '1', { species: sp }));
     const plans = seven.map(a => usesOf(modelOf(seven), a.species, [{ id: a.id, to: '4' }]));
     const after = modelOf(seven.map((a, i) => (i ? a : Object.assign({}, a, { hab: '4' }))));
@@ -517,7 +498,7 @@ test('what a plan was made without', () => {
 
 test('a move with no pair yet says when the animal is too young to breed', () => {
     const info = { fertilityAges: { maturity: 4, infertility: 16 } };
-    const model = { animals: new Map([['n', { id: 'n', name: 'Nyasha', species: 'Lion', sex: 0, age: 3.9, hab: '2' }], ['o', { id: 'o', name: 'Old', species: 'Lion', sex: 0, age: 5, hab: '2' }]]), groups: new Map() };
+    const model = { animals: new Map([['n', { id: 'n', name: 'Nyssa', species: 'Lion', sex: 0, age: 3.9, hab: '2' }], ['o', { id: 'o', name: 'Old', species: 'Lion', sex: 0, age: 5, hab: '2' }]]), groups: new Map() };
     const why = (id, reason) => explainMoves({ after: model, info, moves: [{ id, to: '2', reason }] })[0].why;
     assert.equal(why('n', 'breeding programme'), 'too young until 4 years');
     assert.equal(why('n', 'no place in a breeding group'), 'no place in a breeding group', 'the planner\'s own reason stays');

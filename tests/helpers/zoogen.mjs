@@ -1,6 +1,3 @@
-// Seeded random zoos for the Autopilot tests (golden engine outputs, the
-// fixed-point property and the soak test). Pure, no game imports.
-//
 // makeZoo(seed, opts) -> { snap, info: { <species>: speciesInfo }, dest, assignments }
 //   snap: a kin snapshot (the shape PZ2QoL.Kin sends, see kincore.js)
 //   info: what requestSpeciesInfo answers (social, mating, habitats space)
@@ -81,7 +78,6 @@ export function makeZoo(seed, opts = {}) {
     const assignments = {};
     const homes = {};
     for (const sp of speciesNames) {
-        // each species lives in 1..3 habitats
         const n = Math.min(nHab, r.int(1, 3));
         const hs = [];
         while (hs.length < n) {
@@ -101,7 +97,6 @@ export function makeZoo(seed, opts = {}) {
                 founders.push(newAnimal(sp, { hab: h, loc: `Habitat ${h}`, age: r.int(S.facts.maturity, S.facts.infertility + 2) + r.next(), genes: founderGenes(r, poolSize) }));
             }
         }
-        // two generations of young, born in their mother's habitat
         let parents = founders;
         for (let gen = 0; gen < 2; gen++) {
             const kids = [];
@@ -126,7 +121,6 @@ export function makeZoo(seed, opts = {}) {
         if (!a.juv && a.sex === Sex.Female && !a.infertile && r.chance(0.08)) a.preg = true;
         a.ageQ = a.juv ? 0 : a.age >= S.facts.infertility ? 3 : 2;
     }
-    // a few at the trade centre (bought, waiting)
     for (const sp of speciesNames) {
         if (r.chance(0.35)) {
             const S = SPECIES[sp];

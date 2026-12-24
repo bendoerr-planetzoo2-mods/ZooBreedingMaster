@@ -1,4 +1,3 @@
-// node --test tests/kinprogramme.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildKinModel, Sex } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kincore.js';
@@ -52,15 +51,12 @@ test('polygyny: one breeding male per habitat, relatives separated', () => {
     assert.equal(plan.system, 'polygyny');
     assert.equal(plan.after.relatedPairs, 0);
     assert.equal(plan.before.relatedPairs, 3);
-    // every female has an unrelated male
     assert.equal(plan.after.breedingPairs, 4);
     for (const h of ['1', '2']) {
         const males = ['a', 'b'].filter(id => where(model, plan, id) === h).length;
         assert.ok(males <= 1, `habitat ${h} has ${males} males`);
     }
-    // the daughters are with b, not with their father
     for (const d of ['d1', 'd2', 'd3']) assert.notEqual(where(model, plan, d), where(model, plan, 'a'));
-    // applying the moves leaves no inbreeding risk
     const after = simulatePlan(model, plan.moves, DEST(['1', '2']));
     assert.equal(after.pairs.filter(p => p.severity === 'risk').length, 0);
 });
@@ -74,7 +70,7 @@ test('monogamy: swaps partners for better young', () => {
     const model = buildKinModel(snap(animals));
     const plan = planProgramme(model, 'Lion', { mating: 'monogamy', social: { max: 2 } }, DEST(['1', '2']));
     assert.ok(plan.after.youngQuality > plan.before.youngQuality, JSON.stringify([plan.before, plan.after]));
-    assert.equal(plan.moves.length, 2);                                  // one swap
+    assert.equal(plan.moves.length, 2);
     assert.equal(plan.after.breedingPairs, 2);
 });
 
@@ -84,10 +80,8 @@ test('small gains do not split bonded mates', () => {
         an('m2', M, '2', [], { genes: G('E', 'F'), mates: ['f2'] }), an('f2', F, '2', [], { genes: G('E', 'G'), mates: ['m2'] }),
     ];
     const model = buildKinModel(snap(animals));
-    // the cross gives better young, but not enough to break two bonds
     const plan = planProgramme(model, 'Lion', { mating: 'monogamy', social: { max: 2 } }, DEST(['1', '2']), { options: { bondBreakCost: 0.5 } });
     assert.equal(plan.moves.length, 0);
-    // without the bonds the same layout is swapped
     const free = buildKinModel(snap(animals.map(a => Object.assign({}, a, { mates: [] }))));
     assert.equal(planProgramme(free, 'Lion', { mating: 'monogamy', social: { max: 2 } }, DEST(['1', '2'])).moves.length, 2);
 });
@@ -104,7 +98,6 @@ test('bonds: mates of a non-monogamous species cost nothing to part', () => {
     const base = planProgramme(free, 'Lion', { mating: 'polygyny', social: { max: 2 } }, DEST(['1', '2']), opt);
     assert.deepEqual(plan.moves.map(x => [x.id, x.to]), base.moves.map(x => [x.id, x.to]));
     assert.ok(Math.abs(plan.score - base.score) < 1e-9);
-    // the bond pass's record makes a bond monogamous whatever the species' rule says
     const seen = buildKinModel(snap(animals.map(a => Object.assign({}, a, { bond: { mate: a.mates[0], ring: true, here: true } }))));
     assert.equal(planProgramme(seen, 'Lion', { mating: 'polygyny', social: { max: 2 } }, DEST(['1', '2']), opt).moves.length, 0);
 });
@@ -120,7 +113,6 @@ test('bonds: monogamous mates living together pair only with each other', () => 
     const plan = planProgramme(model, 'Lion', info, DEST(['1']));
     assert.equal(plan.before.breedingPairs, 1);
     assert.equal(plan.before.youngQuality, Math.round(youngQuality(animals[0], animals[1]) * 100));
-    // without the bond the matching takes the better female
     const free = buildKinModel(snap(animals.map(a => Object.assign({}, a, { mates: [] })), ['1']));
     const freePlan = planProgramme(free, 'Lion', info, DEST(['1']));
     assert.equal(freePlan.before.youngQuality, Math.round(youngQuality(animals[0], animals[2]) * 100));
@@ -137,11 +129,9 @@ test('bonds: a breeder bonded to a mate that does not breed pairs with no one be
     const model = buildKinModel(snap(animals, ['1', '2']));
     const plan = planProgramme(model, 'Lion', info, DEST(['1', '2']));
     assert.equal(plan.before.breedingPairs, 0);
-    // the pair is worth the parting: she and m breed in the other habitat
     assert.equal(plan.after.breedingPairs, 1);
     assert.notEqual(where(model, plan, 'f'), '1');
     assert.equal(where(model, plan, 'f'), where(model, plan, 'm'));
-    // the same with the search alone
     const heur = planProgramme(model, 'Lion', info, DEST(['1', '2']), { options: { exactLimit: 0 } });
     assert.ok(Math.abs(heur.score - plan.score) < 1e-9);
 });
@@ -174,7 +164,7 @@ test('juveniles and non-breeders stay; they still use capacity', () => {
     assert.equal(plan.groups.find(g => g.hab === '1').staying, 1);        // the contracepted adult
 });
 
-test('make-up: a contracepted second male leaves a 1:1 habitat (Eurasian lynx, 2026-10-19)', () => {
+test('make-up: a contracepted second male leaves a 1:1 habitat (Eurasian lynx)', () => {
     const animals = [an('m', M, '1'), an('f', F, '1'), an('m2', M, '1', [], { contra: true })];
     const model = buildKinModel(snap(animals, ['1']));
     const plan = planProgramme(model, 'Lion', { mating: 'monogamy', social: { max: 4 }, sexMax: { male: 1, female: 1 } }, DEST(['1']), { options: { ratio: '1:1' } });
@@ -182,7 +172,6 @@ test('make-up: a contracepted second male leaves a 1:1 habitat (Eurasian lynx, 2
     assert.ok(out && out.to === TRADE && out.spare, JSON.stringify(plan.moves));
     assert.match(out.reason, /make-up/);
     assert.ok(!plan.moves.some(x => x.id === 'm' || x.id === 'f'));
-    // off: the old behaviour, it stays
     const keep = planProgramme(model, 'Lion', { mating: 'monogamy', social: { max: 4 }, sexMax: { male: 1, female: 1 } }, DEST(['1']), { options: { ratio: '1:1', spareOut: false } });
     assert.ok(!keep.moves.some(x => x.id === 'm2'));
 });
@@ -285,7 +274,6 @@ test('no needless moves: an equal layout with fewer moves wins', () => {
 });
 
 test('pulls a breeder out of the trade centre into a habitat that needs one', () => {
-    // habitat 1: two unrelated females, no male; an unrelated male waits at the trade centre
     const animals = [an('f1', F, '1'), an('f2', F, '1'), an('m', M, '', [], { lt: 'trade' })];
     const model = buildKinModel(snap(animals));
     const plan = planProgramme(model, 'Lion', { mating: 'polygyny', social: { max: 5 } }, DEST(['1', '2']));
@@ -301,8 +289,6 @@ test('trade centre animals stay put when asked not to use them', () => {
     assert.equal(plan.moves.length, 0);
 });
 
-// ------------------------------------------------------- group make-up
-
 test('make-up: parse, reduce and the sources in order', () => {
     assert.deepEqual(parseRatio('1:3'), { m: 1, f: 3 });
     assert.deepEqual(parseRatio('*:1'), { m: Infinity, f: 1 });
@@ -312,26 +298,21 @@ test('make-up: parse, reduce and the sources in order', () => {
     for (const c of RATIO_CHOICES) if (c !== 'auto') assert.ok(parseRatio(c), c);
     assert.deepEqual(reduceRatio(2, 6), { m: 1, f: 3 });
     assert.deepEqual(reduceRatio(3, 1), { m: 3, f: 1 });
-    // the mating system alone
     assert.equal(ratioKey(groupRule({ mating: 'polygyny' })), '1:*');
     assert.equal(ratioKey(groupRule({ mating: 'monogamy' })), '1:1');
     assert.equal(ratioKey(groupRule({ mating: 'polyandry' })), '*:1');
     const none = groupRule({});
     assert.equal(ratioKey(none), 'mixed');
     assert.equal(none.source, 'none');
-    // the game's social groups beat the mating system (when they agree with it)
     const groups = [{ kind: 'pair', m: 1, f: 1 }, { kind: 'mixed', m: 2, f: 6 }];
     const g = groupRule({ mating: 'polygyny', groups });
     assert.equal(ratioKey(g), '1:3');
     assert.equal(g.source, 'groups');
-    // a monogamous species keeps pairs whatever the groups say
     assert.equal(ratioKey(groupRule({ mating: 'monogamy', groups: [{ kind: 'mixed', m: 1, f: 4 }] })), '1:1');
-    // the game's most per sex: ratio and caps
     const caps = groupRule({ mating: 'polygyny', sexMax: { male: 1, female: 5 }, groups });
     assert.equal(ratioKey(caps), '1:5');
     assert.equal(caps.source, 'game');
     assert.equal(caps.maxMales, 1);
-    // the player's choice wins; the game's caps still hold
     const mine = groupRule({ mating: 'polygyny', sexMax: { male: 1, female: 5 } }, '1:2');
     assert.equal(ratioKey(mine), '1:2');
     assert.equal(mine.source, 'yours');
@@ -348,18 +329,14 @@ test('make-up: Polygyandry, solitary species and an unread rule', () => {
     assert.equal(tiger.source, 'mating');
     assert.equal(tiger.system, 'mixed');
     assert.equal(tiger.solitary, true);
-    // a solitary species with a pair rule keeps it
     assert.equal(ratioKey(groupRule({ mating: 'monogamy', groups: solo })), '1:1');
     assert.equal(ratioKey(groupRule({ mating: 'polygyny', groups: solo })), '1:*');
-    // Polygyandry with a mixed group: the group's make-up
     assert.equal(ratioKey(groupRule({ mating: 'mixed', groups: [{ kind: 'mixed', m: 1, f: 2 }] })), '1:2');
-    // no rule read and one-sex groups: not known, mixed groups assumed
     const unread = groupRule({ matingRaw: '9', groups: solo });
     assert.equal(unread.source, 'none');
     assert.equal(unread.solitary, true);
     assert.equal(groupRule({ groups: [{ kind: 'mixed', m: 1, f: 3 }] }).solitary, false);
     assert.equal(groupRule({}).solitary, false);
-    // only male groups, or groups without counts
     assert.equal(groupRule({ groups: [{ kind: 'maleBachelor', m: 3, f: 0 }] }).source, 'none');
     assert.equal(groupRule({ groups: [{ kind: 'maleBachelor', m: 3, f: 0 }] }).solitary, true);
 });
@@ -374,7 +351,6 @@ test('make-up: the note when the make-up is not known', () => {
     const bare = unknownMakeupText({});
     assert.match(bare, /^The game gave no mating rule, and no group make-up\. Mixed groups are assumed: each female with her best unrelated male\. /);
     assert.doesNotMatch(bare, /solitary|undefined|null/);
-    // a group kind the mod has no words for keeps its name; missing counts read 0
     assert.match(unknownMakeupText({ groups: [{ kind: 'Herd', m: 2 }] }), /\(Herd: 2 ♂ 0 ♀\), as for a solitary species/);
     assert.doesNotMatch(unknownMakeupText({ matingRaw: '' }), /came as/);
 });
@@ -385,7 +361,6 @@ test('make-up: the note when the group rules of the game were not read', () => {
     assert.equal(rule.source, 'groups');
     assert.match(makeupDbNote(info, rule), /^The game's group rules could not be read \(no database API\), so the auto make-up comes from the game's social groups\. /);
     assert.match(makeupDbNote(info, rule), /choose it with the arrows/);
-    // read: no note; the player's own make-up: no note
     assert.equal(makeupDbNote({ sexMax: { male: 1, female: 35 }, leaderMale: true, sexMaxFrom: 'db' }, groupRule({ leaderMale: true })), '');
     assert.equal(makeupDbNote(info, groupRule(info, '1:*')), '');
     assert.equal(makeupDbNote(undefined), '');
@@ -404,7 +379,6 @@ test('make-up: the target group for the room of a habitat', () => {
     assert.deepEqual(groupTarget(capped, 10), { males: 1, females: 3 });
 });
 
-// a small seeded random source for the generated cases
 function rng(seed) {
     let a = seed >>> 0;
     return () => {
@@ -425,7 +399,6 @@ test('best pairs: exact against every matching', () => {
         const w = Array.from({ length: nM }, () => Array.from({ length: nF }, () => (r() < 0.2 ? -1 : Math.round(r() * 100) / 100)));
         const males = Array.from({ length: nM }, (_, i) => i), females = Array.from({ length: nF }, (_, j) => 10 + j);
         const got = maxWeightPairs(males, females, (m, f) => w[m][f - 10], perMale, perFemale).reduce((s, p) => s + p[0], 0);
-        // brute force: every set of pairs within the limits
         const pairs = [];
         for (let i = 0; i < nM; i++) for (let j = 0; j < nF; j++) if (w[i][j] > 0) pairs.push([i, j]);
         let best = 0;
@@ -453,7 +426,7 @@ test('1:3: two males share a big habitat; a harem keeps one', () => {
     assert.deepEqual(three.groups.find(g => g.hab === '1').target, { males: 2, females: 6 });
     const harem = planProgramme(model, 'Lion', { mating: 'polygyny', social: { max: 8 } }, DEST(['1']));
     assert.equal(harem.rule.source, 'mating');
-    assert.deepEqual(harem.moves.map(m => m.to), [TRADE]);             // one male leaves
+    assert.deepEqual(harem.moves.map(m => m.to), [TRADE]);
 });
 
 test('1:3: open places fill from the trade centre and from a habitat with surplus', () => {
@@ -496,12 +469,10 @@ test('a new group: a male and a female from the trade centre together into an em
     const model = buildKinModel(snap(animals, ['1']));
     const plan = planProgramme(model, 'Lion', { mating: 'monogamy', social: { max: 4 } }, DEST(['1']));
     assert.deepEqual(plan.moves.map(x => [x.id, x.to]).sort(), [['f', '1'], ['m', '1']]);
-    // the search alone (no full enumeration) finds it too
     const heur = planProgramme(model, 'Lion', { mating: 'monogamy', social: { max: 4 } }, DEST(['1']), { options: { exactLimit: 0 } });
     assert.equal(heur.moves.length, 2);
 });
 
-// a random small zoo: families, genes, bonds, the trade centre
 function smallZoo(seed) {
     const r = rng(seed);
     const L = 'ABCDEFGH';
@@ -568,12 +539,11 @@ test('the search alone finds the optimum on small zoos', () => {
         assert.equal(heur.exact, false);
         if (heur.score < exact.score - 1e-6) {
             missed.push(`${seed}: ${heur.score.toFixed(4)} < ${exact.score.toFixed(4)}`);
-            // the deep engine (more starts) finds it
             const deep = planProgramme(model, 'Lion', info, DEST(habs), { options: { ratio, exactLimit: 0, engine: 'deep', starts: 8 } });
             assert.ok(deep.score > exact.score - 1e-6, `seed ${seed}: deep ${deep.score} < ${exact.score}`);
         }
     }
-    // since the per-sex caps from the group size (2026-10-18) the guided
+    // with the per-sex caps from the group size the guided
     // search alone misses one of these 160 (seed 191); in the game a zoo
     // this small is scored layout by layout anyway
     assert.ok(missed.length <= 2, JSON.stringify(missed));
@@ -623,7 +593,6 @@ test('unisex: two make one couple, one partner each under 1:1', () => {
 });
 
 test('assignments: a breeder outside them may stay where it is', () => {
-    // habitat 2 is not assigned to the species; its pair there is fine, so nothing moves
     const animals = [an('m', M, '2'), an('f', F, '2'), an('m1', M, '1'), an('f1', F, '1')];
     const model = buildKinModel(snap(animals, ['1', '2']));
     for (const exactLimit of [20000, 0]) {
@@ -631,8 +600,6 @@ test('assignments: a breeder outside them may stay where it is', () => {
         assert.equal(plan.moves.length, 0, JSON.stringify(plan.moves));
     }
 });
-
-// ------------------------------------------------ pregnant females stay
 
 test('pregnant: the daughter stays, her father moves instead', () => {
     // habitat 1: male a with his daughter d and an unrelated w; habitat 2: male b and u.
@@ -648,7 +615,6 @@ test('pregnant: the daughter stays, her father moves instead', () => {
         assert.ok(!plan.moves.some(m => m.id === 'd'), JSON.stringify(plan.moves));
         assert.deepEqual(plan.pinned, ['d']);
         assert.equal(plan.after.relatedPairs, 0, JSON.stringify(plan.moves));
-        // she still counts in her group (a breeder there)
         assert.ok(plan.groups.find(g => g.hab === '1').animals.some(x => x.id === 'd'));
     }
 });
@@ -679,8 +645,6 @@ test('pregnant: no search step moves one (exhaustive, search, slices; random sma
     }
 });
 
-// ------------------------------------------------ contraception advice
-
 // genes with a chosen fertility/immunity diversity (0..6 loci differ)
 const GD = n => {
     const a = 'AAAAAA', b = 'B'.repeat(n) + 'A'.repeat(6 - n);
@@ -697,14 +661,11 @@ test('contraception: no mate here, now or after the plan', () => {
     assert.equal(adv[0].id, 'f');
     assert.equal(adv[0].kind, 'nomate');
     assert.match(adv[0].text, /^Contraception after birth: no male here/);
-    // the plan brings a male: no advice
     assert.deepEqual(contraceptionAdvice(model, 'Lion', { moves: [{ id: 'm', to: '1' }] }), []);
-    // a contracepted male is no mate; a contracepted pregnant female gets no advice
     const m2 = buildKinModel(snap([an('f', F, '1', [], { preg: true }), an('m', M, '1', [], { contra: true })]));
     assert.equal(contraceptionAdvice(m2, 'Lion')[0].kind, 'nomate');
     const m3 = buildKinModel(snap([an('f', F, '1', [], { preg: true, contra: true })]));
     assert.deepEqual(contraceptionAdvice(m3, 'Lion'), []);
-    // not pregnant: no advice
     assert.deepEqual(contraceptionAdvice(buildKinModel(snap([an('f', F, '1')])), 'Lion'), []);
 });
 
@@ -714,7 +675,6 @@ test('contraception: only related mates (her father)', () => {
     assert.equal(adv.length, 1);
     assert.equal(adv[0].kind, 'related');
     assert.match(adv[0].text, /only related mates here \(a, her father\)/);
-    // an unrelated male too: no advice
     const m2 = buildKinModel(snap([an('a', M, '1'), an('b', M, '1'), an('d', F, '1', ['a', 'x'], { preg: true })]));
     assert.deepEqual(contraceptionAdvice(m2, 'Lion'), []);
 });
@@ -729,16 +689,13 @@ test('contraception: a young male maturing soon is a future mate', () => {
     const late = withFacts([f(), an('k', M, '1', [], { juv: true, age: 0 })], { maturity: 5, infertility: 20 });
     assert.ok(late.animals.get('k').fert.yearsToMature > CONTRA_ADVICE.futureMateYears);
     assert.equal(contraceptionAdvice(late, 'Lion')[0].kind, 'nomate');
-    // unknown maturity: counted as a mate (no advice on a guess)
     const unknown = buildKinModel(snap([f(), an('k', M, '1', [], { juv: true })]));
     assert.deepEqual(contraceptionAdvice(unknown, 'Lion'), []);
-    // her own son maturing: related
     const son = withFacts([f(), an('k', M, '1', ['f', 'y'], { juv: true, age: 2 })], { maturity: 3, infertility: 20 });
     assert.equal(contraceptionAdvice(son, 'Lion')[0].kind, 'related');
 });
 
 test('contraception: weakest genes against the group median', () => {
-    // a male and four females; the pregnant one has far lower genes
     const animals = [an('m', M, '1'), an('f', F, '1', [], { preg: true, genes: GD(1) }),
         an('g1', F, '1', [], { genes: GD(5) }), an('g2', F, '1', [], { genes: GD(6) }), an('g3', F, '1', [], { genes: GD(4) })];
     const model = buildKinModel(snap(animals));
@@ -751,16 +708,12 @@ test('contraception: weakest genes against the group median', () => {
     assert.equal(adv[0].median, med);
     assert.ok(s <= med - CONTRA_ADVICE.geneMargin);
     assert.equal(adv[0].text, `Contraception after birth: weakest genes in the group (${s} vs median ${med})`);
-    // within the margin: no gene advice (a harem has room for every female)
     const close = buildKinModel(snap(animals.map(a => (a.id === 'f' ? Object.assign({}, a, { genes: GD(4) }) : a))));
     assert.deepEqual(contraceptionAdvice(close, 'Lion', { rule: POLY }), []);
-    // too few others with gene data: no gene advice
     const few = buildKinModel(snap(animals.map(a => (a.id === 'g1' || a.id === 'g2' ? Object.assign({}, a, { genes: null }) : a))));
     assert.deepEqual(contraceptionAdvice(few, 'Lion', { rule: POLY }), []);
-    // her gene data missing: no advice
     const none = buildKinModel(snap(animals.map(a => (a.id === 'f' ? Object.assign({}, a, { genes: null }) : a))));
     assert.deepEqual(contraceptionAdvice(none, 'Lion', { rule: POLY }), []);
-    // the thresholds are constants
     assert.equal(CONTRA_ADVICE.geneMargin, 10);
     assert.equal(CONTRA_ADVICE.minPeers, 2);
 });
@@ -772,12 +725,9 @@ test('contraception: more females than the male can breed (1:1), she is the weak
     assert.equal(pairs.length, 1);
     assert.equal(pairs[0].kind, 'surplus');
     assert.match(pairs[0].text, /weakest genes of 2 females for 1 male/);
-    // a harem takes both: no advice
     assert.deepEqual(contraceptionAdvice(model, 'Lion', { rule: POLY }), []);
-    // she is not the weakest: no advice
     const strong = buildKinModel(snap(animals.map(a => (a.id === 'f' ? Object.assign({}, a, { genes: GD(6) }) : a))));
     assert.deepEqual(contraceptionAdvice(strong, 'Lion', { rule: MONO }), []);
-    // no gene data for the other female: no advice
     const unknown = buildKinModel(snap(animals.map(a => (a.id === 'g' ? Object.assign({}, a, { genes: null }) : a))));
     assert.deepEqual(contraceptionAdvice(unknown, 'Lion', { rule: MONO }), []);
 });
@@ -788,10 +738,8 @@ test('contraception: the programme result carries the advice', () => {
     const plan = planProgramme(model, 'Lion', { mating: 'monogamy', social: { max: 2 } }, DEST(['1', '2']));
     assert.ok(!plan.moves.some(m => m.id === 'd'));
     assert.ok(Array.isArray(plan.contraception));
-    // either the plan brings her an unrelated mate (no advice) or she is advised
     const mateComes = plan.moves.some(m => m.id === 'b' && m.to === '1');
     assert.equal(plan.contraception.some(x => x.id === 'd'), !mateComes, JSON.stringify(plan.moves));
-    // alone with her father and nobody to swap: advised (only related mates)
     const alone = buildKinModel(snap([an('a', M, '1'), an('d', F, '1', ['a', 'x'], { preg: true })], ['1']));
     const p2 = planProgramme(alone, 'Lion', { mating: 'monogamy', social: { max: 2 } }, DEST(['1']), { options: { useTradeCentre: false } });
     assert.deepEqual(p2.contraception.map(x => [x.id, x.kind]), [['d', 'related']]);
@@ -823,13 +771,10 @@ test('away (at the vet): counted in its assigned habitat as a breeder, never mov
     assert.equal(plan.after.breedingPairs, 1);
 });
 
-// ------------------------------------------- youth left alone (2026-10-19)
-
 test('young waiting at the trade centre go back: mother, father, else the roomiest habitat', () => {
     const animals = [
         an('m', M, '1', [], { genes: G('E', 'F') }), an('f', F, '1', [], { genes: G('G', 'H') }),
         an('b', M, '2', [], { genes: G('I', 'J') }), an('c', F, '2', [], { genes: G('K', 'L') }),
-        // young at the trade centre: f's cub, b's cub (mother unknown), an orphan
         an('y1', F, '', ['m', 'f'], { juv: true, lt: 'trade' }),
         an('y2', M, '', ['b', 'zz'], { juv: true, lt: 'trade' }),
         an('y3', F, '', [], { juv: true, lt: 'trade' }),
@@ -864,9 +809,7 @@ test('a kept plan is redone (and gains the young moves) when young arrive at the
     const base = [an('m', M, '1', [], { genes: G('E', 'F') }), an('f', F, '1', [], { genes: G('G', 'H') })];
     const sig = list => programmeProblemSig(buildKinModel(snap(list)), 'Lion', { social: { min: 2, max: 6 } }, DEST(['1', '2']));
     const before = sig(base);
-    // a cub born in the habitat changes nothing (births don't restart a search)
     assert.equal(sig(base.concat([an('c', F, '1', ['m', 'f'], { juv: true })])), before);
-    // a cub waiting at the trade centre does
     const withYoung = base.concat([an('y', F, '', ['m', 'f'], { juv: true, lt: 'trade' })]);
     assert.notEqual(sig(withYoung), before);
     const model = buildKinModel(snap(withYoung));
@@ -878,8 +821,6 @@ test('a kept plan is redone (and gains the young moves) when young arrive at the
     assert.equal(withFreshYoung(fresh, fresh), fresh);
 });
 
-// The strand bonus (Auto mode) reads the young's strands too: a birth that
-// makes a best strand common changes the problem, other births don't.
 test('strand bonus: a kept plan is redone when a birth gates a strand off, not for every birth', () => {
     const base = [an('m', M, '1', [], { genes: G('E', 'F') }), an('f', F, '1', [], { genes: G('G', 'H') })];
     const sig = (list, options = {}) => programmeProblemSig(buildKinModel(snap(list)), 'Lion', { social: { min: 2, max: 6 } }, DEST(['1', '2']), { options });
@@ -894,8 +835,6 @@ test('strand bonus: a kept plan is redone when a birth gates a strand off, not f
     assert.notEqual(sig(base.concat([an('c', F, '1', ['m', 'f'], { juv: true, genes: two })]), sb), before);
 });
 
-// Only the leader male mates (the game's mating rules, info.leaderMale):
-// a harem whatever the per-sex limits, which still cap the males.
 test('make-up: only the leader male mates -> one breeding male per habitat', () => {
     const r = groupRule({ mating: 'polygyny', leaderMale: true, sexMax: { male: 1, female: 5 }, social: { max: 6 } });
     assert.equal(ratioKey(r), '1:*');
@@ -903,7 +842,6 @@ test('make-up: only the leader male mates -> one breeding male per habitat', () 
     assert.equal(r.source, 'game');
     assert.equal(groupRule({ mating: 'monogamy', leaderMale: true }).m, 1, 'monogamy stays pairs');
     assert.equal(groupRule({ mating: 'polygyny', leaderMale: true }, '1:3').source, 'yours', 'the player\'s make-up wins');
-    // two males in a zebra harem: one leaves for the empty habitat or the trade centre
     const animals = [an('m1', M, '1'), an('m2', M, '1', [], { genes: G('E', 'F') }), an('f1', F, '1', [], { genes: G('G', 'H') }),
         an('f2', F, '1', [], { genes: G('I', 'J') }), an('f3', F, '1', [], { genes: G('K', 'L') })];
     const model = buildKinModel(snap(animals, ['1', '2']));
@@ -915,8 +853,7 @@ test('make-up: only the leader male mates -> one breeding male per habitat', () 
 
 // Only the leader female mates (meerkat, spotted hyena; info.leaderFemale):
 // one breeding female per habitat (*:1). A female has one litter a cycle,
-// so she counts once, with her best male; extra males are surplus (one
-// female drew 7 males in before 2026-10-22).
+// so she counts once, with her best male; extra males are surplus.
 test('make-up: only the leader female mates -> one breeding female with one male', () => {
     assert.equal(ratioKey(groupRule({ mating: 'mixed', leaderFemale: true })), '*:1');
     assert.equal(ratioKey(groupRule({ mating: 'polyandry', leaderFemale: true })), '*:1');
@@ -924,7 +861,6 @@ test('make-up: only the leader female mates -> one breeding female with one male
     assert.equal(groupRule({ mating: 'polygyny', leaderMale: true, leaderFemale: true }).pack, true, 'both leaders: a pack');
     assert.deepEqual(groupTarget(parseRatio('*:1'), 10), { males: 1, females: 1 });
     assert.deepEqual(groupTarget(parseRatio('*:1'), 1), { males: 0, females: 1 });
-    // two females and three males in habitat 1, one pair in 2, an empty 3, eight males waiting
     const animals = [an('f1', F, '1', [], { genes: G('A', 'B') }), an('f3', F, '1', [], { genes: G('C', 'D') }), an('f2', F, '2', [], { genes: G('E', 'F') }),
         an('m1', M, '1', [], { genes: G('G', 'H') }), an('m3', M, '1', [], { genes: G('I', 'J') }), an('m4', M, '1', [], { genes: G('K', 'L') }), an('m2', M, '2', [], { genes: G('M', 'N') })];
     for (let i = 0; i < 8; i++) animals.push(an('t' + i, M, '', [], { lt: 'trade', genes: G('O', 'P') }));
@@ -940,10 +876,6 @@ test('make-up: only the leader female mates -> one breeding female with one male
     assert.ok(animals.filter(a => a.id[0] === 't' && ['1', '2', '3'].includes(where(model, plan, a.id))).length <= 1, 'the waiting males stay out (one may fill the empty habitat)');
 });
 
-// Packs (African wild dog, grey wolf...: only the leader male and the leader
-// female mate, and the eldest is promoted): one breeding pair per habitat,
-// its leaders. Until 2026-10-28 a pack counted as 1:1 pairs (Cradle #2's
-// wild dogs: four packs planned as many pairs, the eldest leading).
 const PACK = { mating: 'monogamy', leaderMale: true, leaderFemale: true, social: { max: 27 }, sexMax: { male: 26, female: 26 } };
 
 test('packs: one breeding pair per habitat, its leaders', () => {
@@ -961,7 +893,6 @@ test('packs: one breeding pair per habitat, its leaders', () => {
     assert.equal(plan.before.idle, 0, 'the others are pack members, not idle breeders');
     assert.deepEqual(plan.groups.find(g => g.hab === '1').leaders, ['m1', 'f1'], 'the eldest of each sex leads');
     assert.equal(plan.moves.length, 0, 'nothing to gain');
-    // the leader now (alpha) leads while it stays, older or not
     const led = buildKinModel(snap(animals.map(a => (a.id === 'm2' ? Object.assign({}, a, { alpha: true }) : a)), ['1']));
     assert.deepEqual(planProgramme(led, 'Lion', PACK, DEST(['1'])).groups.find(g => g.hab === '1').leaders, ['m2', 'f1']);
 });
@@ -999,7 +930,6 @@ test('packs: a leader goes to lead elsewhere; relatives in a pack are no related
     const leaders = new Set(plan.groups.flatMap(g => g.leaders || []));
     for (const id of ['mA', 'fA', 'mB', 'fB']) assert.ok(leaders.has(id), `${id} still leads (${JSON.stringify(plan.groups)})`);
     assert.ok(plan.moves.every(m => /lead a pack/.test(m.reason)), JSON.stringify(plan.moves));
-    // a pack whose leaders are related: a related pair
     const sibs = buildKinModel(snap([an('m', M, '1', ['p', 'q'], { age: 5 }), an('f', F, '1', ['p', 'q'], { age: 4 })], ['1']));
     const s = planProgramme(sibs, 'Lion', PACK, DEST(['1']));
     assert.equal(s.before.relatedPairs, 1);
@@ -1017,17 +947,17 @@ test('packs: a leader that cannot breed blocks its pack; the plan does not count
     assert.ok(!plan.moves.some(m => m.to === TRADE && m.spare), 'no make-up places in a pack: nobody leaves as a spare');
 });
 
-// Packs and mourning (Auto mode's packMourn, 2026-10-28): a leader pair's
+// Packs and mourning (Auto mode's packMourn): a leader pair's
 // bond ends when either of the two moves, and the mate left behind mourns
-// (4 seasons for an African wild dog) and can't breed. Cradle #2's case: the
-// programme would split Mosi x Chibeka to give Chibeka to Matla, a better
+// (4 seasons for an African wild dog) and can't breed. The
+// programme would split Monty x Chester to give Chester to Marlo, a better
 // male; which of them moves decides who mourns.
 const MOURN_ZOO = () => [
-    an('Mosi', M, '1', [], { age: 7.7, alpha: true, mates: ['Chibeka'], genes: { F: 'BABBBBBBABBB', I: 'BBBBBBHHHHHH', S: 'AAAAAACCCCCC', L: 'AAAAAACCCCCC' } }),
-    an('Chibeka', F, '1', [], { age: 3.9, alpha: true, mates: ['Mosi'], genes: { F: 'BBABBBABBAAA', I: 'HHHHHHBBBBBB', S: 'AAAAAACCCCCC', L: 'AAAAAACCCCCC' } }),
-    an('Amare', M, '2', [], { age: 5.9, alpha: true, genes: { F: 'ABABABABAABA', I: 'HHHHHHAAAAAA', S: 'AAAAAACCCCCC', L: 'AAAAAACCCCCC' } }),
-    an('Thembile', F, '2', [], { age: 3.6, alpha: true, genes: { F: 'BBBABAAAABBB', I: 'EEEEEECCCCCC', S: 'AAAAAACCCCCC', L: 'AAAAAACCCCCC' } }),
-    an('Matla', M, '', [], { age: 2.6, lt: 'trade', loc: 'Trade Centre', genes: { F: 'ABAAAABABABB', I: 'EEEEEECCCCCC', S: 'AAAAAACCCCCC', L: 'AAAAAACCCCCC' } }),
+    an('Monty', M, '1', [], { age: 7.7, alpha: true, mates: ['Chester'], genes: { F: 'BABBBBBBABBB', I: 'BBBBBBHHHHHH', S: 'AAAAAACCCCCC', L: 'AAAAAACCCCCC' } }),
+    an('Chester', F, '1', [], { age: 3.9, alpha: true, mates: ['Monty'], genes: { F: 'BBABBBABBAAA', I: 'HHHHHHBBBBBB', S: 'AAAAAACCCCCC', L: 'AAAAAACCCCCC' } }),
+    an('Amber', M, '2', [], { age: 5.9, alpha: true, genes: { F: 'ABABABABAABA', I: 'HHHHHHAAAAAA', S: 'AAAAAACCCCCC', L: 'AAAAAACCCCCC' } }),
+    an('Theo', F, '2', [], { age: 3.6, alpha: true, genes: { F: 'BBBABAAAABBB', I: 'EEEEEECCCCCC', S: 'AAAAAACCCCCC', L: 'AAAAAACCCCCC' } }),
+    an('Marlo', M, '', [], { age: 2.6, lt: 'trade', loc: 'Trade Centre', genes: { F: 'ABAAAABABABB', I: 'EEEEEECCCCCC', S: 'AAAAAACCCCCC', L: 'AAAAAACCCCCC' } }),
 ];
 const PACK_AGES = Object.assign({ fertilityAges: { maturity: 1.5, infertility: 10 } }, PACK);
 const FREE = { moveCost: 0, outsiderCost: 0 };
@@ -1037,15 +967,14 @@ test('packs: a broken bond costs the litters of the mate left behind while it le
     const d = DEST(['1', '2']);
     const score = (options, moves) => scoreLayout(model, 'Lion', PACK_AGES, d, { options: Object.assign({}, FREE, options) }, moves);
     const none = score({ packMourn: true }, []);
-    // Matla in, Mosi out: Chibeka stays, mourns and leads with Matla
-    const stays = [{ id: 'Matla', to: '1' }, { id: 'Mosi', to: '2' }];
-    // Chibeka goes to lead with Matla: Mosi stays and mourns, leading Thembile
-    const goes = [{ id: 'Chibeka', to: '2' }, { id: 'Matla', to: '2' }, { id: 'Amare', to: '1' }, { id: 'Thembile', to: '1' }];
-    // ... and Mosi to the trade centre after her: he leads nothing, nobody's litter is lost
-    const retires = goes.concat([{ id: 'Mosi', to: TRADE }]);
+    // Marlo in, Monty out: Chester stays, mourns and leads with Marlo
+    const stays = [{ id: 'Marlo', to: '1' }, { id: 'Monty', to: '2' }];
+    // Chester goes to lead with Marlo: Monty stays and mourns, leading Theo
+    const goes = [{ id: 'Chester', to: '2' }, { id: 'Marlo', to: '2' }, { id: 'Amber', to: '1' }, { id: 'Theo', to: '1' }];
+    // ... and Monty to the trade centre after her: he leads nothing, nobody's litter is lost
+    const retires = goes.concat([{ id: 'Monty', to: TRADE }]);
     const flat = m => score({}, m) - score({ bondBreakCost: 0 }, m);
     const mourn = m => score({ packMourn: true, mourner: 'stayer' }, m) - score({ packMourn: true, mourner: 'stayer', mournWeight: 0 }, m);
-    // the board's flat cost, whoever moves
     for (const m of [stays, goes, retires]) assert.ok(Math.abs(flat(m) + 0.15) < 1e-9, JSON.stringify(m));
     assert.ok(Math.abs(score({}, []) - none) < 1e-9, 'nothing moved: nothing to mourn');
     // packMourn ('stayer'): half a year of the mourner's pack (mournWeight 0.5, 4 seasons)
@@ -1053,15 +982,15 @@ test('packs: a broken bond costs the litters of the mate left behind while it le
         const [a, b] = [model.animals.get(m), model.animals.get(f)];
         return youngQuality(a, b) * conceptionChance(a, b, PACK_AGES) * longevityWeight(a, b, PACK_AGES);
     };
-    assert.ok(Math.abs(mourn(stays) + 0.5 * pv('Matla', 'Chibeka')) < 1e-9, `${mourn(stays)}`);
-    assert.ok(Math.abs(mourn(goes) + 0.5 * pv('Mosi', 'Thembile')) < 1e-9, `${mourn(goes)}`);
+    assert.ok(Math.abs(mourn(stays) + 0.5 * pv('Marlo', 'Chester')) < 1e-9, `${mourn(stays)}`);
+    assert.ok(Math.abs(mourn(goes) + 0.5 * pv('Monty', 'Theo')) < 1e-9, `${mourn(goes)}`);
     assert.ok(Math.abs(mourn(retires)) < 1e-9, 'the one that leads moves first, the other mourns but leads nothing');
-    // 'both' (the one that moves mourns too): Chibeka's litter is lost either way
+    // 'both' (the one that moves mourns too): Chester's litter is lost either way
     assert.ok(score({ packMourn: true }, retires) < score({ packMourn: true, mourner: 'stayer' }, retires) - 0.1, 'the default');
-    // interbirth 1: Chibeka littered last summer (a pup of 0.5), so she
+    // interbirth 1: Chester littered last summer (a pup of 0.5), so she
     // skips the next one anyway (a wild dog mother never litters two
     // summers running) and her mourning costs nothing; off (the default) it does
-    const pup = an('pup', M, '1', ['Mosi', 'Chibeka'], { age: 0.5, juv: true });
+    const pup = an('pup', M, '1', ['Monty', 'Chester'], { age: 0.5, juv: true });
     const ib = buildKinModel(snap(MOURN_ZOO().concat([pup]), ['1', '2']));
     const ibMourn = (o, m) => scoreLayout(ib, 'Lion', PACK_AGES, d, { options: Object.assign({ packMourn: true, mourner: 'stayer' }, FREE, o) }, m)
         - scoreLayout(ib, 'Lion', PACK_AGES, d, { options: Object.assign({ packMourn: true, mourner: 'stayer', mournWeight: 0 }, FREE, o) }, m);
@@ -1078,12 +1007,12 @@ test("packs: with packMourn ('stayer') the mate that keeps breeding moves; 'both
     const leadsWith = (plan, id) => (plan.groups.find(g => (g.leaders || []).includes(id)) || {}).leaders || [];
     for (const exactLimit of [0, 20000]) {
         const board = planProgramme(model, 'Lion', PACK_AGES, DEST(['1', '2']), { options: Object.assign({ exactLimit }, FREE) });
-        assert.deepEqual(leadsWith(board, 'Chibeka').sort(), ['Chibeka', 'Matla'], JSON.stringify(board.moves));
-        assert.equal(where(model, board, 'Chibeka'), '1', 'the board: Matla joins her, she stays and mourns');
+        assert.deepEqual(leadsWith(board, 'Chester').sort(), ['Chester', 'Marlo'], JSON.stringify(board.moves));
+        assert.equal(where(model, board, 'Chester'), '1', 'the board: Marlo joins her, she stays and mourns');
         const auto = planProgramme(model, 'Lion', PACK_AGES, DEST(['1', '2']), { options: Object.assign({ exactLimit, packMourn: true, mourner: 'stayer' }, FREE) });
-        assert.deepEqual(leadsWith(auto, 'Chibeka').sort(), ['Chibeka', 'Matla'], JSON.stringify(auto.moves));
-        assert.notEqual(where(model, auto, 'Chibeka'), '1', `she moves to lead with him: ${JSON.stringify(auto.moves)}`);
-        assert.equal(leadsWith(auto, 'Mosi').length, 0, 'the mate left behind leads nothing');
+        assert.deepEqual(leadsWith(auto, 'Chester').sort(), ['Chester', 'Marlo'], JSON.stringify(auto.moves));
+        assert.notEqual(where(model, auto, 'Chester'), '1', `she moves to lead with him: ${JSON.stringify(auto.moves)}`);
+        assert.equal(leadsWith(auto, 'Monty').length, 0, 'the mate left behind leads nothing');
         assert.ok(auto.score > board.score - 0.5, 'about as good a layout');
         // 'both' (the default: the one that moves mourns too): her litter is
         // lost whoever moves, so the fewest moves, the board's
@@ -1094,16 +1023,15 @@ test("packs: with packMourn ('stayer') the mate that keeps breeding moves; 'both
 });
 
 test('packs: an animal in its cooldown moves only for cooledCost, never back where it came from', () => {
-    // Auto mode moved Matla from habitat 2 to the trade centre lately (cooled):
-    // with no cost he goes to lead with Chibeka; with a high one he stays
+    // Auto mode moved Marlo from habitat 2 to the trade centre lately (cooled):
+    // with no cost he goes to lead with Chester; with a high one he stays
     const model = buildKinModel(snap(MOURN_ZOO(), ['1', '2']));
-    const plan = cost => planProgramme(model, 'Lion', PACK_AGES, DEST(['1', '2']), { options: Object.assign({ cooled: { Matla: ['2'] }, cooledCost: cost, packMourn: true }, FREE) });
+    const plan = cost => planProgramme(model, 'Lion', PACK_AGES, DEST(['1', '2']), { options: Object.assign({ cooled: { Marlo: ['2'] }, cooledCost: cost, packMourn: true }, FREE) });
     const cheap = plan(0);
-    assert.ok(cheap.moves.some(m => m.id === 'Matla'), JSON.stringify(cheap.moves));
-    assert.notEqual(where(model, cheap, 'Matla'), '2', 'never back to habitat 2');
-    assert.ok(!plan(5).moves.some(m => m.id === 'Matla'), 'a gain under the cost: he stays');
-    // the same plan as pinned when no move gains enough
-    const pinned = planProgramme(model, 'Lion', PACK_AGES, DEST(['1', '2']), { options: Object.assign({ pinIds: ['Matla'], packMourn: true }, FREE) });
+    assert.ok(cheap.moves.some(m => m.id === 'Marlo'), JSON.stringify(cheap.moves));
+    assert.notEqual(where(model, cheap, 'Marlo'), '2', 'never back to habitat 2');
+    assert.ok(!plan(5).moves.some(m => m.id === 'Marlo'), 'a gain under the cost: he stays');
+    const pinned = planProgramme(model, 'Lion', PACK_AGES, DEST(['1', '2']), { options: Object.assign({ pinIds: ['Marlo'], packMourn: true }, FREE) });
     assert.deepEqual(plan(5).moves, pinned.moves);
 });
 
@@ -1121,7 +1049,6 @@ test('packs: packMourn scores every layout as from scratch (exhaustive, search; 
                 genes: { F: strand() + strand(), I: strand() + strand(), S: strand() + strand(), L: strand() + strand() },
             }));
         }
-        // each habitat's eldest of each sex leads; the two leaders are mates
         for (const h of habs) {
             const lead = s => animals.filter(a => a.hab === h && a.sex === s).sort((x, y) => y.age - x.age)[0];
             const [m, f] = [lead(M), lead(F)];

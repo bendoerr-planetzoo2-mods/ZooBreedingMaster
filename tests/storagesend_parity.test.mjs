@@ -1,7 +1,4 @@
-// PZ2QOL=<PZ2QoL fork checkout at d9e56bf> node --test tests/storagesend_parity.test.mjs
-// Find a habitat's pure parts (storagesendcore.js; spec 8.5) are PZ2QoL's as they are: below its header, ZBM's file is
-// PZ2QoL's word for word, so the ranking, the skip reasons, the confirmation, the pacing and the summary can't drift.
-// PZ2QOL unset: skipped with a counted line. Set to another commit: fails.
+// storagesendcore.js is PZ2QoL's word for word below its header (PZ2QOL=<PZ2QoL fork checkout at d9e56bf>).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

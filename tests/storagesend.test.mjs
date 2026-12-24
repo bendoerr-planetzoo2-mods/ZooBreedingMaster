@@ -42,9 +42,7 @@ test('ranking: own habitat, then a parent, then its species (biggest group), the
     assert.equal(r[0].tier, TIER.parent);
     assert.equal(r[1].tier, TIER.species);
     assert.equal(r[3].tier, TIER.any);
-    // its own (assigned) habitat beats everything
     assert.equal(rankHabitats(Object.assign({}, f, { assigned: '11' }))[0].id, '11');
-    // a crowded habitat comes after an uncrowded one of the same tier
     const c = rankHabitats(facts({ habitats: [hab(1, { same: 3, crowded: true }), hab(2, { same: 1 })] }));
     assert.deepEqual(c.map(x => x.id), ['2', '1']);
 });
@@ -58,7 +56,6 @@ test('fails open to any habitat the game allows; skip reasons otherwise', () => 
     assert.equal(skipReason(facts({ lt: 'habitat', assigned: '3', habitats: [hab(1)] })), 'already in a habitat');
     assert.equal(skipReason(facts({ habitats: [] })), 'this zoo has no finished habitat');
     assert.equal(skipReason(facts({ habitats: [hab(1, { ok: false })] })), 'no habitat accepts Lion');
-    // the game's name when the page added one (speciesnames.js)
     assert.equal(skipReason(facts({ speciesName: 'Löwe', habitats: [hab(1, { ok: false })] })), 'no habitat accepts Löwe');
     assert.equal(skipReason(facts({ habitats: [hab(1, { reach: false })] })), 'no keeper can reach a suitable habitat');
 });
@@ -121,7 +118,7 @@ test('run: one move at a time, each confirmed, a pause after each, failures skip
         animals: [
             { id: '1', habitats: zoo },
             { id: '2', habitats: zoo },
-            { id: '3', habitats: [hab(1, { ok: false })] }, // no habitat accepts it
+            { id: '3', habitats: [hab(1, { ok: false })] },
             { id: '4', habitats: zoo },
             { id: '5', habitats: zoo },
         ],
@@ -140,10 +137,8 @@ test('run: one move at a time, each confirmed, a pause after each, failures skip
     assert.equal(skipped[1][1], 'no habitat accepts Lion');
     assert.equal(skipped[2][1], 'not confirmed by the game in time');
     assert.equal(skipped[3][1], 'no longer in the zoo');
-    // exactly one move per animal tried, in order, to the best habitat
     const moves = g.events.filter(e => e[0] === 'move');
     assert.deepEqual(moves, [['move', '1', '1'], ['move', '2', '1'], ['move', '4', '1'], ['move', '5', '1']]);
-    // a pause follows every move before the next one
     for (let i = 0; i < g.events.length; i++) {
         if (g.events[i][0] !== 'move') continue;
         const nextMove = g.events.findIndex((e, j) => j > i && e[0] === 'move');
@@ -159,7 +154,6 @@ test('run online: a longer pause after a refusal, waits while the game is busy',
     const final = await runPlacement(['1', '2'], Object.assign({}, g.deps, { online: true }));
     const iMove1 = g.events.findIndex(e => e[0] === 'move' && e[1] === '1');
     assert.deepEqual(g.events[iMove1 + 1], ['sleep', ERROR_PAUSE_MS]);
-    // animal 2's move only after the game is no longer busy
     const iMove2 = g.events.findIndex(e => e[0] === 'move' && e[1] === '2');
     assert.ok(iMove2 > 0);
     const busySleeps = g.events.slice(iMove1 + 2, iMove2).filter(e => e[0] === 'sleep').length;

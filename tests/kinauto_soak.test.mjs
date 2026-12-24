@@ -1,16 +1,5 @@
-// node --test tests/kinauto_soak.test.mjs
-// Auto mode over 50 park years of a simulated zoo, every species on Auto,
-// a run every quarter year: births (from any fertile male and female living
-// together, relatives too: that is the harm it must prevent), ageing,
-// deaths, sales from the trade centre, and a player who moves an animal now
-// and then. Design section 16.
-//
-// Pass = Auto mode never moves an animal back where it just came from, no
-// animal is moved more than twice a park year, the player's moved animals
-// and the hands-off ones stay put, every move is logged, inbred births stay
-// rare, the last breeding male or female of a species is never sent away,
-// and with Thin out on the population stays in hand. (A species can still
-// die out of bad luck: a few founders, the wrong sex bought.)
+// Auto mode over 50 park years of a simulated zoo, every species on Auto, a run every quarter year.
+// A species can still die out of bad luck: a few founders, the wrong sex bought.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildKinModel, Sex } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kincore.js';
@@ -33,14 +22,12 @@ function soak(seed, settings) {
     let nextId = 10000;
     const l = emptyLedger();
     const stats = { steps: 0, emptied: 0, moves: 0, logged: 0, reversals: 0, churn: 0, pinnedMoved: 0, births: 0, inbredBirths: 0, maxAnimals: 0, riskSteps: 0, tradeHeld: 0 };
-    const movedAt = new Map();       // guid -> [t]
-    // two animals the player marked hands off
+    const movedAt = new Map();
     for (const a of animals.filter(x => !x.juv).slice(0, 2)) l.pins[a.guid] = 1;
     const build = () => buildKinModel(Object.assign({}, snap, { animals }));
     let t = 0;
     for (let step = 0; step < YEARS / STEP; step++, t += STEP) {
         stats.steps++;
-        // ---- the zoo lives
         const byHab = new Map();
         for (const a of animals) {
             const S = SPECIES[a.species];
@@ -83,20 +70,17 @@ function soak(seed, settings) {
                 animals.push({ id, key: 'animal_' + id, guid: 'g' + id, name: 'N' + id, species: sp, sex: r.chance(0.5) ? Sex.Male : Sex.Female, juv: false, contra: false, infertile: false, preg: false, alive: true, hab: '', loc: 'Trade Centre', lt: 'trade', moving: false, age: S.facts.maturity + 0.5, ageQ: 2, par: [], mates: [], genes: founderGenes(r, 10), bought: t });
             }
         }
-        // the player moves an animal now and then
         if (step > 0 && r.chance(0.06)) {
             const cand = animals.filter(a => a.hab && !a.juv);
             if (cand.length) {
                 const a = r.pick(cand);
                 const to = r.pick(Object.entries(z.dest.bySpecies[a.species]).filter(([h, d]) => d.ok && h !== a.hab).map(([h]) => h));
-                // the player's own move: it holds nothing (Auto mode may place it again)
                 if (to) {
                     a.hab = to;
                     a.loc = 'Habitat ' + to;
                 }
             }
         }
-        // ---- Auto mode: one run per species
         let model = build();
         pruneLedger(l, model, t);
         l.clock = t;
@@ -135,7 +119,6 @@ function soak(seed, settings) {
                 stats.moves++;
             }
             if (all.length) model = build();
-            // Auto mode never sends away a species' last breeding male or female
             for (const sex of [Sex.Male, Sex.Female]) {
                 const before = res.moves.filter(x => x.to === TRADE).map(x => animals.find(y => y.id === x.id)).filter(a => a && a.sex === sex && !a.juv && !a.infertile && !a.contra);
                 if (!before.length) continue;
@@ -187,9 +170,9 @@ for (const c of CASES) {
         // trade centre or the last breeder of a sex can still leave
         // relatives together for a while), and inbreeding risks seldom last
         assert.ok(total.moves > 20, JSON.stringify(total));
-        // (6 %, was 2 %: since 2026-10-19 a juvenile is never sent to the
-        // trade centre, the developer's choice, so a young one with no place
-        // in another group grows up next to its parents; 2.4-4.8 % measured)
+        // (a juvenile is never sent to the trade centre, so a young one with
+        // no place in another group grows up next to its parents; 2.4-4.8 %
+        // measured)
         assert.ok(total.inbredBirths <= total.births * 0.06, JSON.stringify(total));
         assert.ok(total.riskSteps <= total.steps * 0.05, JSON.stringify(total));
     });

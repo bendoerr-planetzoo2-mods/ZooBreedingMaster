@@ -1,5 +1,3 @@
-// node --test tests/kinprogrammedeep.test.mjs
-// The breeding programme's deep engine (kinprogramme.js solveDeep).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
@@ -29,9 +27,8 @@ function rng(seed) {
 }
 
 // A random zoo with families (young inherit one strand per stat from each
-// parent), bonds and the trade centre: the generator of the 2026-10-18
-// exact-solver benchmark (docs/RESEARCH-breeding-optimisation.md), so the
-// regression zoos below are the benchmark's own.
+// parent), bonds and the trade centre: the generator of the exact-solver
+// benchmark, so the regression zoos below are the benchmark's own.
 const STATS = ['F', 'I', 'S', 'L'];
 function makeZoo(n, makeup, seed) {
     const r = rng(seed * 7919 + n * 31 + makeup.length);
@@ -107,29 +104,24 @@ const edit = (snapshot, fn) => {
     return s;
 };
 
-// ------------------------------------------------------------ problem sig
-// Written first: the board's deep cache and Continue rely on it.
+// The board's deep cache and Continue rely on the problem sig.
 
 test('problem sig: births, juveniles moving and habitats done measuring leave it', () => {
     const z = makeZoo(30, 'monogamy', 1);
     const sig = sigOf(z);
     assert.ok(sig.length > 0);
-    // a juvenile is born
     const born = edit(z.snapshot, s => s.animals.push({ id: 'j1', key: 'animal_j1', guid: 'gj1', name: 'j1', species: 'Lion', sex: M, juv: true, hab: '1', lt: 'habitat', par: ['ga0', 'ga1'], mates: [] }));
     assert.equal(sigOf(z, born), sig);
-    // a juvenile is carried somewhere
     const carried = edit(born, s => {
         const j = s.animals.find(a => a.id === 'j1');
         j.moving = true;
         j.hab = '2';
     });
     assert.equal(sigOf(z, carried), sig);
-    // a habitat finishes measuring with the same room
     const info = JSON.parse(JSON.stringify(z.info));
     info.habitats['1'].calculating = false;
     info.habitats['1'].required = { nLandArea: 333 };
     assert.equal(sigOf(z, z.snapshot, info), sig);
-    // by the game's space rule a birth raises the requirement: still the same
     const n = z.snapshot.animals.filter(a => a.hab === '1' && !a.juv).length;
     const ruled = need => Object.assign(JSON.parse(JSON.stringify(z.info)), { space: { nLandArea: { base: 100, per: 50 } }, social: { max: 99 } },
         { habitats: Object.assign(JSON.parse(JSON.stringify(z.info.habitats)), { 1: { available: { nLandArea: 2000 }, required: { nLandArea: need }, adults: n } }) });
@@ -160,8 +152,6 @@ test('problem sig: a pregnancy, a breeder moving, coming of age or a new room ch
     assert.notEqual(sigOf(z, z.snapshot, info), sig, 'room');
 });
 
-// ---------------------------------------------------------------- engine
-
 test('deep: never below its warm start or Classic (random zoos, with and without warm)', () => {
     // quick: the 20-animal zoos, one per make-up (seed % 4)
     for (const seed of LONG ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : [3, 6, 9, 12]) {
@@ -177,9 +167,8 @@ test('deep: never below its warm start or Classic (random zoos, with and without
 });
 
 test('deep: reaches the proven optimum where Classic falls short (benchmark zoos)', () => {
-    // optima proven by the exact solver (HiGHS; 2026-10-19 again, with monogamous mates
-    // paired only with each other and bond costs only for monogamy: 40 1:3 seed 1 now has
-    // only polygynous mates and Classic already reaches its optimum, so seed 4)
+    // optima proven by the exact solver (HiGHS), with monogamous mates paired only with each
+    // other and bond costs only for monogamy
     for (const [n, makeup, seed, optimum] of [[20, 'monogamy', 1, 3.002778], [40, '1:3', 4, 9.963160]].slice(0, LONG ? 2 : 1)) {
         const z = makeZoo(n, makeup, seed);
         const c = classic(z);
@@ -240,11 +229,9 @@ test('deep: a stale warm plan is cleaned up, pinned breeders never move', () => 
 });
 
 test('deep: edge cases give a valid plan', () => {
-    // no breeders
     const none = buildKinModel({ v: 1, seq: 1, scope: 'park', mode: 'offline', habitats: [{ id: '1', name: 'H1' }], animals: [], anc: {} });
     const p0 = planProgramme(none, 'Lion', {}, { bySpecies: { Lion: { 1: { ok: true } } }, habitats: [] }, { options: { engine: 'deep' } });
     assert.ok(!p0 || p0.moves.length === 0);
-    // unisex, everyone at the trade centre, one habitat
     const U = Sex.Unisex;
     const animals = [];
     for (let i = 0; i < 12; i++) animals.push({ id: 'u' + i, key: 'animal_u' + i, guid: 'gu' + i, name: 'u' + i, species: 'Lion', sex: U, juv: false, contra: false, infertile: false, hab: '', lt: 'trade', par: [], mates: [], genes: { F: 'ABCDEFGHABCD', I: 'ABCDEFGHABCD', S: 'AAAAAACCCCCC', L: 'AAAAAACCCCCC' } });
@@ -268,13 +255,11 @@ test('deep in slices: the same plan as in one go, rest between slices, Stop', as
     assert.ok(stopped.resume);
 });
 
-// ------------------------------------------------------------ review fixes
-
 test('deep: a continued run that is stopped at once keeps the better plan it continued', () => {
     const z = makeZoo(40, 'monogamy', 1);
     const c = classic(z);
     let calls = 0;
-    // 2026-10-19 (monogamous bonds modelled): first better than Classic after ~5000 polls
+    // first better than Classic after ~5000 polls
     const part = deep(z, { starts: 8, warm: c.moves, stop: () => ++calls > 5000 });
     assert.ok(part.score > c.score + 1e-6, 'the stopped run beat Classic');
     let n = 0;

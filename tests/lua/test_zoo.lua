@@ -1,10 +1,3 @@
------------------------------------------------------------------------
---  ZBM.Zoo (zbm.zoo.lua; release 1 plan Z4a): the open zoo's key as
---  PZ2QoL's, found on the park tick, asked for by the page, gone with the
---  park.
---  Run from the repo root with Lua 5.3: lua5.3 tests/lua/test_zoo.lua
---  Grade: offline. module() and the game's calls below are stand-ins.
------------------------------------------------------------------------
 local nFailed = 0
 local function check(bOk, sWhat)
 	if bOk then
@@ -21,7 +14,6 @@ function module(sName)
 	return t
 end
 
--- the game: P is the open park, nil outside one
 local nTime, P, nLookups = 100, nil, 0
 api = {
 	time = { GetTotalTimeUnscaled = function() return nTime end },
@@ -45,7 +37,6 @@ local fnFile = assert(loadfile("pack/ZooBreedingMaster/Main/zbm.zoo.lua"))
 fnFile("ZBM.Zoo")
 local Zoo = package.loaded["ZBM.Zoo"]
 
--- a page, as the game's view
 local tSent, fnAsk = {}, nil
 Zoo.Attach({
 	AddEventListener = function(_, sEvent, _, fn)
@@ -67,19 +58,19 @@ local function run(nSeconds)
 	end
 end
 
-P = { sZoo = nil, sHub = "01a13bea-4343-7274-b48f-d0f705f863ea", nHubType = 1, sName = "Halcyon" }
+P = { sZoo = nil, sHub = "11111111-2222-3333-4444-555555555555", nHubType = 1, sName = "Sunnyside" }
 run(15)
 check(Zoo.Key() == nil and ask() == nil, "a Franchise zoo without its GUID yet: no key, however long, and the page gets no answer")
 check(nLookups <= 16, "tried about once a second (" .. nLookups .. " in 15 s)")
-P.sZoo, P.sHub = "01a14659-1111-2222-3333-444455556666", nil
+P.sZoo, P.sHub = "aaaaaaaa-1111-2222-3333-444455556666", nil
 run(15)
 check(Zoo.Key() == nil and ask() == nil, "nor without its hub's, however long: the zoo would get a second key")
 P.nHubType = nil
 run(15)
 check(Zoo.Key() == nil, "nor when the game doesn't say the mode either")
-P.sHub, P.nHubType = "01a13bea-4343-7274-b48f-d0f705f863ea", 1
+P.sHub, P.nHubType = "11111111-2222-3333-4444-555555555555", 1
 run(2)
-local KEY_A = "f_01a13bea-4343-7274-b48f-d0f705f863ea_01a14659-1111-2222-3333-444455556666"
+local KEY_A = "f_11111111-2222-3333-4444-555555555555_aaaaaaaa-1111-2222-3333-444455556666"
 check(Zoo.Key() == KEY_A and ask() == KEY_A, "then hub and zoo GUIDs: " .. tostring(Zoo.Key()))
 nLookups = 0
 run(5)
@@ -89,9 +80,9 @@ Zoo.OnWorld("hub-open")
 check(Zoo.Key() == KEY_A, "Trading & Storage from the zoo keeps it")
 Zoo.OnWorld("park-close")
 check(Zoo.Key() == nil and ask() == nil, "the park's close forgets it: the next zoo can't get this one's key")
-P = { sZoo = "01a13bed-9", sHub = "01a13bea", nHubType = 1, sName = "Halcyon" }
+P = { sZoo = "aaaaaaaa-9", sHub = "11111111", nHubType = 1, sName = "Sunnyside" }
 Zoo.Tick()
-check(Zoo.Key() == "f_01a13bea_01a13bed-9", "the next zoo's own, at its first tick")
+check(Zoo.Key() == "f_11111111_aaaaaaaa-9", "the next zoo's own, at its first tick")
 
 Zoo.OnWorld("park-close")
 P = { sHub = "", nHubType = 2, sName = "Zoo d'\195\137t\195\169 1" }

@@ -1,10 +1,3 @@
------------------------------------------------------------------------
---  The registration (release 1 plan, Z0): the database file adds one
---  BEAST entry, and its AddBEASTMod gives ZBM's name, version and the
---  BEAST it needs.
---  Run from the repo root with Lua 5.3: lua5.3 tests/lua/test_registration.lua
---  Grade: offline. module() below stands in for the game's.
------------------------------------------------------------------------
 local nFailed = 0
 local function check(bOk, sWhat)
 	if bOk then
@@ -15,7 +8,6 @@ local function check(bOk, sWhat)
 	end
 end
 
--- the game's module(...): a table kept in package.loaded under the name
 function module(sName)
 	local t = package.loaded[sName] or {}
 	package.loaded[sName] = t
@@ -60,7 +52,6 @@ for sWhere, t in pairs({ park = tMod.park or {}, hub = tMod.hub or {} }) do
 	end
 end
 
--- the hooks reach ZBM.Fetch
 local tHooks = {}
 tEntry.AddBEASTHooks(function(t) tHooks[t.func] = t end)
 local tCalls = {}

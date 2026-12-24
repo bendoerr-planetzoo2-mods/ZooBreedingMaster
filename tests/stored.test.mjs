@@ -1,5 +1,3 @@
-// Plan with stored animals (spec 8.4; release 1 plan Z9): a stored breeder in the planner's herd (stored.js, herd.js,
-// planner.js) and a run that fetches the ones its plan picked before its moves (runner.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -20,10 +18,9 @@ const { founderGenes, makeZoo, rng } = await import('./helpers/zoogen.mjs');
 const clone = v => JSON.parse(JSON.stringify(v));
 const settle = () => new Promise(r => setTimeout(r, 0));
 
-// breeders in storage, as zbm.facts.lua tells them: some with the best letters
 function stockOf(species, n, seed, best = 2) {
     const r = rng(seed);
-    const animals = Array.from({ length: n }, (_, i) => ({ guid: `u${seed}-${i}`, name: i ? `S${i}` : '[STRING_LITERAL:Value=|Zeinab|]', sex: i % 2, maturity: 1 + (i % 3),
+    const animals = Array.from({ length: n }, (_, i) => ({ guid: `u${seed}-${i}`, name: i ? `S${i}` : '[STRING_LITERAL:Value=|Zelda|]', sex: i % 2, maturity: 1 + (i % 3),
         genes: i < best * 2 ? { F: 'ABCDEFGHIJAB', I: 'CDEFGHIJABCD', S: 'A'.repeat(12), L: 'A'.repeat(12) } : founderGenes(r, 8), par: [`p${i}`, `q${i}`] }));
     return { animals, anc: { p0: ['r1', 'r2'] } };
 }
@@ -34,12 +31,11 @@ test('a stored animal in the herd: waiting at the trade centre, its age taken fr
     stock.animals[3].guid = here.guid;
     const s = withStock(snap, 'Lion', stock);
     const added = s.animals.slice(snap.animals.length);
-    assert.deepEqual(added.map(a => [a.name, a.species, a.hab, a.lt, a.stored, isStored(a.id), a.fert.state]), [['Zeinab', 'Lion', '', 'trade', true, true, 'fertile'], ['S1', 'Lion', '', 'trade', true, true, 'fertile'], ['S2', 'Lion', '', 'trade', true, true, 'ending']]);
+    assert.deepEqual(added.map(a => [a.name, a.species, a.hab, a.lt, a.stored, isStored(a.id), a.fert.state]), [['Zelda', 'Lion', '', 'trade', true, true, 'fertile'], ['S1', 'Lion', '', 'trade', true, true, 'fertile'], ['S2', 'Lion', '', 'trade', true, true, 'ending']]);
     const { maturity, infertility } = snap.speciesFacts.Lion;
     assert.deepEqual(added.map(a => a.age), [0.25, 0.5, 0.85].map(x => maturity + (infertility - maturity) * x));
     assert.deepEqual([s.anc.p0, snap.animals.some(a => a.stored), isStored('17')], [['r1', 'r2'], false, false]);
     for (const none of [null, {}, { animals: [] }]) assert.equal(withStock(snap, 'Lion', none), snap);
-    // a species that breeds all its life: no age
     const ever = Object.assign({}, snap, { speciesFacts: { Lion: { maturity: 3, infertility: 999, life: 1000 } } });
     assert.equal(withStock(ever, 'Lion', stock).animals.slice(-1)[0].age, undefined);
 });
@@ -81,9 +77,7 @@ test('the setting is off by default: storage isn\'t read. On, only for a whole r
     }
     assert.match(r.estimates[0], /ages for stored animals/);
     assert.ok(!p.herd.model().animals.has(picked[0].id), 'the herd itself has none of them');
-    // another animal of the plan has moved: out of date; one in storage is nobody's to see
     assert.equal(staleWhy(r.uses, p.herd.model(), p.settings.planPrint('Wolf', p.herd.model()), { species: s => s, place: r.place }), null);
-    // another hands off, in storage too: the settings are the same when it is looked at again
     p.settings.ledger.pins[stockOf('Wolf', 12, 3).animals.find(a => !r.todo.some(t => t.guid === a.guid)).guid] = 1;
     const held = await p.planner.plan('Wolf', 'auto');
     assert.equal(staleWhy(held.uses, p.herd.model(), p.settings.planPrint('Wolf', p.herd.model()), { species: s => s, place: held.place }), null);
@@ -140,7 +134,6 @@ test('a stored breeder is planned with as the same animal at the trade centre is
         const names = makeZoo(seed).species;
         const stock = Object.fromEntries(names.map((sp, i) => [sp, stockOf(sp, 8, 100 * seed + i)]));
         const a = setup(seed, stock);
-        // the same animals with a body in the zoo, waiting at its trade centre
         const b = setup(seed, null, { add: snap => {
             const n = normalizeSnapshot(snap);
             for (const sp of names) for (const x of withStock(n, sp, stock[sp]).animals.slice(n.animals.length)) snap.animals.push(Object.assign({}, x, { stored: undefined, fert: undefined, loc: 'Trade Centre' }));
@@ -174,7 +167,6 @@ test('one a run moved within the year isn\'t fetched by Auto, nor one hands off 
     setPref(STORED_PREF, false);
 });
 
-// ----- the run
 const animal = (id, hab, over = {}) => Object.assign({ id, guid: `g${id}`, name: `N${id}`, species: 'Lion', hab: hab === 'trade' ? '' : hab, lt: hab === 'trade' ? 'trade' : 'habitat', sex: 0, alive: true }, over);
 const S = g => `stored:${g}`;
 function zoo(list) {
@@ -242,7 +234,6 @@ test('one doesn\'t come: told on its row, and the run ends with nothing moved; t
     assert.deepEqual([z.log.length, z.moved, z.missed, z.shut, ended, z.runner.going()], [1, [], ['a'], [], 1, []]);
     assert.deepEqual([plan.run.ended, states(plan.run)], ['refused', [`${S('a')} failed: It didn't come from storage`, '71 stopped', '1 stopped', '2 stopped']]);
     assert.ok(z.refreshed > before, 'the herd is read again, for the one that came');
-    // the next run goes ahead
     z.runner.start(planOf([['2', '3']]));
     assert.equal(z.log[1], '2>3');
     const y = zoo([]);
@@ -294,7 +285,7 @@ test('the zoo paused: asked again without end; Stop during the visit; a herd tha
 
 test('a quit after a fetched animal\'s move: the run is ended with it made, and its hold is noted as from the trade centre', () => {
     const { run } = planOf([[S('a'), 'Habitat 1'], [S('b'), 'Habitat 1']]);
-    for (const m of run.moves) delete m.id;         // as it is kept: no ids
+    for (const m of run.moves) delete m.id;
     const model = { animals: new Map([['7', animal('7', '1', { guid: 'a' })], ['8', animal('8', 'trade', { guid: 'b' })]]), habitats: new Map([['1', { id: '1', name: 'Habitat 1' }]]) };
     const ledger = emptyLedger();
     assert.equal(settleRuns([run], model, [], ledger), 1);

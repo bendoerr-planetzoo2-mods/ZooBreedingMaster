@@ -1,9 +1,3 @@
-// node --test tests/kinauto_combined.test.mjs
-// Auto mode's guards on one run together (kinautocore.js finishAutoRun):
-// Thin out's herd cull, the breeding season's hold, the staging of
-// restructures (at most AUTO_LIMITS.packsPerRun packs a run), the pack waits
-// (new leaders first, the mate that leads first) and the notes. Each was
-// built on its own (2026-10-28); these are the cases where they meet.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildKinModel, Sex } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kincore.js';
@@ -47,7 +41,6 @@ const heldIds = r => r.held.map(h => h.id).sort();
 const pair = h => [an('m' + h, M, h, { alpha: true, mates: ['f' + h], bond: { mate: 'f' + h } }), an('f' + h, F, h, { alpha: true, mates: ['m' + h], bond: { mate: 'm' + h } })];
 const ZOO = () => [...['1', '2', '3', '4', '5'].flatMap(pair), an('pup5', F, '5', { juv: true, age: 0.3, par: ['gm5', 'gf5'] }),
     an('s2', F, '', { genes: G('E', 'D') }), an('s3', F, '', { genes: G('E', 'F') }), an('n1', M, ''), an('n5', M, '')];
-// packs 2 and 3 get better leader females: the two changes that gain most
 const SWAPS = ['2', '3'].flatMap(h => [{ id: 'f' + h, to: TRADE, reason: 'a better pair leads now' }, { id: 's' + h, to: h, reason: 'to lead a pack' }]);
 
 test('staging: a pack pair split by the run waits whole (no mate goes alone); a pack that does not breed changes now', () => {
@@ -58,13 +51,12 @@ test('staging: a pack pair split by the run waits whole (no mate goes alone); a 
     const out = runWith(ZOO(), SWAPS.concat(split), { info: PACK(null), groups });
     assert.deepEqual(heldIds(out), ['f1', 'm1'], JSON.stringify(out.held));
     assert.ok(!out.waits.some(w => w.id === 'm1' || w.id === 'f1'), JSON.stringify(out.waits));
-    // when it fits the run, he waits for her
     const fits = runWith(ZOO(), SWAPS.slice(0, 2).concat(split), { info: PACK(null), groups });
     assert.ok(fits.waits.some(w => w.id === 'm1' && w.after.includes('f1')), JSON.stringify(fits.waits));
     // pack 5 (her wait: it does not breed now) gives its male to lead pack 1,
     // whose change waits: he goes anyway and joins pack 1 under its leader, to
     // be promoted when it leaves; pack 5's mourning costs no litter now, later
-    // it would (the simulator, 2026-10-29: holding such changes whole, -0.9 at year 15)
+    // it would
     const back = runWith(ZOO(), SWAPS.concat([{ id: 'm5', to: '1', reason: 'to lead a pack' }, { id: 'm1', to: TRADE, reason: 'a better pair leads now' },
         { id: 'n5', to: '5', reason: 'to lead a pack' }]), { info: PACK(null) });
     assert.deepEqual(heldIds(back), ['m1'], JSON.stringify(back.held));
@@ -74,7 +66,6 @@ test('staging: a pack pair split by the run waits whole (no mate goes alone); a 
 
 test('the breeding season: a pack that does not breed in it changes; a breeding pair linked to a held change stays', () => {
     const moves = [{ id: 'm5', to: '1', reason: 'to lead a pack' }, { id: 'm1', to: TRADE, reason: 'a better pair leads now' }, { id: 'n5', to: '5', reason: 'to lead a pack' }];
-    // in the season pack 1 keeps its pair; pack 5 (her wait) still gives its male
     const on = runWith(ZOO(), moves, { months: at(4) });
     assert.deepEqual(heldIds(on), ['m1'], JSON.stringify(on.held));
     assert.deepEqual(ids(on), ['m5', 'n5']);
@@ -82,8 +73,7 @@ test('the breeding season: a pack that does not breed in it changes; a breeding 
     // in spring, pack 1's new male would be of age: the change goes
     assert.deepEqual(ids(runWith(ZOO(), moves, { months: at(0.5) })), ['m1', 'm5', 'n5']);
     // before the season, pack 1 held (only a young female would lead it):
-    // pack 2's male, to lead pack 1 with her, stays with his own breeding
-    // mate (before: he left her mourning, and neither pack bred)
+    // pack 2's male, to lead pack 1 with her, stays with his own breeding mate
     const young = ZOO().concat([an('y1', F, '1', { age: 1.1, infertile: true })]);
     const far = [{ id: 'f1', to: TRADE, reason: 'a better pair leads now' }, { id: 'm1', to: TRADE, reason: 'a better pair leads now' },
         { id: 'm2', to: '1', reason: 'to lead a pack' }, { id: 'n1', to: '2', reason: 'to lead a pack' }];
@@ -106,7 +96,6 @@ test('a leader that waits for its new leader does not leave just before the bree
     assert.deepEqual(late.ready, []);
     assert.match(late.dropped[0].why, /breeding season is close/);
     assert.deepEqual(waitsReady(arrived, r.waits).ready.map(x => x.id), ['m1'], 'no calendar: as before');
-    // his mate has gone meanwhile: the pair is broken anyway, he goes
     const alone = buildKinModel(snap(animals.map(a => (a.id === 'n1' ? Object.assign({}, a, { hab: '1', loc: 'H1', lt: 'habitat' }) : a)).filter(a => a.id !== 'f1')));
     assert.deepEqual(waitsReady(alone, r.waits, at(2.1)).ready.map(x => x.id), ['m1']);
     // both leaders leaving (a pair of age stays to lead), the one that leads
@@ -115,7 +104,6 @@ test('a leader that waits for its new leader does not leave just before the bree
     const both = runWith(stay, [{ id: 'f1', to: '6', reason: 'to lead a pack' }, { id: 'm1', to: TRADE, reason: 'a better pair leads now' }],
         { months: at(1.5), groups: [{ hab: '6', leaders: ['f1'] }] });
     assert.ok(both.waits.some(x => x.id === 'm1') && both.waits.every(x => x.by === undefined), JSON.stringify(both));
-    // planned in autumn: the month before next summer; an all-year breeder's or with no calendar: no date
     const autumn = runWith(ZOO(), [{ id: 'm1', to: TRADE, reason: 'a better pair leads now' }, { id: 'n1', to: '1', reason: 'to lead a pack' }], { months: at(7) });
     assert.equal(autumn.waits[0].by, at(14));
     for (const opts of [{ months: at(1.5), info: PACK(null) }, { months: null }]) {
@@ -125,7 +113,6 @@ test('a leader that waits for its new leader does not leave just before the bree
 });
 
 test('notes: what the player can act on comes before what waits for the season or the next run', () => {
-    // in the season, with the trade centre full: the run keeps 3 notes
     const moves = [{ id: 'm1', to: '6', reason: 'to lead a pack' }, { id: 'f1', to: '6', reason: 'to lead a pack' }, { id: 'x', to: TRADE, reason: 'breeding programme' }];
     const r = runWith(ZOO().concat([an('x', F, '1', { age: 3 })]), moves, { months: at(4), tradeFree: 0 });
     assert.deepEqual(r.notes, ['The trade centre is full: some animals stay until there is room (sell or release the ones waiting there).',
@@ -133,12 +120,10 @@ test('notes: what the player can act on comes before what waits for the season o
 });
 
 test('a pen the player stocked (a place of the species): its pair is held with the change it is part of', () => {
-    // packs 1-4 assigned, pen 5 not (the owner's Wild Dog 05+: Jabarl and Mapalo). The plan
-    // (the owner's 20:14 save, Matla moved to a pen of his own): pack 3's male leads the pen,
+    // packs 1-4 assigned, pen 5 not. The plan: pack 3's male leads the pen,
     // the pen's male leads pack 2 with pack 3's female, and a male of pack 3 joins the pen
-    // (Amare). Before the summer pack 3 keeps its pair (only a young one would lead it), so the
-    // pen keeps its own: before, its male went to an empty pack 2 (the pen would still have a
-    // pair, the newcomer and its mourning female) and neither bred that summer
+    // (k). Before the summer pack 3 keeps its pair (only a young one would lead it), so the
+    // pen keeps its own: else its male would go to an empty pack 2 and neither would breed
     const animals = [...pair('3'), an('a3', M, '3', { age: 4 }), an('y3', F, '3', { age: 1.1, infertile: true }), ...pair('5'), an('k', M, '1', { age: 3 }), an('q', F, '1', { age: 3 })];
     const moves = [{ id: 'm3', to: '5', reason: 'to lead a pack' }, { id: 'f3', to: '2', reason: 'to lead a pack' }, { id: 'm5', to: '2', reason: 'to lead a pack' },
         { id: 'a3', to: '5', reason: 'joins another' }];
@@ -150,16 +135,11 @@ test('a pen the player stocked (a place of the species): its pair is held with t
     assert.deepEqual(heldIds(r), ['f3', 'm3', 'm5']);
     assert.deepEqual(r.notes, ['Wild Dog 03 and Wild Dog 05 keep their breeding pairs until the breeding season is over: Ny3 would not be of age for it.',
         "Wild Dog 05 counts as one of this species' habitats: no other species lives there."]);
-    // after the summer all of it goes, the pen's male once pack 3's has come
     const later = finishAutoRun(Object.assign({}, input, { months: at(6.5) }), prepareAutoRun(Object.assign({}, input, { months: at(6.5) })), { moves, groups: [{ hab: '5', leaders: ['m3', 'f5'] }, { hab: '2', leaders: ['m5', 'f3'] }] });
     assert.deepEqual(ids(later), ['a3', 'f3', 'm3', 'm5'], JSON.stringify(later));
     assert.ok(later.waits.some(w => w.id === 'm5' && w.arrive.includes('m3')), JSON.stringify(later.waits));
 });
 
-// ------------------------------------------------- the real planner, many zoos
-
-// Random pack zoos: 5 packs with their leaders (the eldest of each sex,
-// bonded), grown young and pups, newcomers at the trade centre.
 function packZoo(seed) {
     const r = rng(seed);
     const animals = [];
@@ -204,7 +184,6 @@ test('the real planner on random pack zoos: a pack pair is held together, no wai
             const going = new Set(out.moves.concat(out.waits).map(m => String(m.id)));
             const whyOf = new Map(out.held.map(h => [String(h.id), h.why]));
             const staged = id => /breeding season|breeds this season|at most \d+ groups/.test(whyOf.get(String(id)) || '');
-            // a pack's leaders the programme moves out: held together or not at all
             for (const h of ['1', '2', '3', '4', '5', '6']) {
                 const group = Array.from(model.animals.values()).filter(a => a.hab === h && !a.juv);
                 const lm = [M, F].map(sex => packLeaderOf(group, sex)).filter(l => l && prog.moves.some(m => String(m.id) === String(l.id) && String(m.to) !== h));
@@ -212,12 +191,10 @@ test('the real planner on random pack zoos: a pack pair is held together, no wai
                 if (held.length) holds++;
                 assert.ok(!held.length || !lm.some(l => going.has(String(l.id))), `${where}: in ${h} ${held.map(l => l.id)} held, the other goes`);
             }
-            // a wait with a date: its pair stays
             for (const w of out.waits.filter(x => x.by != null)) assert.ok(w.pair.every(id => !going.has(id)), `${where}: ${w.id}'s pair moves`);
             for (const w of out.waits) {
                 for (const id of (w.after || []).concat(w.arrive || [])) assert.ok(going.has(String(id)), `${where}: ${w.id} waits for ${id}, which does not move`);
             }
-            // Thin out (the herd cull, first) sends no planned leader, and its sends go at once
             const leaders = new Set(((prog && prog.groups) || []).flatMap(g => g.leaders || []).map(String));
             for (const m of out.moves.concat(out.waits).filter(x => x.stage === 'thin')) {
                 assert.ok(!leaders.has(String(m.id)) && !out.waits.includes(m), `${where}: Thin out's ${m.id}`);

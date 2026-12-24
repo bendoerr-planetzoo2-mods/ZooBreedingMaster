@@ -1,8 +1,3 @@
-// node --test tests/options.test.mjs
-// Zoo Breeding Master's options (spec 7; release 1 plan Z1): the removed
-// ones fixed at the owner's values (7.6), the global ones apart from the
-// species' own (7.5), a species' starting tuning (7.1); the settings and
-// log modules the carried kinprogdeep.js reads.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
@@ -13,19 +8,19 @@ import { _resetLogForTests, breadcrumb, dlog, logEntries, onLog, reportError } f
 
 register('./gameface-loader.mjs', import.meta.url);
 
-test('removed options are not in the tuning and are fixed at the owner\'s values (spec 7.6)', () => {
+test('removed options are not in the tuning and are fixed', () => {
     const keys = PROGRAMME_TUNING.map(t => t.key);
     assert.equal(keys.includes('defaultCapacity'), false, 'Room when the game gives none');
     assert.equal(keys.includes('exactLimit'), false, 'Try every layout up to');
     assert.deepEqual(FIXED_OPTIONS, { defaultCapacity: 4 });
-    assert.equal(PROGRAMME_DEFAULTS.exactLimit, 20000, 'Try every layout up to: the programme\'s own default is the owner\'s');
+    assert.equal(PROGRAMME_DEFAULTS.exactLimit, 20000, 'Try every layout up to: the programme\'s own default');
     assert.deepEqual(normalizeTuning({ defaultCapacity: '12', exactLimit: '500k' }), {}, 'old choices are dropped');
     const o = applyTuning({}, { defaultCapacity: '24', exactLimit: '5k' });
     assert.equal(o.defaultCapacity, 4);
     assert.equal('exactLimit' in o, false);
 });
 
-test('the tuning ZBM keeps: per species, and Classic search global (spec 7.4, 7.5)', () => {
+test('the tuning ZBM keeps: per species, and Classic search global', () => {
     assert.deepEqual(PROGRAMME_TUNING.map(t => t.key), ['goal', 'strandBonus', 'moveCost', 'outsiderCost', 'bondBreakCost', 'relatedPenalty', 'kinRule', 'overCapacityPenalty', 'structurePenalty', 'lineBonus', 'spareOut', 'search']);
     assert.deepEqual(GLOBAL_TUNING_KEYS, ['search']);
     const species = { goal: 'ceiling', relatedPenalty: 'avoid', search: 'long' };
@@ -38,13 +33,13 @@ test('the tuning ZBM keeps: per species, and Classic search global (spec 7.4, 7.
     assert.equal(o.relatedPenalty, 0.5);
 });
 
-test('a species starts at Push the ceiling (spec 7.1)', () => {
+test('a species starts at Push the ceiling', () => {
     assert.deepEqual(START_TUNING, { goal: 'ceiling' });
     assert.equal(tuningGoal(START_TUNING), 'ceiling');
     assert.equal(applyTuning({}, START_TUNING).goal, 'ceiling');
 });
 
-test('CPU use is fixed at Normal; the optimiser is a global setting (spec 7.5, 7.6)', async () => {
+test('CPU use is fixed at Normal; the optimiser is a global setting', async () => {
     _resetGlobalsForTests();
     const deep = await import('/js/mods/zbm/kinprogdeep.js');
     assert.equal(deep.normalizeOptimiser({ cpu: 'full' }).cpu, 'normal');

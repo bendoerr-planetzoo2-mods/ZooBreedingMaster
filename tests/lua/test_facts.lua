@@ -1,13 +1,4 @@
------------------------------------------------------------------------
---  ZBM.Facts (zbm.facts.lua; release 1 plan Z4): the date, a species'
---  places and rules, its stored adults, Find a habitat's facts for one
---  animal; the work in steps, one frame in three. With PZ2QOL set to the
---  PZ2QoL checkout, the same species and the same animal asked of PZ2QoL's
---  own code on the same fake game give the same answers; without it those
---  parts are counted skips (CI has no checkout).
---  Run from the repo root with Lua 5.3: lua5.3 tests/lua/test_facts.lua
---  Grade: offline. The game's calls below are stand-ins.
------------------------------------------------------------------------
+-- With PZ2QOL set to a PZ2QoL checkout, PZ2QoL's own code must give the same answers.
 local nFailed = 0
 local function check(bOk, sWhat)
 	if bOk then
@@ -24,7 +15,6 @@ function module(sName)
 	return t
 end
 
--- JSON text -> a Lua value (null as nil)
 local function parse(s)
 	local i = 1
 	local value
@@ -168,7 +158,6 @@ Facts.Attach({
 	AddEventListener = function(_, sEvent, _, fn, oSelf) if sEvent == "ZBM_Ask" then fnAsk = function(v) fn(oSelf, v) end end end,
 	TriggerEventAtNextAdvance = function(_, sEvent, sId, i, n, s) tSent[#tSent + 1] = { sEvent, sId, i, n, s } end,
 })
--- the answer to an ask, and the frames it took
 local function ask(s)
 	tSent = {}
 	fnAsk(s)
@@ -203,7 +192,6 @@ check(nFrames >= 8 * 3, "in steps, one frame in three (" .. nFrames .. " frames)
 
 local s = ask("t1\tstored\tLion,Crab")
 check(table.concat(s.stored.Lion, " ") == "a b c" and table.concat(s.stored.Crab, " ") == "a b c", "the stored adults of a list of species, by GUID")
--- one whose body is in this zoo still, and one listed on the Market, can't be brought
 local fnBody = animals.AnimalGUIDToEntityID
 animals.AnimalGUIDToEntityID = function(_, guid) return guid == "a" and 7 or 0 end
 animals.GetMarketAnimalCompareMatesData = function(_, guid, nKind) return { bForSale = guid == "c" and nKind == 2 } end
@@ -218,7 +206,6 @@ api.planetHub.GetAdultsOfSpeciesInStorageSplitByGender = function(sSpecies)
 end
 s = ask("t4\tstored\tCrab,Lion,Crab")
 check(#s.stored.Lion == 45 and s.stored.Lion[45] == "m45" and #s.stored.Crab == 0, "many, in steps, and none")
--- the breeders of one species, as the planner reads animals (plan Z9)
 local function gene(s)
 	local t = {}
 	for i = 1, 12 do t[i] = string.sub(s, i, i) end
@@ -266,7 +253,6 @@ for _ = 1, 60 do
 end
 check(nMost == 8 and nBusy == 2, "at most 8 habitats' room a step")
 
--- PZ2QoL's own code on the same game
 local sRef = os.getenv("PZ2QOL")
 local fnKin = sRef and sRef ~= "" and loadfile((string.gsub(sRef, "[/\\]$", "")) .. "/mods/PZ2QoL/Main/pz2qol.kin.lua")
 if fnKin then
@@ -348,14 +334,12 @@ else
 end
 for k, fn in pairs(tSaved) do animals[k] = fn end
 
--- no table for a species: the API's own limits, and why
 local c = ask("s3\tspecies\tCrab\t7\t")
 check(c.info.sexMax.female == 9 and c.info.sexMaxFrom == nil and c.info.leaderMale == nil and c.info.matingRaw == "99", "no mixed-group row: the API's limits; a rule ZBM can't read is told")
 bFranchise = false
 check(ask("s4\tstored\tLion,Crab").stored.Lion == nil, "offline: storage isn't asked")
 bFranchise = true
 
--- a step that fails
 animals.GetSpeciesFertilityBounds = nil
 APIS.habitat.GetAllCompleteHabitats = function() return nil end
 APIS.habitat.GetHabitats = function() return nil end

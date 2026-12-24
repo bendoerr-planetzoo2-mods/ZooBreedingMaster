@@ -1,4 +1,3 @@
-// node --test tests/kin.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -117,7 +116,6 @@ test('model: pairs, severities and per-animal badges', () => {
     assert.equal(animalSeverity(m, 'y'), 'kin');
     assert.equal(animalSeverity(m, 'u'), null);
     assert.deepEqual(m.counts, { risk: 2, kin: 2, future: 1, held: 0, covered: 2, distant: 0 });
-    // male first in every pair
     for (const p of m.pairs) assert.notEqual(p.a.sex, F);
     assert.equal(describeRelation(m, m.animals.get('k1'), m.animals.get('k2')), 'sister');
 });
@@ -181,7 +179,7 @@ test('mate finder: unrelated first, game-flagged last', () => {
     snap.animals.find(a => a.id == 'u').genes = { F: 'EEEEEEFFFFFF', I: 'EEEEEEFFFFFF' };
     const m = buildKinModel(snap);
     const list = mateCandidates(m, 'k1');
-    assert.deepEqual(list.map(c => c.animal.id), ['u', 'h1', 'k2']); // h1 half-sister (1/8) after... both game; k2 full
+    assert.deepEqual(list.map(c => c.animal.id), ['u', 'h1', 'k2']);
     assert.equal(list[0].tier, 'none');
     assert.equal(list[0].score, 100);
     assert.equal(list[0].sameHabitat, false);
@@ -192,7 +190,7 @@ test('mate finder: unrelated first, game-flagged last', () => {
 test('new risks: only pairs that became risky', () => {
     const before = buildKinModel(zoo());
     const snap = zoo();
-    snap.animals.find(a => a.id == 'h1').contra = false;    // contraception lifted
+    snap.animals.find(a => a.id == 'h1').contra = false;
     const after = buildKinModel(snap);
     const fresh = newRisks(before, after);
     assert.deepEqual(fresh.map(p => [p.a.id, p.b.id]).sort(), [['a', 'h1'], ['k1', 'h1']]);
@@ -205,7 +203,7 @@ test('muted species: no new-risk alerts and no alert counts, the model itself un
     const before = buildKinModel(zoo());
     const snap = zoo();
     snap.animals.find(a => a.id == 'h1').contra = false;
-    snap.animals.find(a => a.id == 'z').juv = false;          // the tiger half-sister grows up
+    snap.animals.find(a => a.id == 'z').juv = false;
     snap.animals.find(a => a.id == 'z').infertile = false;
     const after = buildKinModel(snap);
     const all = newRisks(before, after);
@@ -213,7 +211,6 @@ test('muted species: no new-risk alerts and no alert counts, the model itself un
     const lionsMuted = newRisks(before, after, { muted: new Set(['Lion']) });
     assert.ok(lionsMuted.length > 0 && lionsMuted.every(p => p.species === 'Tiger'));
     assert.equal(newRisks(before, after, { muted: new Set() }).length, all.length);
-    // counts
     assert.deepEqual(countsExcluding(after, null), after.counts);
     assert.deepEqual(countsExcluding(after, new Set()), after.counts);
     const c = countsExcluding(after, new Set(['Lion']));
@@ -302,8 +299,6 @@ test('shoals and colonies are left out: no pairs, no habitat counts', () => {
     assert.ok(buildKinModel(snap).pairs.some(p => p.species === 'Clownfish'), 'counted when the species is not collective');
 });
 
-// ------------------------------------------- stored adults (Find a mate, Franchise)
-
 function storedLions() {
     return normalizeStored({
         species: 'Lion',
@@ -311,7 +306,7 @@ function storedLions() {
             // half-sister of k1 through their father a (mother ss, not in the zoo)
             { id: 'sS1', guid: 'S1', name: 'Sasha', species: 'Lion', sex: F, maturity: 2, par: ['ga', 'gss'], genes: { F: 'EEEEEEFFFFFF', I: 'EEEEEEFFFFFF' } },
             // unrelated, best genes
-            { id: 'sS2', guid: 'S2', name: 'Nala', species: 'Lion', sex: F, maturity: 1, par: [], forSale: true, genes: { F: 'EEEEEEFFFFFF', I: 'EEEEEEFFFFFF' } },
+            { id: 'sS2', guid: 'S2', name: 'Nancy', species: 'Lion', sex: F, maturity: 1, par: [], forSale: true, genes: { F: 'EEEEEEFFFFFF', I: 'EEEEEEFFFFFF' } },
             // unrelated, too old (6), and a not yet mature one (4), a sterile one (5)
             { id: 'sS3', guid: 'S3', name: 'Old', species: 'Lion', sex: F, maturity: 6, par: [] },
             { id: 'sS4', guid: 'S4', name: 'Teen', species: 'Lion', sex: F, maturity: 4, par: [] },
@@ -349,12 +344,11 @@ test('stored adults: ranked with the zoo, half-sister via the pedigree lands in 
     const m = buildKinModel(snap);
     const list = mateCandidates(m, 'k1', { stored: storedLions() });
     const ids = list.map(c => c.animal.id);
-    // unrelated first: u (zoo, score 100) and Nala (storage, score 100): zoo first on the tie
+    // unrelated first: u (zoo, score 100) and Nancy (storage, score 100): zoo first on the tie
     assert.deepEqual(ids.slice(0, 2), ['u', 'sS2']);
     assert.equal(list[1].stored, true);
     assert.equal(list[1].sameHabitat, false);
     assert.equal(list[0].stored, undefined);
-    // then the unrelated stored ones that breed later / never
     assert.equal(list.find(c => c.animal.id === 'sS4').breeds, 'later');
     assert.equal(list.find(c => c.animal.id === 'sS3').breeds, 'never');
     const sis = list.find(c => c.animal.id === 'sS1');
@@ -362,7 +356,6 @@ test('stored adults: ranked with the zoo, half-sister via the pedigree lands in 
     assert.equal(relationWord(sis.rel, F), 'half-sister');
     assert.ok(ids.indexOf('sS1') > ids.indexOf('sS5'), 'related after every unrelated one');
     assert.ok(!ids.includes('sS6'), 'same sex left out');
-    // the model itself is untouched
     assert.equal(m.animals.size, snap.animals.length);
     assert.ok(!m.byGuid.has('S1'));
     const view = withStored(m, storedLions());
@@ -382,12 +375,11 @@ test('stored adults: no stored list gives exactly today\'s candidates', () => {
     assert.ok(plain.every(c => !('stored' in c)));
 });
 
-// ------------------------------------------------ speed (Nexus: "UI lags")
 // A closed flock: 100 flamingos in one habitat, 6 generations bred among
 // themselves, ancestors partly gone (in anc only).
 function flock(seed = 7) {
     let r = seed;
-    const rnd = n => { // mulberry32
+    const rnd = n => {
         r = (r + 0x6D2B79F5) | 0;
         let t = Math.imul(r ^ (r >>> 15), 1 | r);
         t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
@@ -419,7 +411,6 @@ function flock(seed = 7) {
     };
 }
 
-// What a model says about its pairs, for exact comparisons.
 const pairFacts = m => m.pairs.map(p => ({ key: p.key, a: p.a.id, b: p.b.id, hab: p.hab, species: p.species, rel: p.rel, tier: p.tier,
     severity: p.severity, cover: p.cover, kinship: p.kinship, mated: p.mated, unheld: p.unheld }));
 
@@ -431,7 +422,6 @@ test('speed: a reused pedigree gives exactly the same model', () => {
         assert.equal(again.ped.reused, true, 'caches taken over');
         assert.deepEqual(pairFacts(again), pairFacts(first));
         assert.deepEqual(again.counts, first.counts);
-        // parentage changed (a birth): fresh caches, still right
         const born = JSON.parse(JSON.stringify(snap));
         born.animals.push(an('newborn', F, [born.animals[0].id, born.animals[1].id], { species: born.animals[0].species, loc: born.animals[0].loc, juv: true }));
         const after = buildKinModel(born, { ped: first.ped });
@@ -485,6 +475,3 @@ test('speed: 100 flamingos in one habitat, 6 generations', () => {
     assert.ok(reused < 300, `a scan with the same parentage took ${reused} ms`);
     assert.equal(warm.pairs.length, m.pairs.length);
 });
-
-// ZBM: PZ2QoL's boxed-animal checks (kinboxedcore.js) are not carried: they
-// are not breeding (release 1 plan Z1).

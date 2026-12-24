@@ -1,4 +1,4 @@
-"""The game's mating rules for the replay on the owner's herds (release 1 plan Z3).
+"""The game's mating rules for the replay (tests/replay.test.mjs).
 
 usage: python tools/mating_rules.py ANIMALS_FDB OUT_JSON
 

@@ -1,4 +1,4 @@
-// Parity with a reference checkout (release 1 plan 3.3). The variable unset: the test is skipped with a
+// Parity with a reference checkout. The variable unset: the test is skipped with a
 // counted line. Set to a path that isn't the checkout, or to one at another commit: it fails.
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -12,7 +12,6 @@ export function parity(envName, jsDir, commit, count) {
     const dir = root && path.join(root, ...jsDir.split('/'));
     return {
         skip: !root && `parity: SKIPPED (${envName} not set), 0 of ${count} compared`,
-        // checks the checkout and its commit; returns the commit it is at
         check(assert) {
             assert.ok(existsSync(dir), `${envName}=${root} is not the reference checkout (no ${jsDir})`);
             const head = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();

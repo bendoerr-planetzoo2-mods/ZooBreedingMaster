@@ -1,14 +1,8 @@
-// node --test tests/parity.test.mjs   (PZ2QOL=<PZ2QoL fork checkout at d9e56bf>)
-// Parity with PZ2QoL (release 1 plan 3.3, step Z1): ZBM's carried planner
-// and PZ2QoL's, on the test suite's seeded zoos (helpers/zoogen.mjs, the
-// SEEDS of helpers/enginedigest.mjs), make the same Auto runs, the same
-// programmes and the same Thin outs. PZ2QoL plans with the settings as
-// PZ2QoL keeps them: the tuning with Room when the game gives none at the
-// owner's 4. ZBM plans with its own (spec 7): the species' tuning, the
-// global search, the removed options fixed (kinprogtune.js).
-// Pair bonds: the seeded zoos have none, so a few are planned again with
-// their wolves bonded (bondedZoo below).
-// PZ2QOL unset: skipped with a counted line. Set to another commit: fails.
+// ZBM's planner and PZ2QoL's (PZ2QOL=<PZ2QoL fork checkout at d9e56bf>) make
+// the same Auto runs, programmes and Thin outs on the seeded zoos
+// (helpers/zoogen.mjs, the SEEDS of helpers/enginedigest.mjs).
+// The seeded zoos have no pair bonds, so a few are planned again with their
+// wolves bonded (bondedZoo below).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
@@ -23,32 +17,28 @@ import { START_TUNING, applyTuning, runTuning, tuningCull } from '../pack/ZooBre
 
 const copy = v => JSON.parse(JSON.stringify(v));
 
-// a species' tuning (spec 7.3, 7.4): the owner's (Push the ceiling, the
-// rest as PZ2QoL's defaults), Average young, and one with many set
+// a species' tuning: ZBM's start (Push the ceiling, the rest as PZ2QoL's
+// defaults), Average young, and one with many set
 const TUNES = [
-    ['owner', START_TUNING],
+    ['start', START_TUNING],
     ['average', {}],
     ['spread', { goal: 'ceiling', relatedPenalty: 'avoid', kinRule: 'genes', bondBreakCost: 'high', spareOut: 'stay', lineBonus: 'off', outsiderCost: 'mid' }],
 ];
-// Auto's settings for a species (spec 7.2): the defaults, and Strict with no
-// breeders from the trade centre
 const SETTINGS = [
     ['defaults', {}],
     ['strict', { fill: 'strict', trade: false }],
 ];
 // the game gave no room for the species (no group size, no space figures):
-// the plan falls back to Room when the game gives none, fixed at 4 (spec
-// 7.6). The seeded zoos always give room, so the owner's tuning is replayed
-// on this too
+// the plan falls back to Room when the game gives none, fixed at 4. The
+// seeded zoos always give room, so the starting tuning is replayed on this
+// too
 const noRoom = info => {
     const out = copy(info);
     out.social = Object.assign({}, out.social, { max: 0 });
     for (const h of Object.values(out.habitats || {})) delete h.available;
     return out;
 };
-// the owner's search: Standard (the default), a global setting in ZBM
 const GLOBALS = {};
-// as PZ2QoL keeps the same choices: Room when the game gives none at 4
 const pz2qolTune = tune => Object.assign({}, tune, { defaultCapacity: '4' });
 
 // Pair bonds, as the game's bond pass gives them (kincore.js, the shape of
@@ -117,7 +107,6 @@ test('parity: ZBM plans as PZ2QoL at d9e56bf on the seeded zoos', { skip: REF.sk
         tune: await REF.load('kinprogtune.js'),
     };
     let compared = 0;
-    // one zoo's species through both planners: every case's plan (ZBM's), by name
     const compare = (z, label) => {
         const plans = {};
         const mine = buildKinModel(copy(z.snap));
@@ -148,7 +137,6 @@ test('parity: ZBM plans as PZ2QoL at d9e56bf on the seeded zoos', { skip: REF.sk
                 plans[`${sp} ${tName} Thin out`] = ca;
                 compared++;
             }
-            // no room from the game: the owner's tuning, Auto with the defaults and the programme
             const zt = runTuning(START_TUNING, GLOBALS);
             const pt = pz2qolTune(START_TUNING);
             const bare = noRoom(z.info[sp]);

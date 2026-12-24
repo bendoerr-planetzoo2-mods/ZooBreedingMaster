@@ -1,6 +1,3 @@
-// The page's data side (release 1 plan Z4): the questions to Lua (asks.js), the herd from BEAST's snapshot (herd.js),
-// each species' settings (settings.js) and the global ones (globals.js), and one species' run planned (planner.js): the
-// same moves as Auto's own steps on the same inputs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -50,11 +47,10 @@ test('asks: an answer in parts, two at once, Lua silent', async () => {
     assert.deepEqual([await c, await d, asks.waiting()], [null, null, 0]);
 });
 
-// ----- settings
 const data = () => ({});
 const zooModel = seed => buildKinModel(clone(makeZoo(seed).snap));
 
-test('settings: the defaults of spec 7, each kept as the planner reads it, and only what changed', () => {
+test('settings: the defaults, each kept as the planner reads it, and only what changed', () => {
     const d = data();
     const s = createSettings(d, 't1');
     const defaults = Object.fromEntries([...UP_FRONT, ...MORE, ...ADVANCED].filter(x => x.kind !== 'habitats' && x.kind !== 'animals').map(x => [x.key, s.get('Lion', x.key)]));
@@ -119,7 +115,6 @@ test('habitats picked and animals hands off: found again after the zoo loads wit
     assert.deepEqual(Array.from(s.habitats(model)), [[hab, new Set([sp])]]);
     s.togglePin(model, pin.id);
     assert.deepEqual(s.pins(sp, model).map(a => a.id), [pin.id]);
-    // the next load: every entity id another
     const ids = new Map();
     const other = id => { if (!ids.has(id)) ids.set(id, String(9000 + ids.size)); return ids.get(id); };
     const later = clone(snap);
@@ -135,7 +130,6 @@ test('habitats picked and animals hands off: found again after the zoo loads wit
     assert.equal(t.habitats(next).size, 0);
 });
 
-// ----- the global settings
 const handle = over => key => Object.assign({ search: 'Standard', optimiser: 'Classic', deep: 'Standard', deepStarts: '16', deepEffort: '1', deepRepair: 'Light', deepMinutes: '30', deepPatience: 'Off' }, over)[key];
 
 test('the global settings: every option of the registration is one the planner knows', () => {
@@ -155,7 +149,6 @@ test('the global settings: every option of the registration is one the planner k
     assert.ok(getPref(OPTIMISER_PREF));
 });
 
-// ----- the herd
 test('the herd: species with their counts, one model a close-kin line, BEAST\'s snapshot not changed', () => {
     const z = makeZoo(3);
     const snap = clone(z.snap);
@@ -179,14 +172,12 @@ test('the herd: species with their counts, one model a close-kin line, BEAST\'s 
     moved.animals.find(a => a.species === z.species[0]).hab = '';
     herd.take(moved);
     assert.notEqual(herd.print(z.species[0]), print, 'a moved animal changes what a plan depends on');
-    // a shoal or a colony has no animals of its own to move
     const shoal = clone(z.snap);
     shoal.speciesFacts[z.species[0]].collective = true;
     herd.take(shoal);
     assert.deepEqual([herd.of(z.species[0]), herd.species().map(s => s.species)], [null, z.species.slice(1)]);
 });
 
-// ----- a plan
 // open: as the game has it, every habitat suits every species, and one more stands empty
 function setup(seed, over = {}) {
     const z = makeZoo(seed);
@@ -208,14 +199,14 @@ function setup(seed, over = {}) {
     const settings = createSettings(d, 't');
     const asked = [];
     let now = 1000;
-    const habitats = [];        // the habitats each ask about a species named
+    const habitats = [];
     const asks = { ask: (kind, sp, sample, habs) => {
         asked.push(sp || kind);
         if (kind === 'species') habitats.push(habs.split(',').filter(Boolean));
         if (over.silent) return Promise.resolve(null);
         return Promise.resolve(kind === 'zoo' ? { mode: 'franchise', year: 71, month: 2, monthProp: 0.5, tcMax: 150, tcCount: over.full ? 150 : 10 } : clone({ destinations: z.dest, info: z.info[sp], stored: 2 }));
     } };
-    const searched = [];        // the options each search was given
+    const searched = [];
     const search = (model, species, info, destinations, o) => { searched.push(o.options); return planProgrammeAsync(model, species, info, destinations, o); };
     const planner = createPlanner({ asks, herd, settings: () => settings, now: () => (now += 10), search, sent: over.sent });
     return { z, herd, settings, planner, asked, habitats, searched, later: ms => { now += ms; } };
@@ -257,7 +248,6 @@ test('the close-kin line reaches the plan: first cousins are close kin at 1/16, 
     const { z, herd, settings, planner } = setup(1);
     const snap = clone(z.snap);
     const sp = z.species[0];
-    // two of its breeders in one habitat, made first cousins
     const model = herd.model();
     const [one, two] = Array.from(model.groups.keys()).flatMap(hab => breedingPairsIn(model, hab, sp, z.info[sp]))[0];
     const [m, f] = [one, two].map(x => snap.animals.find(a => a.id === x.id));
@@ -297,18 +287,14 @@ test('where a species may go: the habitats it lives in and never another empty o
     assert.deepEqual(at(s, 'Lion', model, [{ id: 'l3', to: '3' }, { id: 'c1', to: 'trade' }]), ['1', '3', '5'], 'one on its way to an empty habitat');
     assert.deepEqual(at(s, 'Crab', model, [{ id: 'c1', to: 'trade' }]), ['1', '2'], 'the trade centre is no habitat');
     assert.deepEqual(d.habitats, {}, 'only looked at: nothing is kept');
-    // it follows the animals
     assert.deepEqual(at(s, 'Lion', small(LIVES.map(x => (x[0] === 'l2' ? ['l2', 'Lion', '3'] : x)))), ['1', '3']);
-    // the first one ticked keeps the others; from then on it is as the player says
     s.toggleHabitat('Lion', model, '3');
     assert.deepEqual([at(s, 'Lion', model), s.placesOf('Lion', model).picked], [['1', '3', '5'], true]);
     assert.deepEqual(at(s, 'Crab', model), ['1', '2'], 'the crabs keep the pen they share with lions');
     for (const h of ['1', '5']) s.toggleHabitat('Lion', model, h);
     assert.deepEqual(at(s, 'Lion', model), ['3']);
-    // the last one unticked: where it lives again
     s.toggleHabitat('Lion', model, '3');
     assert.deepEqual([at(s, 'Lion', model), d.habitats], [['1', '5'], {}]);
-    // one of its own unticked first: a run going on moves nobody there any more
     const no = () => ['1', '5', '3', 'trade'].map(h => s.unticked('Lion', model, h));
     assert.deepEqual(no(), [false, false, false, false], 'no list of the player\'s');
     s.toggleHabitat('Lion', model, '1');
@@ -320,49 +306,40 @@ test('where a species may go: the habitats it lives in and never another empty o
 
 test('a habitat a run emptied stays its species\', also after a restart; one the player emptied, or where others live now, doesn\'t', () => {
     const d = data(), s = createSettings(d, 't1'), model = small();
-    // two leave pen 1 of three lions: not empty yet
     const three = small(LIVES.concat([['l4', 'Lion', '1'], ['l5', 'Lion', '1']]));
     s.ranFrom('Lion', three, '1', 'trade', new Set(['l1', 'l4']));
     assert.deepEqual(d.emptied, {});
-    // one a keeper carries away counts as gone
     const off = small(LIVES.concat([['l4', 'Lion', '5']]));
     off.animals.get('l4').moving = true;
     const e = createSettings(data(), 't1');
     e.ranFrom('Lion', off, '5', '1', new Set(['l2']));
     assert.deepEqual(at(e, 'Lion', small([LIVES[0]])), ['1', '5']);
-    // the last one of pen 5 goes to pen 1, and a crab that only passes through the trade centre leaves nothing
     s.ranFrom('Lion', model, '5', '1', new Set(['l2']));
     s.ranFrom('Crab', model, 'trade', '2', new Set(['c4']));
     const after = small(LIVES.map(x => (x[0] === 'l2' ? ['l2', 'Lion', '1'] : x)));
     assert.deepEqual([at(s, 'Lion', after), at(s, 'Crab', after)], [['1', '5'], ['1', '2']]);
     assert.ok(!JSON.stringify(d.emptied).includes('gl'), 'not told by who lived there');
-    // a crab moved in: it is the crabs'
     const taken = small(LIVES.map(x => (x[0] === 'l2' ? ['l2', 'Lion', '1'] : x[0] === 'c4' ? ['c4', 'Crab', '5'] : x)));
     assert.deepEqual(at(s, 'Lion', taken), ['1']);
-    // or the player picked it for the crabs
     const given = createSettings(clone(d), 't1');
     given.toggleHabitat('Crab', after, '5');
     assert.deepEqual([at(given, 'Lion', after), at(given, 'Crab', after)], [['1'], ['1', '2', '5']]);
     given.toggleHabitat('Crab', after, '5');
     assert.deepEqual(at(given, 'Lion', after), ['1'], 'nor once that is taken back');
-    // picked for the crabs while a lion still lived there, then a run moved it out: unticked for the crabs, it is the lions'
     const shared = createSettings(data(), 't1');
     shared.toggleHabitat('Crab', model, '5');
     shared.ranFrom('Lion', model, '5', '1', new Set(['l2']));
     assert.deepEqual(at(shared, 'Lion', after), ['1']);
     shared.toggleHabitat('Crab', after, '5');
     assert.deepEqual([at(shared, 'Lion', after), at(shared, 'Crab', after)], [['1', '5'], ['1', '2']]);
-    // each new herd: somebody lives there, and from then on it isn't the one the run emptied
     const seen = list => { const x = createSettings(clone(d), 't1'); const was = [x.filled(after), x.filled(small(list)), x.filled(small(list))]; return [was, at(x, 'Lion', after)]; };
     assert.deepEqual(seen(LIVES.map(x => (x[0] === 'c4' ? ['c4', 'Crab', '5'] : x[0] === 'l2' ? ['l2', 'Lion', '1'] : x))), [[false, true, false], ['1']], 'a crab came and went');
     assert.deepEqual(seen(LIVES), [[false, true, false], ['1']], 'the player put a lion back and took it away');
-    // but not the last one itself, while the herd still shows it there
     const slow = createSettings(clone(d), 't1');
     assert.equal(slow.filled(model, new Set(['l2'])), false);
     const carried = small();
     carried.animals.get('l2').moving = true;
     assert.deepEqual([slow.filled(carried), at(slow, 'Lion', after)], [false, ['1', '5']]);
-    // the next load: other entity ids
     const later = small();
     const id = h => `9${h}`;
     const next = { animals: new Map(Array.from(after.animals, ([k, a]) => [k, Object.assign({}, a, { hab: a.hab && id(a.hab) })])), habitats: new Map(Array.from(later.habitats.values(), h => [id(h.id), Object.assign({}, h, { id: id(h.id) })])),
@@ -370,14 +347,11 @@ test('a habitat a run emptied stays its species\', also after a restart; one the
     const t = createSettings(clone(d), 't2');
     t.rekey(next);
     assert.deepEqual(at(t, 'Lion', next), ['91', '95']);
-    // a run sends one back there: no longer empty, so once the player empties it, it isn't the lions'
     t.ranFrom('Lion', next, 'trade', '95', new Set(['l3']));
     assert.deepEqual(at(t, 'Lion', next), ['91']);
-    // the same when the player put one there: seen at the next load
     const u = createSettings(clone(d), 't3');
     u.rekey(model);
     assert.deepEqual([at(u, 'Lion', model), at(u, 'Lion', after)], [['1', '5'], ['1']]);
-    // a tick of the player's ends it
     s.toggleHabitat('Lion', after, '5');
     assert.deepEqual([at(s, 'Lion', after), Object.keys(d.emptied)], [['1'], []]);
 });
@@ -395,7 +369,6 @@ test('a picked and an emptied habitat are still known once the player renames th
     s.toggleHabitat('Lion', model, '3');
     s.ranFrom('Crab', model, '4', 'trade');
     assert.equal(s.renamed(model), false);
-    // a restart, then a new name for each, and two that change theirs about
     const again = h => `8${h}`, names = { 3: 'Lion Den', 4: 'Tide Pool', 1: 'Pen 5', 5: 'Pen 1' };
     const t = createSettings(clone(d), 't2');
     t.rekey(named({}, again));
@@ -441,7 +414,6 @@ test('a plan keeps to the species\' own habitats, or to the picked ones; a speci
     assert.equal(placesFor(dest, 'Lion', { ids: ['1'], picked: false }).bySpecies.Lion[2].reason, 'Not one of its habitats');
     assert.equal(placesFor(dest, 'Lion', { ids: ['1'], picked: false }).bySpecies.Crab, dest.bySpecies.Crab);
     assert.equal(JSON.stringify(dest), before);
-    // at the trade centre only
     const lone = setup(1), sp = lone.z.species[0];
     const snap = clone(lone.z.snap);
     for (const a of snap.animals) if (a.species === sp) Object.assign(a, { hab: '', lt: 'trade' });
@@ -449,7 +421,6 @@ test('a plan keeps to the species\' own habitats, or to the picked ones; a speci
     assert.deepEqual(await lone.planner.plan(sp, 'auto'), { why: 'no habitat' });
     lone.settings.toggleHabitat(sp, lone.herd.model(), lone.z.snap.habitats[0].id);
     assert.ok((await lone.planner.plan(sp, 'auto')).run);
-    // whole plans on seeded zoos, where every habitat suits every species and one stands empty; then with that one picked
     let into = 0, empty = 0, moves = 0, unticked = 0;
     for (let i = 1; i <= 14; i++) {
         const { z, planner, settings, herd } = setup(i, { open: true });
@@ -462,7 +433,6 @@ test('a plan keeps to the species\' own habitats, or to the picked ones; a speci
                 moves += 1;
                 assert.ok(live(names.get(m.to), sp), `zoo ${i}: ${sp} to ${m.to}, where none of it lives`);
             }
-            // one of its own unticked: nobody goes there
             const own = settings.placesOf(sp, herd.model()).ids;
             for (const h of own.length > 1 && i < 8 ? own : []) {
                 settings.toggleHabitat(sp, herd.model(), h);
@@ -532,7 +502,6 @@ test('Thin out alone: the animals Auto\'s own run thins out, whatever the specie
         }
     }
     assert.ok(moves > 10, `${moves} moves`);
-    // a leader too old to breed goes with the whole run, which finds the group another one, not with Thin out
     const { z, planner, herd } = setup(1);
     Object.assign(z.info.Wolf, { leaderMale: true, leaderFemale: true });
     const leads = async kind => (await planner.plan('Wolf', kind)).run.moves.filter(m => /and it leads its group/.test(m.why)).length;
@@ -548,7 +517,6 @@ test('Thin out alone: the animals Auto\'s own run thins out, whatever the specie
     assert.ok(found > 0);
 });
 
-// a few animals' Vitality and Longevity strands made the best there are, the same ones each time
 function withStrongGenes(snap, share) {
     let x = 12345;
     const next = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; };
@@ -574,7 +542,6 @@ test('Thin out alone with nobody to send away says why', async () => {
     const full = await planner.plan('Lion', 'thin');
     assert.equal(full.todo.length, 0);
     assert.match(full.run.notes[0], /^\S.* has 2 adults more than the room kept for them, but none to spare$/);
-    // on Auto, the ones a run moved within the year are why: each adult of the wolves' habitats here
     const { planner: auto, settings: s, herd } = setup(1);
     s.set('Wolf', 'on', true);
     const model = herd.model();
@@ -584,12 +551,10 @@ test('Thin out alone with nobody to send away says why', async () => {
     const text = kept.run.notes[0].match(/^(.+) has \d+ adults? more than the room kept for them, but none to spare: (\d+) were moved within the year, so Auto leaves them there$/);
     assert.ok(text, kept.run.notes[0]);
     assert.ok(Number(text[2]) >= 3);
-    // the trade center is full: its own reason, on the animals' rows
     const { planner: packed } = setup(1, { full: true });
     const r = await packed.plan('Wolf', 'thin');
     assert.deepEqual([r.todo.length, r.run.held.length, r.run.held[0].why], [0, 4, 'the trade centre is full']);
     assert.ok(!r.run.notes.some(n => /room kept for them/.test(n)), r.run.notes.join(' / '));
-    // the room of the habitats it lives in is what Thin out goes by: not known, the card says so
     const { z, planner: blind } = setup(2);
     z.info.Lion.habitats = {};
     assert.match((await blind.plan('Lion', 'thin')).estimates[0], /^Uses estimates: the game gave no space figures for \S/);

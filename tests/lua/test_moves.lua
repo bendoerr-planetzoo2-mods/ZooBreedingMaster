@@ -1,13 +1,4 @@
------------------------------------------------------------------------
---  ZBM.Moves (zbm.moves.lua; release 1 plan Z5): one animal to a habitat
---  or the trade centre: what is checked first, the game's calls, how the
---  move is confirmed, and one answer whatever happens. With PZ2QOL set to
---  the PZ2QoL checkout, the same moves through PZ2QoL's own code make the
---  same calls on the same fake game; without it that part is a counted
---  skip (CI has no checkout).
---  Run from the repo root with Lua 5.3: lua5.3 tests/lua/test_moves.lua
---  Grade: offline. The game's calls below are stand-ins.
------------------------------------------------------------------------
+-- With PZ2QOL set to a PZ2QoL checkout, PZ2QoL's own code must make the same calls.
 local nFailed = 0
 local function check(bOk, sWhat)
 	if bOk then
@@ -24,7 +15,6 @@ function module(sName)
 	return t
 end
 
--- the game: habitats 100 to 102, trade centre 900, animals by entity id
 local HABITAT, TRADE = 1, 2
 -- nZoo: the zoo's own clock, which stands still while it is paused (bPaused)
 local nClock, nZoo, bPaused, tLog, A, G = 0, 0, false, {}, {}, {}
@@ -83,13 +73,11 @@ assert(loadfile("pack/ZooBreedingMaster/Main/zbm.facts.lua"))("ZBM.Facts")
 assert(loadfile("pack/ZooBreedingMaster/Main/zbm.moves.lua"))("ZBM.Moves")
 local Moves = package.loaded["ZBM.Moves"]
 
--- the game calls a page's listener with the view, then the page's value
 local tSent, fnAsk = {}, nil
 Moves.Attach({
 	AddEventListener = function(_, sEvent, _, fn, oSelf) if sEvent == "ZBM_Move" then fnAsk = function(v) fn(oSelf, v) end end end,
 	TriggerEventAtNextAdvance = function(_, sEvent, sId, bMoved, sWhy) tSent[#tSent + 1] = { sEvent, sId, bMoved, sWhy } end,
 })
--- frames of 0.1 s until the answer, and some more to see that it comes once
 local function frames(n, fn)
 	for i = 1, n do
 		nClock = nClock + 0.1
@@ -126,13 +114,12 @@ check(bOk == true and sLog == "trade 7", "to the trade centre: the game's own Se
 reset()
 A.sick = true
 bOk, sWhy, sLog = move("trade")
-check(bOk == true and sLog == "trade 7", "a sick animal as any other (spec 7.6)")
+check(bOk == true and sLog == "trade 7", "a sick animal as any other")
 reset()
 G.works = false
 bOk = move("trade", nil, function(i) if i == 20 then A.guid = nil end end)
 check(bOk == true, "sent to the trade centre and gone from the zoo: made")
 
--- what the player reads when it can't be
 for _, c in ipairs({
 	{ "102", function() A.guid = "g8" end, "No longer in the zoo" },
 	{ "102", function() A.guid = nil end, "No longer in the zoo" },
@@ -166,7 +153,6 @@ animals.GetRelocatePreventers, A.keep = nil, animals.GetRelocatePreventers
 check(move("102") == true, "the list not given: the move goes on")
 animals.GetRelocatePreventers = function() return A.preventers end
 
--- one boxed before the move, as at the trade centre: the box says nothing
 reset()
 A.where, A.boxed, G.works = TRADE, true, false
 bOk, sWhy, sLog = move("102")
@@ -177,7 +163,6 @@ check(move("102") == true, "boxed before, and it gets a transport job: made")
 reset()
 G.works = false
 check(move("102", nil, function(i) if i == 30 then A.boxed = true end end) == true, "boxed after the ask: made")
--- asked again after the page gave up on the first answer
 reset()
 A.job, A.target = true, 102
 bOk, sWhy, sLog = move("102")
@@ -196,12 +181,11 @@ A.job, A.target = true, 100
 bOk, sWhy = move("trade")
 check(bOk == false and sWhy == "Already being moved", "on its way to a habitat, and sent to the trade centre: not made")
 
--- the zoo is paused: nothing is asked of the game
 reset()
 bPaused = true
 bOk, sWhy, sLog = move("trade")
 check(bOk == false and sWhy == "paused" and sLog == "", "the zoo is paused: told so, and the game isn't asked")
--- paused after the game took it, before it is confirmed: it makes it once the zoo runs again (S38b)
+-- paused after the game took it, before it is confirmed: it makes it once the zoo runs again (seen in the game)
 reset()
 bPaused, G.works = false, false
 bOk, sWhy, sLog = move("trade", nil, function(i) if i == 3 then bPaused = true end end)
@@ -210,25 +194,21 @@ reset()
 bPaused, G.works = false, false
 bOk, sWhy, sLog = move("102", nil, function(i) if i == 3 then bPaused = true end end)
 check(bOk == true and sLog == "move 7 102 5", "the same for a habitat")
--- refused, then paused: refused
 reset()
 bPaused, G.accept = false, false
 bOk, sWhy = move("102", nil, function(i) if i == 3 then bPaused = true end end)
 check(bOk == false and sWhy == "The game refused the move", "refused, then paused: refused")
 bPaused = false
--- a frame or two with no time in them is no pause
 reset()
 bOk = move("102", nil, function(i) bPaused = i % 4 == 0 end)
 check(bOk == true, "a frame without time now and then: made")
 bPaused = false
--- a game without that clock
 reset()
 local fnZoo = api.time.GetTotalTime
 api.time.GetTotalTime = nil
 check(move("102") == true, "no such clock: the move goes on")
 api.time.GetTotalTime = fnZoo
 
--- accepted, but nothing happens
 reset()
 G.works = false
 local nFrom = nClock
@@ -260,7 +240,6 @@ nClock = nClock + 11
 frames(20)
 check(#tSent == 1 and tSent[1][3] == false and tSent[1][4] == "wait" and #tLog == 0, "not begun within 10 s: not made, the page asks again")
 
--- the zoo closes meanwhile; a call that throws
 reset()
 G.works = false
 tSent = {}
@@ -287,7 +266,6 @@ fnAsk("m9\t7\tg7\tsomewhere")
 check(#tSent == 3 and tSent[1][3] == false and tSent[3][3] == false, "an exhibit's animal, no GUID, a place that isn't one: refused")
 check(Moves.Ask({}, "x") == false and Moves.Ask({}, "") == false, "an ask it can't read has no answer")
 
--- PZ2QoL's own code on the same game: the same calls
 local sRef = os.getenv("PZ2QOL")
 local fnKin = sRef and sRef ~= "" and loadfile((string.gsub(sRef, "[/\\]$", "")) .. "/mods/PZ2QoL/Main/pz2qol.kin.lua")
 if fnKin then

@@ -1,6 +1,3 @@
-// The Breeding programme's fine tuning (kinprogtune.js): known keys and
-// choices only, defaults left out, applied on top of the options, a stable
-// cache key, and the engine reads every tuned option.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PROGRAMME_TUNING, applyTuning, normalizeTuning, tuningChoice, tuningCount, tuningCull, tuningGoal, tuningKey } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/kinprogtune.js';
@@ -24,14 +21,14 @@ test('normalizeTuning keeps known keys and choices, drops defaults and junk', ()
 
 test('applyTuning puts the choices on top, the rest untouched', () => {
     const base = { moveCost: 0.08, useTradeCentre: true, maxEvaluations: 3000000, timeBudgetMs: 6000 };
-    // ZBM: Room when the game gives none is removed, fixed at 4 (spec 7.6)
+    // ZBM: Room when the game gives none is fixed at 4
     assert.deepEqual(applyTuning(base, null), Object.assign({}, base, { defaultCapacity: 4 }));
     const o = applyTuning(base, { moveCost: 'free', search: 'quick', spareOut: 'stay', defaultCapacity: '12' });
     assert.equal(o.moveCost, 0);
     assert.equal(o.maxEvaluations, 600000);
     assert.equal(o.timeBudgetMs, 1500);
     assert.equal(o.spareOut, false);
-    assert.equal(o.defaultCapacity, 4, 'ZBM: removed, fixed at 4 whatever the tuning says (spec 7.6)');
+    assert.equal(o.defaultCapacity, 4, 'ZBM: removed, fixed at 4 whatever the tuning says');
     assert.equal(o.useTradeCentre, true);
     assert.equal(base.moveCost, 0.08, 'the input is not changed');
 });
@@ -63,7 +60,6 @@ test('Who counts as related: the family tree by default; Thin out gets the goal 
     assert.deepEqual(tuningCull(null), { goal: 'average', kinRule: 'pedigree', pairs: 'normal' });
     assert.deepEqual(tuningCull({ kinRule: 'genes', goal: 'ceiling' }), { goal: 'ceiling', kinRule: 'genes', pairs: 'normal' });
     assert.deepEqual(tuningCull({ kinRule: 'nope', bondBreakCost: 'nope' }), { goal: 'average', kinRule: 'pedigree', pairs: 'normal' });
-    // splitting a bonded pair: Thin out's PAIR_STEPS ids
     for (const id of ['free', 'low', 'high', 'never']) assert.equal(tuningCull({ bondBreakCost: id }).pairs, id);
 });
 
@@ -79,7 +75,7 @@ test('Strand bonus: off on the board unless chosen; Auto mode plans with its own
     assert.equal(auto.strandBonus || 0, AUTO_STRAND_BONUS);
     if (!AUTO_STRAND_BONUS) assert.equal('strandBonus' in auto, false, 'off: Auto mode\'s options as before');
     assert.equal(programmeOptionsFor(settings, 'auto', null, { strandBonus: 'high' }).strandBonus, 0.4);
-    // never Thin out's (a keep value with it lowered Immunity, 2026-10-28)
+    // never Thin out's (a keep value with it lowered Immunity)
     assert.deepEqual(tuningCull({ strandBonus: 'high' }), tuningCull({}));
 });
 

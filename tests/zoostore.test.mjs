@@ -1,7 +1,4 @@
-// ZBM's data kept per zoo (js/mods/zbm/zoostore.js, park.js; release 1 plan Z4a; spec 12): each zoo's data apart, the
-// others carried along unread, the room a zoo may take. With BEAST set to a BEAST checkout the same runs through BEAST's
-// own page store (storecore.js); without it that test is a counted skip, unless CI or BEAST_REQUIRED=1 is set: then it
-// fails (tests/helpers/beast.mjs).
+// With BEAST set, also through BEAST's own page store (tests/helpers/beast.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -17,17 +14,15 @@ import { runSize } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/run
 register('./gameface-loader.mjs', import.meta.url);
 const { install } = await import('../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/park.js');
 
-const A = 'f_01a13bea-4343_01a14659-0001';
-const B = 'f_01a13bea-4343_01a14659-0002';
+const A = 'f_11111111-4343_aaaaaaaa-0001';
+const B = 'f_11111111-4343_aaaaaaaa-0002';
 
-// a zoo's data as the slot keeps it
 const kept = (text, saved = 1) => ({ saved, text });
 // a value's characters as BEAST stores them (storecore.js): what its budget counts
 const beastSize = v => (typeof v === 'string' ? v.length + 2 + (v.match(/["\\]/g) || []).length
     : typeof v !== 'object' ? String(v).length
         : 2 + Object.entries(v).reduce((n, [k, x]) => n + k.length + 4 + beastSize(x), 0));
 
-// a stand-in for mod.store (BEAST's storecore.js handle): `disk` is the slot Lua holds
 function fakeStore(disk) {
     const fns = [];
     const s = {
@@ -47,7 +42,6 @@ function fakeStore(disk) {
 }
 
 let clock = 1000;
-// one page: a zoo's, as the game makes it
 function page(disk) {
     const store = fakeStore(disk);
     const timers = [];
@@ -188,10 +182,9 @@ test('the copy of a text that doesn\'t read takes room, before its first save an
 const WHY = 'With Hondo +2';
 const run = (i, name = 'Zuri') => ({ v: 1, species: 'Cheetah', kind: 'auto', at: 70 + i, start: 1000 * i, end: 1000 * i + 300, ended: 'done',
     before: { pairs: 12, best: 'Hondo × Zuri' }, after: { pairs: 14, best: 'Hondo × Zuri' },
-    moves: Array.from({ length: 12 }, (_, k) => ({ guid: `01a14659-4343-7274-b48f-${i * 100 + k}`, name, sex: 1, from: 'Cheetah 01', to: 'Cheetah 02', stage: 'breed', why: WHY, offspring: 0.76, top: 0.9, chance: 0.0833, state: 'moved' })) });
+    moves: Array.from({ length: 12 }, (_, k) => ({ guid: `aaaaaaaa-1111-2222-3333-${i * 100 + k}`, name, sex: 1, from: 'Cheetah 01', to: 'Cheetah 02', stage: 'breed', why: WHY, offspring: 0.76, top: 0.9, chance: 0.0833, state: 'moved' })) });
 const runs = (n, name) => Array.from({ length: n }, (_, i) => run(i, name));
 const AUTO = { Cheetah: { auto: true, every: 3, next: 843 } };
-// a visit to a zoo: its history set, saved; what it then has
 async function visit(disk, key, history) {
     const p = open(disk, key);
     if (history) p.zoo.data().runs = history;
@@ -249,7 +242,7 @@ test('names outside ASCII are measured as they are stored', async () => {
 
 test('zoos opened once and left, each with more history than fits: no save is refused; the one saved longest ago gives up its oldest runs', async () => {
     const disk = { slot: {} };
-    const keys = Array.from({ length: 20 }, (_, i) => `f_01a13bea-4343_zoo${i}`);
+    const keys = Array.from({ length: 20 }, (_, i) => `f_11111111-4343_zoo${i}`);
     const has = key => JSON.parse(disk.slot.zoos[key].text);
     let partly = 0;
     for (const [i, key] of keys.entries()) {
@@ -257,7 +250,6 @@ test('zoos opened once and left, each with more history than fits: no save is re
         const v = await visit(disk, key, runs(200));
         assert.ok(v.room >= MIN_ROOM && historySize(disk)(key) <= v.room, `${key}: ${historySize(disk)(key)} of ${v.room}`);
         assert.ok(v.runs[v.runs.length - 1].moves, 'its newest run whole');
-        // the others: changed from the one saved longest ago on, each emptied before the next is touched
         const changed = keys.slice(0, i).filter(k => disk.slot.zoos[k].text !== before.zoos[k].text);
         const withRuns = keys.slice(0, i).filter(k => JSON.parse(before.zoos[k].text).runs.length);
         assert.deepEqual(changed, withRuns.slice(0, changed.length));
@@ -273,7 +265,6 @@ test('zoos opened once and left, each with more history than fits: no save is re
     assert.ok(keys.every(k => has(k).species.Cheetah.auto), 'every zoo keeps its settings');
     assert.ok(partly > 3, `only as far as needed: ${partly} times the last one touched kept some runs`);
     assert.equal(has(keys[0]).runs.length, 0);
-    // the first zoo opened again: it has room again
     const back = await visit(disk, keys[0], runs(200));
     assert.ok(back.runs.length > 50);
     assert.equal(has(keys[0]).runs.length, back.runs.length);
@@ -281,7 +272,7 @@ test('zoos opened once and left, each with more history than fits: no save is re
 
 test('eight zoos played in turn: none refused, and no zoo starves', async () => {
     const disk = { slot: {} };
-    const keys = Array.from({ length: 8 }, (_, i) => `f_01a13bea-4343_zoo${i}`);
+    const keys = Array.from({ length: 8 }, (_, i) => `f_11111111-4343_zoo${i}`);
     for (let round = 0; round < 12; round++) {
         for (const key of keys) {
             const v = await visit(disk, key, runs(80));
@@ -346,7 +337,7 @@ const BEAST = beast([STORECORE], 'skipped: 0 of 1 compared (set BEAST to a BEAST
 test('through BEAST\'s own page store: two zoos come back the same, and a full slot is within BEAST\'s budget', { skip: BEAST.skip }, async () => {
     assert.ok(BEAST.ok, BEAST.why);
     const { createStores, parse, serialise } = await import(pathToFileURL(path.join(BEAST.root, STORECORE)).href);
-    let text = '{}';   // what BEAST's Lua holds
+    let text = '{}';
     async function beastPage(key) {
         const stores = createStores({
             trigger(line) {
@@ -372,7 +363,6 @@ test('through BEAST\'s own page store: two zoos come back the same, and a full s
     const before = JSON.parse(JSON.stringify(a.data()));
     assert.deepEqual((await beastPage(A)).data(), before);
     assert.deepEqual((await beastPage(B)).data(), { runs: [run(3)], x: 'ok' });
-    // a full slot, as BEAST counts it
     for (let i = 0; i < 12; i++) {
         const z = await beastPage(`f_hub_full${i}`);
         z.data().runs = runs(200, i % 2 ? 'Zuri' : 'Шура');

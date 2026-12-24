@@ -1,5 +1,4 @@
-"""The bare-global check goes red on a planted bare global and green on a clean file (release 1
-plan Z0: shown red before it's trusted green).
+"""The bare-global check goes red on a planted bare global and green on a clean file.
 
 usage: python tests/test_check_globals.py [LUAC]   (default luac5.3; locally cobra-tools' luac.exe)
 """
@@ -16,14 +15,12 @@ local M = module(...)
 M.Go = function() return pcall(function() end) end
 """
 
-# a bare global after module(...) (print), and one inside a function (os)
 PLANTED = """local global = _G
 local M = module(...)
 print("bare after module")
 M.Go = function() return os.time() end
 """
 
-# _G and module are fine before module(...), not after
 LATE_G = """local M = module(...)
 local g = _G
 """
