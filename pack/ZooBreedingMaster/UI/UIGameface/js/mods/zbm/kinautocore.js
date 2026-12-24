@@ -1,16 +1,11 @@
-// Auto mode, one species at a time: on the schedule the player chose on the
-// Species board, Thin out (if chosen) and then the species' Breeding
-// programme are worked out with the settings saved for it, and the moves
-// run one at a time like the board's Execute (kinauto.js). Pure, no game
-// imports (Node tests). Design: docs/DESIGN-autopilot.md section 16.
+// Auto mode's plan for one species: Thin out (if chosen), then the breeding
+// programme, with the settings saved for it.
 //
 // Never moved by Auto mode: animals the player marked "hands off", pregnant
 // females, animals on the move. The player's own moves hold nothing: Auto
-// mode places those animals like any other (the developer, 2026-10-27: an
-// escaped animal put back anywhere was left there for 2 years; "hands off"
-// is the way to keep one). Animals Auto mode sent to the trade centre stay
-// there (the programme never brings them back), so Thin out and the
-// programme can't trade an animal back and forth.
+// mode places those animals like any other. Animals Auto mode sent to the
+// trade centre stay there (the programme never brings them back), so Thin out
+// and the programme can't trade an animal back and forth.
 //
 // Why it settles: on a zoo that does not change, the programme's plan only
 // ever raises its own score (every move it keeps gains something), and
@@ -38,7 +33,7 @@ export const SPECIES_DEFAULTS = Object.freeze({
     fill: 'balanced',           // Thin out's fill level (FILL_STEPS)
 });
 
-// The search budget of one run (the board's Breeding programme uses the same).
+// The search budget of one run.
 export const AUTO_SEARCH = Object.freeze({ maxEvaluations: 3000000, timeBudgetMs: 6000 });
 
 export const AUTO_LIMITS = Object.freeze({
@@ -48,11 +43,10 @@ export const AUTO_LIMITS = Object.freeze({
     waiveGain: null,            // ... unless it moved only once in that time and moving it again
                                 // gains this much (pair-value units, e.g. 0.1: a young better
                                 // pair taking over a pack from an older one), never back where it
-                                // came from. null: off (the simulator, 2026-10-28: no gain in
-                                // the herd; input.waiveGain turns it on for a run)
+                                // came from. null: off (in simulations it gained the herd
+                                // nothing; input.waiveGain turns it on for a run)
     growUpYears: 0.5,           // young this close to growing up count as breeders. 0: off;
-                                // youth is left alone until it is grown (the developer,
-                                // 2026-10-19: young were sent to the trade centre)
+                                // youth is left alone until it is grown
     reversalYears: 1,           // a move back to where it left within this counts as a reversal
     reversalsToStop: 2,         // that many reversals in the window: Auto stops for the species
     settleMs: 60000,            // after a zoo loads: watch this long first
@@ -82,12 +76,12 @@ export function normalizeSpecies(raw) {
 }
 
 // The strand bonus Auto mode plans with (kinprogramme.js strandBonus; the
-// fine tuning's "Strand bonus" overrides it). 0: off, the board's plans.
+// fine tuning's "Strand bonus" overrides it). 0: off.
 export const AUTO_STRAND_BONUS = 0;
 
-// The programme's options for these settings (the board's programmeOptions
-// with the same slider step, trade switch and make-up, Auto mode's strand
-// bonus, and the player's fine tuning, kinprogtune.js). Auto mode's own: in
+// The programme's options for these settings: the slider step, trade switch
+// and make-up, Auto mode's strand
+// bonus, and the player's fine tuning (kinprogtune.js). Auto mode's own: in
 // a pack a broken bond costs the litters its mourning loses (packMourn; the
 // player's "Splitting a bonded pair" keeps the flat cost), and the animals
 // in their cooldown that may move once more for cooledCost each (cooled:
@@ -160,7 +154,7 @@ export function locksOf(model, species, view, waiveGain = AUTO_LIMITS.waiveGain)
 //      Auto mode must not move pinned (and the ones just sent away).
 //
 // input: { model, species, info, destinations, assignments, settings
-//          (normalizeSpecies), ratio (the board's make-up choice), view
+//          (normalizeSpecies), ratio (the make-up choice), view
 //          (kinautoledger ledgerView), tradeFree (places left at the trade
 //          centre, null: unknown), tune (the fine tuning, kinprogtune.js:
 //          its Breeding goal and kin rule also decide how Thin out culls),
@@ -220,8 +214,7 @@ export function prepareAutoRun(input) {
 // Where only the leader of a sex mates (the game's mating rules,
 // info.leaderMale / leaderFemale) and the eldest leads, an adult of that sex
 // that can no longer breed (too old, or infertile) leads its group and so
-// blocks every younger one: old African wild dogs led three of four packs
-// and none bred (2026-10-27). -> those adults, in habitats where an adult of
+// blocks every younger one. -> those adults, in habitats where an adult of
 // the species can still breed (a group of old ones only is left alone).
 export function leaderBlockers(model, species, info) {
     const sexes = [];
@@ -245,10 +238,9 @@ export function leaderBlockers(model, species, info) {
 
 // The zoo with the species' young that grow up within `years` shown as
 // adults, so the programme places them as breeders (away from a parent)
-// before they can breed. Also an adult in looks that is not yet of age (the
-// game reports it infertile until then: a leopard of 2.3, mature at 2.5,
-// was sent away as "not breeding", 2026-10-26). The same model when there
-// are none.
+// before they can breed. Also an adult in looks that is not yet of age, which
+// the game reports as infertile until then (a leopard of 2.3, mature at 2.5):
+// it would be sent away as "not breeding". The same model when there are none.
 export function projectGrownUp(model, species, info, years) {
     const facts = (model && model.speciesFacts && model.speciesFacts[species]) || {};
     const ages = (info && info.fertilityAges) || {};
@@ -274,9 +266,8 @@ export function projectGrownUp(model, species, info, years) {
 
 // A species with habitats assigned to it is planned in those: the programme
 // moves none of it into another habitat, though the ones living there may
-// stay or leave. So a pen the player stocked by hand and never assigned was
-// emptied: Matla, alone in the owner's new pen until his mate came, went to
-// Wild Dog 02 (2026-10-28). For Auto mode's run an unassigned habitat where
+// stay or leave. That would empty a pen the player stocked by hand and never
+// assigned. So for Auto mode's run an unassigned habitat where
 // only this species lives (adults or young; not an exhibit, nobody of
 // another species, one of it living there now: an empty habitat is not
 // used) counts as one of its places: its animals stay, the programme may
@@ -350,7 +341,7 @@ export function finishAutoRun(input, prep, programme) {
     // (young about to grow up count as breeders here, so the programme can
     // place them in another group before they can breed with a parent; but
     // youth is left alone otherwise: a juvenile never goes to the trade
-    // centre, the developer 2026-10-19)
+    // centre)
     for (const m of (programme && programme.moves) || []) {
         const a = model && model.animals.get(String(m.id));
         if (a && a.juv && m.to === TRADE) {
@@ -451,9 +442,7 @@ function keepCarriers(input, out) {
 // paired. A species that breeds in one season of the year
 // (info.breedingSeasons; African wild dogs: summer) has one chance a year:
 // broken up just before the season or in it, the group loses that year's
-// young. The 15-year simulation of 2026-10-28 lost every first-summer litter
-// (Auto mode's first run made young of 1.1 the new leaders, under age until
-// the autumn), worth 1.2 points at year 15.
+// young.
 
 // The species' breeding season on the park's calendar: info.breedingSeasons
 // (one flag per season of the calendar year, as TimeOfMonth:Season(): 0 is
@@ -487,10 +476,9 @@ function leaderSexes(info) {
 // The species' fertility ages, and the wait between a mother's litters
 // (info.interBirthYears: the game's InterBirthYears, African wild dog 1.0,
 // spotted hyena 0.95, Plains zebra 0.917) with each mother's youngest young
-// (its age). The wait counts from the birth: no dog mother in the saves of
-// 2026-10-28 littered two summers running (16 of 16 gaps 1.85 years or
-// more), and no pack whose leader female had young the summer before bred.
-// Unknown: no wait counted.
+// (its age). The wait counts from the birth: in real saves no African wild
+// dog mother littered two summers running (16 of 16 gaps were 1.85 years or
+// more). Unknown: no wait counted.
 function fertilityAgesOf(input) {
     const { model, species, info } = input;
     const facts = (model && model.speciesFacts && model.speciesFacts[species]) || {};
@@ -645,9 +633,8 @@ function placesText(model, habs) {
 // females pregnant). Earlier in the year only where the group would then
 // have no breeding pair by the season (a new leader not of age by then, or
 // none left), even if the one leaving would lead another: whether a moved
-// leader's old bond lets it breed there is not known, and moving a pair
-// together cost it the season in the simulation (2026-10-28: 2.8 first-summer
-// litters kept against 1.7 with that exception). Those moves wait until the
+// leader's old bond lets it breed there is not known, and in simulations
+// moving a pair together cost it the season. Those moves wait until the
 // season has passed (the next run plans again). A group left with nobody of
 // a leading sex is held only from 12 months less the season and one run's
 // interval before it (wild dogs on a run a season: 6 months), so the run
@@ -655,14 +642,11 @@ function placesText(model, habs) {
 // good (a new pen a pair is to move to stays empty a season at most); a new
 // leader not of age or a mother still in her wait is over by the next
 // season anyway. Such a hold keeps the other breeding pairs its change links
-// together too (leaderChanges; the owner's pen, 2026-10-29: Jabarl was to
-// lead Wild Dog 02 with Thembile, held in 03, and left Mapalo mourning in
-// 05+ for an empty 02, so neither bred): their mate left behind would lose
+// together too (leaderChanges): their mate left behind would lose
 // the season for a change that waits. A group that does not breed in the
 // season changes now, its part of a held change too (a leader joining a
 // held pack waits there to be promoted): its mourning costs no litter, and
-// later it would (the simulator, 2026-10-29: holding those too, -0.9 ± 0.7
-// at year 15). The rest of the run (Thin out, the young, the others) goes
+// later it would. The rest of the run (Thin out, the young, the others) goes
 // as planned.
 function seasonHold(input, out) {
     const { model, species } = input;
@@ -794,8 +778,7 @@ function stageRestructures(input, out) {
 // habitat that would then be over the limit are dropped too: first those of
 // the sex over it, the newest first, then anything else coming in (a female
 // joining two males, the young following her), until it fits or nothing
-// more is coming in. Two male leopards ended up together that way
-// (2026-10-26). A habitat already over the limit gets nobody new; Thin out
+// more is coming in. A habitat already over the limit gets nobody new; Thin out
 // sends the extra ones away (or names the ones it must keep,
 // overLimitNotes).
 function keepGameLimits(input, out) {
@@ -869,8 +852,8 @@ function overLimitNotes(input, out) {
 // One adult male per group (the game's own limit, rule.oneMale: Sable
 // antelope, Plains zebra; or a harem make-up): a male the run brings into a
 // habitat waits until the adult male leaving it has gone. Keepers carry
-// each move in their own time; a late one left two males in one habitat and
-// none in the other (2026-10-23). Two males trading places: the first of
+// each move in their own time, and a late one would leave two males in one
+// habitat and none in the other. Two males trading places: the first of
 // them in the run goes now, the other once he has left. The waiting moves
 // leave out.moves for out.waits (the runtime runs them later, waitsReady).
 function waitForLeavingMales(input, out) {
@@ -925,8 +908,8 @@ function waitForLeavingMales(input, out) {
 // until the run's newcomers of its sex have arrived there and the others of
 // its sex leaving it have gone, so the one promoted is the one the plan made
 // leader. Keepers carry each move in their own time: with the leader gone
-// first, the eldest still there would lead, perhaps a young one (2026-10-28,
-// Cradle #2's wild dogs). Two leaders trading packs: the first of them in
+// first, the eldest still there would lead, perhaps a young one. Two leaders
+// trading packs: the first of them in
 // the run goes now. The waits carry kind 'leader', at (its habitat) and
 // arrive (the newcomers).
 function waitForNewLeaders(input, out) {

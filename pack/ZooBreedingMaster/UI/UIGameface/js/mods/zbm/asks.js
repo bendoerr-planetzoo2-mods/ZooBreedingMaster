@@ -1,5 +1,4 @@
-// Zoo Breeding Master: the page's questions to its Lua (ZBM.Facts, zbm.facts.lua; release 1 plan Z4): the park's date, a
-// species' rules and places. Pure (Node tests).
+// The page's questions to its Lua (zbm.facts.lua).
 //
 // ask(kind, ...parts) sends "id<TAB>kind<TAB>..." (ZBM_Ask) and promises the answer, or null when Lua gives none within
 // ANSWER_MS of the last sign of life: Lua answers one ask at a time, so a later ask waits for the ones before it.

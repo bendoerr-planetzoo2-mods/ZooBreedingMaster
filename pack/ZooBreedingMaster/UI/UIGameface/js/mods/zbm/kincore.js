@@ -1,7 +1,6 @@
-// Kin: relatedness, inbreeding risk and offspring genetics for PZ2QoL.
-// Pure computations, no game imports, so it runs under Node tests.
+// Relatedness, inbreeding risk and offspring genetics.
 //
-// Input is the snapshot the Lua side (PZ2QoL.Kin) sends:
+// Input is BEAST's park snapshot (herd.js), of which it reads:
 //   { v, seq, scope: 'park' | 'storage',
 //     habitats: [{ id, name, kind: 'habitat' | 'exhibit' }],
 //     animals: [{ id, key, guid, name, species, sex, juv, contra, infertile,
@@ -16,7 +15,7 @@
 //
 // The game itself only ever calls a pair "inbred" when one is the other's
 // parent or they share a parent (CompareMatesPopup.CompareParentsForInbreeding).
-// That tier is 'game'. Kin adds the relatives the game does not flag
+// That tier is 'game'. This adds the relatives the game does not flag
 // (grandparents, aunts/uncles, cousins...) as 'close', using the coefficient
 // of kinship over the known pedigree.
 
@@ -100,9 +99,9 @@ export function normalizeSnapshot(raw) {
         // where it is: 'habitat' | 'trade' | 'transit' | 'quarantine' | 'vet' | 'escaped' | 'other'
         lt: a.lt != null ? String(a.lt) : (a.hab != null && a.hab !== '' ? 'habitat' : ''),
         moving: !!a.moving,
-        // in a transport box (the game's bBoxed); kinboxed.js
+        // in a transport box (the game's bBoxed)
         boxed: !!a.boxed,
-        // sick or injured, and passed quarantine (kinmoves.js, kinquarantine.js)
+        // sick or injured, and passed quarantine
         sick: !!a.sick,
         qReady: !!a.qReady,
         age: typeof a.age === 'number' ? a.age : undefined,
@@ -112,7 +111,7 @@ export function normalizeSnapshot(raw) {
         mates: asArray(a.mates).map(String),
         bond: normalizeBond(a.bond),
         genes: a.genes && typeof a.genes === 'object' ? a.genes : null,
-        // growing up (kinlife.js): a juvenile's adult age and years left
+        // growing up: a juvenile's adult age and years left
         // (undefined when the game did not answer); an adult the group does
         // not accept: 'pop' | 'mat' | 'sex' | 'yes' (null: none, or unknown)
         adultAge: typeof a.adultAge === 'number' && isFinite(a.adultAge) ? a.adultAge : undefined,
@@ -134,7 +133,7 @@ export function normalizeSnapshot(raw) {
             if (!f || typeof f !== 'object') continue;
             const num = v => (typeof v === 'number' && isFinite(v) ? v : null);
             speciesFacts[sp] = { maturity: num(f.maturity), infertility: num(f.infertility), life: num(f.life), collective: f.collective === true };
-            // growing up (kinlife.js): the game's adults per habitat and its
+            // growing up: the game's adults per habitat and its
             // maturation rule ('males' | 'females' | 'all' | 'none'); null: unknown
             const social = f.social && typeof f.social === 'object' && num(f.social.max) != null ? { min: num(f.social.min), max: num(f.social.max) } : null;
             const maturation = ['males', 'females', 'all', 'none'].includes(f.maturation) ? f.maturation : null;
@@ -1007,9 +1006,9 @@ function storedFert(maturity) {
     return { state, yearsLeft: null, yearsToMature: null, elderly: m === 3 || m === 6, forLife: false };
 }
 
-// The player's stored adults of one species, as Lua sends them
-// (Kin.StoredAdults: PZ2QoL_KinStored). They are never put in model.animals
-// (the board, programme, Thin out, badges and alerts all loop over that);
+// The player's stored adults of one species, as Lua sends them.
+// They are never put in model.animals
+// (the programme and Thin out loop over that);
 // only the mate finder looks at them, through withStored().
 // -> { species, animals, anc, error, capped }
 export function normalizeStored(raw) {

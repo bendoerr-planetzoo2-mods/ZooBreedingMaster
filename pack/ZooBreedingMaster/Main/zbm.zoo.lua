@@ -1,23 +1,19 @@
------------------------------------------------------------------------
---  ZBM.Zoo: which zoo is open, as a stable key, so ZBM's data is kept per
---  zoo (release 1 plan Z4a; spec 12.1). The key is PZ2QoL's (its
---  Kin._ZooKey, at d9e56bf), proven in play:
---    Franchise: f_<planet hub GUID>_<zoo GUID>
---    any other: o_<planet hub GUID>_<name, letters and digits>_<hash of the name>
---  An offline park is known by its name: two with one name share their
---  data, and a renamed park starts afresh.
+-- ZBM.Zoo: a key for the open zoo that stays the same, so ZBM's data is kept per zoo. The key is
+-- PZ2QoL's (Kin._ZooKey at d9e56bf):
+--   Franchise  f_<planet hub GUID>_<zoo GUID>
+--   any other  o_<planet hub GUID>_<name, letters and digits>_<hash of the name>
+-- An offline park is known by its name: two with one name share their data, and a renamed park
+-- starts afresh.
 --
---  The key is worked out on BEAST's park tick, under its park guard (the
---  save is loaded by then), tried every RETRY_S until the game knows it,
---  then kept until the park closes. A Franchise zoo waits for both its
---  GUIDs, so it never gets a second key; a park whose mode the game
---  doesn't say is taken as offline after MODE_S.
+-- The key is tried every RETRY_S on BEAST's park tick, under its park guard, until the game knows
+-- it, then kept until the park closes. A Franchise zoo waits for both its GUIDs, so it never gets
+-- a second key. A park whose mode the game doesn't say counts as offline after MODE_S.
 --
---  The zoo's page asks with ZBM_ZooAsk and gets ZBM_Zoo { key } once the
---  key is known; before that it gets no answer and asks again
---  (zoostore.js). No view is kept.
---  State lives in the global ZBMState (BEAST spec 2.46).
------------------------------------------------------------------------
+-- The zoo's page asks with ZBM_ZooAsk and gets ZBM_Zoo { key } once the key is known. Before that
+-- it gets no answer and asks again (zoostore.js).
+--
+-- State is global: the game can rerun this file, which empties its locals (seen in the game).
+
 local global = _G
 local api    = global.api
 local pcall  = global.pcall

@@ -1,8 +1,5 @@
-// Zoo Breeding Master's script on BEAST's hub page: the visit to Animal Storage that brings animals to the zoo (spec 8.2;
-// release 1 plan Z8). ZBM.Fetch (zbm.fetch.lua) opens Storage, knows which animals are wanted and presses the game's Send
-// to Zoo; this page tells it which rows there are, once the list is there, and covers Storage with a card meanwhile.
-// createVisit takes everything it needs, so Node tests it. And Find a habitat's button in Storage's panel (spec 8.5;
-// storagesend.js), through BEAST's component hook.
+// Entry on the hub page, loaded by BEAST: the page's part of a visit to Animal Storage (zbm.fetch.lua), and Find a habitat's
+// button (storagesend.js). In a visit it tells Lua which rows Storage's list has, and covers Storage with a card meanwhile.
 //
 //   Lua -> page  ZBM_Visit(id, "species=n,species=n")   Storage is being opened for these animals
 //   page -> Lua  ZBM_VisitRows "id<TAB>slot,slot,..."   every row that could be sent
@@ -15,7 +12,7 @@ import { PANEL_ROOT, createSendButton } from './storagesend.js';
 const NAME = 'ZooBreedingMaster';
 // what the game's own Send to Zoo refuses or treats as a group: a shoal, one on its way, one listed on the Market
 export const VISIT_FIELDS = Object.freeze(['isShoal', 'isMoving', 'auctionTimerSeconds']);
-export const STEADY_MS = 1000;      // the list is read by Lua only when it has not changed for this long (spec 10.3)
+export const STEADY_MS = 1000;      // the list is read by Lua only when it has not changed for this long
 export const GIVE_UP_MS = 15000;    // no list by then: back to the zoo
 export const ROWS_SHOWN = 6;        // species named on the card; more are one line
 

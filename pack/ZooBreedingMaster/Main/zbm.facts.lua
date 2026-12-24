@@ -1,38 +1,30 @@
------------------------------------------------------------------------
---  ZBM.Facts: what the planner needs from the game besides the herd
---  (BEAST's park fetch gives that): the park's date, and for a species its
---  group and mating rules, the habitats it may go to and their room
---  (release 1 plan Z4; spec 10.1). The reads are PZ2QoL's (its Kin
---  Destinations, SpeciesInfo, AutoGate and StoredAdults, pz2qol.kin.lua at
---  d9e56bf), so the planner gets the facts it was tuned on.
+-- ZBM.Facts: what the planner needs from the game besides the herd. The reads are PZ2QoL's
+-- (pz2qol.kin.lua and pz2qol.storagesend.lua at d9e56bf), so the planner gets the facts it was
+-- tuned on.
 --
---  The zoo's page asks "id<TAB>kind[<TAB>...]" (event ZBM_Ask):
---    zoo                          the date, the trade centre's room
---    stored   <species, comma separated>: the GUIDs of the player's stored
---             adults of each, the ones ZBM.Fetch could bring here
---    stock    <species>: those of one species that breed, as the planner
---             reads animals: name, sex, stage of life, genes, parents, and
---             their ancestors' parents. The game says no age
---    species  <species> <animal's entity id> <habitats, comma separated>
---             the habitats: the species' own and those set aside for it;
---             those the game allows it into are added
---    place    <animal's entity id>: Find a habitat's facts for one animal
---             sent from storage, as PZ2QoL's StorageSend.Facts
---             (pz2qol.storagesend.lua at d9e56bf): where it is, its
---             parents' habitats, and each finished habitat: allowed,
---             reachable, too crowded, its animals and those of its species
---  and gets JSON in parts: ZBM_Answer(id, part, parts, text).
+-- The zoo's page asks "id<TAB>kind[<TAB>...]" (ZBM_Ask) and gets JSON in parts:
+-- ZBM_Answer(id, part, parts, text). The kinds:
+--   zoo      the date and the trade centre's room
+--   stored   <species, comma separated>
+--            the GUIDs of the player's stored adults of each that ZBM.Fetch could bring here
+--   stock    <species>
+--            its stored breeders: name, sex, stage of life, genes, parents and their ancestors'
+--            parents. The game gives no age
+--   species  <species> <animal's entity id> <habitats, comma separated>
+--            its group and mating rules, and the habitats it may go to with their room. The
+--            habitats asked for are its own and those set aside for it; those the game allows it
+--            into are added
+--   place    <animal's entity id>
+--            for one animal sent from storage: where it is, its parents' habitats, and for each
+--            finished habitat whether it is allowed, reachable and too crowded, its animals and
+--            those of its species
 --
---  Work: on BEAST's park tick, under its park guard, one step every
---  EVERY_FRAMES frames: the game's species tables (once a session), the
---  habitats a species may go to, its rules, the room of AREA_BATCH
---  habitats, the conception table, STORED_BATCH stored adults, one animal
---  and then AREA_BATCH habitats for it (place), the text.
---  PZ2QoL did an ask in one frame. BEAST switches off a tick over twice its budget on
---  20 of 30 runs; one in three can't reach that.
---  Only reads. A step that fails leaves its part out (tOut.errors says so).
---  State lives in the global ZBMState (BEAST spec 2.46).
------------------------------------------------------------------------
+-- Only reads, one small step every EVERY_FRAMES frames on BEAST's park tick: BEAST switches off a
+-- tick that takes over twice its budget in 20 of 30 runs, and a tick that works in one run of
+-- three can't. A step that fails leaves its part out, and tOut.errors says so.
+--
+-- State is global: the game can rerun this file, which empties its locals (seen in the game).
+
 local global   = _G
 local api      = global.api
 local pcall    = global.pcall
@@ -430,8 +422,8 @@ end
 -- database: the prepared statements "Animals" GetDesiredPopulationSizes
 -- (Requirements_GroupComposition) and GetMatingRules (Social_MatingRules),
 -- run the way the game's own Lua runs its queries (GetPreparedStatementInstance,
--- BindComplete, Step, GetAllResults). The Lua API itself carries neither
--- (PZ2QoL's trace, 2026-10-17). Read once per session; nothing found is
+-- BindComplete, Step, GetAllResults). The Lua API itself carries neither.
+-- Read once per session; nothing found is
 -- not kept, so a later ask tries again. F.sDbStatus says how the last
 -- read went ("ok", or what failed), for the Breeding programme's notes.
 -- The space rule comes the same way (GetAnimalSpaceRequirements,

@@ -1,7 +1,4 @@
-// Zoo Breeding Master: the pane above a species' runs (spec 6.6), whatever its goal. How near the herd is to young with 100%
-// in all four genes: how many of its Vitality and Longevity genes are full, and its best pairs' chance of such a young. And
-// its young's expected average, with its highest and lowest pair. The planner's own measures (kinstrands.js, explain.js),
-// on the herd as it is now. No game imports, so Node tests it.
+// The pane above a species' runs. Its measures are the planner's own (kinstrands.js, explain.js).
 import { breedingPairsIn, pairFigures } from './explain.js';
 import { Sex, strandGood } from './kincore.js';
 import { TRADE } from './kinboardcore.js';

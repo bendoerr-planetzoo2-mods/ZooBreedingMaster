@@ -1,7 +1,7 @@
-/* Zoo Breeding Master's page (spec 3; release 1 plan Z4), on BEAST's shared classes (fieldkit.css, DESIGN.md "The Keeper's
-   Ledger"). Boxes in rem, text in em; a colour from a variable in per-side longhands; every box says display: flex
-   (Gameface's divs are blocks); no ellipsis (ui.js cuts text). The species list, the search field, the on/off toggle and
-   the scrollbar are the game's as Trade Center Master draws them (its tcm.css gives the game's files for each) */
+/* The mod's pages, on BEAST's shared classes (its fieldkit.css and DESIGN.md). Boxes in rem, text in em. Write each side of a
+   border with a variable color out, give every box display: flex (Gameface's divs are blocks), and use no ellipsis (ui.js
+   cuts text). The species list, the search field, the on/off toggle and the scrollbar are the game's, as Trade Center Master
+   draws them (its tcm.css names the game's files) */
 
 /* a width or height includes its padding and edge: the game's boxes don't by themselves (content-box), and its css gives
    no rule for all of them. Every class here with both, BEAST's rows and headings in our tables too */
@@ -1198,7 +1198,7 @@
   display: flex;
 }
 
-/* ----- Find a habitat (storagesend.js, spec 8.5). In Animal Storage's panel: the game's own Button under its Send to Zoo,
+/* ----- Find a habitat (storagesend.js). In Animal Storage's panel: the game's own Button under its Send to Zoo,
    in a row with the reason it can't be pressed now (PZ2QoL's pz2qol_storagesend.css: its gap, the note's size) */
 .ZBM_sendRow {
   display: flex;

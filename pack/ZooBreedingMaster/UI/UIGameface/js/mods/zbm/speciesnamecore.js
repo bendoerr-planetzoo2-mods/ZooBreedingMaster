@@ -1,8 +1,7 @@
-// Species display names, pure (no game imports, so node tests can load it).
+// Species display names.
 // The game's own name for a species is the text symbol Animal_<SpeciesId>
-// (e.g. [Animal_Warthog_Common]); speciesnames.js plugs in the game's
-// Localisation.js. Without a translation the internal id is shown with
-// spaces ("Warthog Common"), as before.
+// (e.g. [Animal_Warthog_Common]). Without a translation the internal id is
+// shown with spaces ("Warthog Common").
 
 // '[Animal_Warthog_Common]' | 'Animal_Warthog_Common' | 'Warthog_Common' -> 'Warthog_Common'
 export function speciesId(raw) {

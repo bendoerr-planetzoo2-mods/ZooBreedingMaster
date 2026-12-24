@@ -1,103 +1,23 @@
 // Breeding programme: the best layout of one species' breeders across its
-// habitats, for genetics. Pure, no game imports (Node tests).
+// habitats. The same zoo and options give the same plan, unless the time cap
+// cuts the search short.
 //
-// Objective (higher is better), summed over the habitats:
-//   + each breeding pair's value: expected young (the mean of the predicted
-//     fertility, immunity, size and longevity, by the game's own gene
-//     formula) x the chance of conception (the game's own probability, by
-//     fertility grade) x how long the pair can breed (fertile years left of
-//     the one that ages out first; old or infertile animals are not
-//     breeders). With the goal 'ceiling' the young plus perfectWeight x the
-//     chance of a 100% young (kinstrands.js perfectChance; what sells near
-//     the top, the owner 2026-11-30), and a held pair of the needed-strands
-//     guard (kinstrands.js perfectState) gets holdBonus, so it is placed
-//     together. With the strand bonus (strandBonus,
-//     Auto mode) the young plus its expected copies of the herd's best Size
-//     and Longevity strands while they are rare (kinstrands.js strandTargets)
-//   - relatives living together: a related, fertile male-female pair in one
-//     habitat is a heavy penalty, so the search removes it
-//   - adults over the habitat's room, breeders over the group make-up
+// A layout's score, summed over the habitats:
+//   + each breeding pair: its young's expected genes x the chance of
+//     conception x how long the pair can breed, and the goal's and the
+//     strand bonus
 //   + a little per distinct family line (room to swap partners later)
-// minus the cost of the moves: each moved animal, joining an established
-// group, separating monogamous mates (they mourn).
+//   - related fertile pairs living together, adults over the habitat's room,
+//     breeders over the group make-up
+//   - the moves, joining an established group, parting monogamous mates
 //
-// Monogamous mates living together pair only with each other, as the game
-// lets them (groupPairs); a breeder whose monogamous mate does not breed
-// pairs with no one while they share a habitat.
-//
-// Group make-up (groupRule): m males with f females. 1:1 pairs, 1:3 a male
-// with three females, 1:any a harem (one breeding male per habitat), any:1
-// one breeding female per habitat, or mixed groups (every female with her
-// best unrelated male). First found: the player's choice for the species,
-// packs where only the leader male and the leader female mate (below), the
-// game's most of each sex per habitat (its mixed-group limits), a harem
-// where only the leader male mates (info.leaderMale), one breeding female per
-// habitat where only the leader female mates (info.leaderFemale; she counts
-// once, with one male), the game's own social groups for
-// the species, the mating system. In a habitat each male breeds with up to
-// f/m females (each female with up to m/f males) and the pairs are the best
-// possible set (maxWeightPairs, exact). Breeders beyond what the other sex
-// needs (1:3 with 4 females: 2 males) or over the game's most per sex are a
-// penalty, so the surplus moves on, and open places draw breeders in from
-// the trade centre and from other habitats' surplus.
-//
-// Packs (rule.pack): where the game lets only the leader male and the leader
-// female mate (both leader flags: African wild dog, grey wolf, small-clawed
-// otter, Eurasian beaver, siamang, golden lion tamarin) a habitat has one
-// breeding pair, its leaders: per sex the leader now (the game's alpha flag)
-// while it stays, else the eldest adult of that sex there (the game promotes
-// the eldest, Social_LeadershipRules; packLeaders). Only that pair scores,
-// and only it counts as related; the other adults are pack members that take
-// room. So a strong animal that does not lead breeds nothing, and the search
-// moves it where it leads, with the ones that would lead instead moved out
-// (installLeaders). Non-breeding adults stay (no make-up places to fill); an
-// old one that would lead blocks its pack (Auto mode sends it away first,
-// kinautocore.js leaderBlockers). Until 2026-10-28 a pack counted as 1:1
-// pairs: Cradle #2's four wild dog packs of 5 to 9 were planned as many
-// pairs, while the eldest led them and their young would average 55-68 in a
-// herd averaging 69.
-//
-// Habitat room (adults of this species) comes from the species' social
-// maximum and the habitat's space (the game's rule: space for the first
-// animal and for each one more, habitatCapacity). The young living there
-// keep their places (2026-10-28; until then they did not count, the
-// developer 2026-10-19). Young waiting at the trade centre go back to a
-// habitat (option youngBack): their mother's, else their father's, else
-// the one with the most room. The programme never sends a juvenile to the
-// trade centre.
-//
-// Non-breeding adults (contraception, infertile, too old) don't breed, but
-// they fill the make-up's places (option spareOut, on by default; developer
-// 2026-10-19: a 1:1 Eurasian lynx habitat kept a contracepted second male
-// for ever). The search places the breeders as if those places were free;
-// then each habitat keeps only as many non-breeders of each sex as the
-// make-up still has room for (contraception first, then the best genes)
-// and sends the rest to the trade centre (keepSpares). A pregnant, pinned or
-// away animal, and any with a mixed make-up, stays and counts as before.
-//
-// Breeders waiting at the trade centre (bought, or sent there) count as
-// breeders with no group: the search may bring them into a habitat
-// (option useTradeCentre, on by default).
-//
-// Pregnant breeders are pinned where they are (she can't be sold and has to
-// give birth first): they still count in their group and can anchor it (the
-// search brings partners to her), but no step ever moves one. Each pregnant
-// female gets contraception advice (contraceptionAdvice, below).
-//
-// Search (solveLayout), the same answer every time for the same zoo:
-//   - few breeders (up to exactLimit layouts): every layout is scored, the
-//     best wins (ties: fewer moves);
-//   - more: local search from the current layout (move one breeder, swap
-//     two, move a male and a female together into a habitat) and each sex
-//     placed at once given the other (reassign: an exact assignment of the
-//     plentiful sex to the habitats' room and partners); then rounds of a
-//     kick (one or two breeders of the scarce sex, often a group's head,
-//     moved at random and the rest placed again around them) or a ruin and
-//     recreate (the breeders of one or two habitats, or a few at random,
-//     taken out and put back where they do the most good, a male and a
-//     female as a new group). Simulated annealing decides whether to keep
-//     each round, and the best layout seen is kept. A seeded random source,
-//     an evaluation budget, and a time cap as a safety net.
+// Non-breeding adults (contraception, infertile, too old) fill the make-up's
+// places. The breeders are placed as if those were free, and then each habitat
+// keeps only the non-breeders the make-up still has room for (keepSpares).
+// Pregnant breeders never move, but count in their group. The programme sends
+// no juvenile to the trade centre, and takes those waiting there back to a
+// habitat.
+
 // One line for the detailed log: the make-up, its limits and each group
 // (`kin prog_*_done`: the room and targets the plan was made with).
 export function programmeLogData(r) {
@@ -112,7 +32,7 @@ export function programmeLogData(r) {
 
 // The deep engine (opts.engine 'deep', solveDeep below) runs the same steps
 // from many starts after the Classic plan, with exact repairs; the player
-// picks how many starts and how long (the board's Optimiser options).
+// picks how many starts and how long (kinprogdeep.js).
 // Then every move the result does not need is undone (an equal layout with
 // fewer moves wins). A habitat's score is cached by who lives there, and a
 // step only scores again the habitats it changes. Checked against every
@@ -127,10 +47,9 @@ export const PROGRAMME_DEFAULTS = Object.freeze({
     // the best expected young, 'ceiling' for the most 100% young
     goal: 'average',
     // 'ceiling': a 100% young is worth this much expected young (0..1 units):
-    // a pair's young + perfectWeight x its chance of a 100% young. 2: in a
-    // simulation of the owner's gazelles (12 paired seeds, 25 years,
-    // 2026-11-30) 0.5, 1, 2 and 10 all gave 2-2.6x the 100% young of 6efe7e8;
-    // 2 the most expected ones with the smallest dip in the herd's average
+    // a pair's young + perfectWeight x its chance of a 100% young. 2: of 0.5,
+    // 1, 2 and 10 it gave the most expected ones in simulations, with the
+    // smallest dip in the herd's average
     perfectWeight: 2,
     // 'ceiling': a pair held by the needed-strands guard, over its value
     // (below the room and make-up penalties, so it never breaks them)
@@ -151,15 +70,13 @@ export const PROGRAMME_DEFAULTS = Object.freeze({
     relatedPenalty: 2,       // per related fertile pair living together
     // Room and make-up are hard limits in practice: each penalty is well
     // above the best pair's value (0..1) and the line bonus, so no layout
-    // gains by going over (2026-10-18: 1 let a third Sumatran tiger in once
-    // Best genetics had no move cost).
+    // gains by going over. 1 is too low: Best genetics has no move cost.
     overCapacityPenalty: 2,  // per adult over capacity
     structurePenalty: 2,     // per breeder over the group make-up or the game's most per sex
     lineBonus: 0.01,         // per distinct family line in a habitat (future flexibility; not in packs)
     // packs: an animal sent to the trade centre, over the move's cost: more
     // than joining another pack, so one that must make way for new leaders
-    // stays in the zoo where a pack can take it (2026-10-28: with moves free,
-    // Cradle #2's young wild dogs went to the trade centre); one with under
+    // stays in the zoo where a pack can take it; one with under
     // packKeepYears of breeding left the other way round (a third of it to
     // join another pack: it goes while it can be traded, as Thin out's
     // retireYears)
@@ -169,15 +86,14 @@ export const PROGRAMME_DEFAULTS = Object.freeze({
     // litters the mourning mate loses, mournWeight x the pair value of the
     // pack it leads in the plan per year of mourning (info.mourningSeasons,
     // else 4 seasons); nothing when it won't lead. Who mourns: 'both' (the
-    // one that moves too; the game's rule is not known, and the simulator
-    // kept its litters either way), or 'stayer' (the mate left behind, or
+    // one that moves too; the game's rule is not known, and in simulations
+    // this kept the litters either way), or 'stayer' (the mate left behind, or
     // when both leave, the one moved second: Auto mode moves the one that
-    // leads first; lost as many litters as before if movers mourn too).
+    // leads first; it saves no litters if movers mourn too).
     // interbirth: a pack whose leader female has
     // young under this many years old skips a year of that anyway (an
-    // African wild dog mother never litters two summers running, the saves
-    // 16 of 16), so one year less is lost. 0: off (the simulator lost more
-    // litters with it: 3.3 against 1.1 in 15 years, 2026-10-28)
+    // African wild dog mother doesn't litter two summers running), so one
+    // year less is lost. 0: off (with it on, simulations lost more litters)
     packMourn: false,
     mourner: 'both',
     mournWeight: 0.5,
@@ -218,7 +134,7 @@ export const PROGRAMME_DEFAULTS = Object.freeze({
 
 // "Fewer moves <-> Best genetics": the optimiser's cost per moved animal
 // (and for joining an established group: the default unless given). Best
-// genetics counts no move cost at all (developer, 2026-10-18); a move that
+// genetics counts no move cost at all; a move that
 // gains nothing is still undone at the end. The board's slider and Auto
 // mode's setting.
 export const PROGRAMME_STEPS = Object.freeze([
@@ -227,7 +143,7 @@ export const PROGRAMME_STEPS = Object.freeze([
     Object.freeze({ label: 'Balanced', cost: 0.04 }),
     Object.freeze({ label: 'Best genetics', cost: 0, outsider: 0 }),
 ]);
-export const PROGRAMME_DEFAULT_STEP = 3; // Best genetics (developer, 2026-10-18)
+export const PROGRAMME_DEFAULT_STEP = 3; // Best genetics
 
 const MATING = new Set(['monogamy', 'polygyny', 'polyandry', 'mixed']);
 const EPS = 1e-9;
@@ -400,8 +316,9 @@ export function groupRule(info = {}, choice = 'auto') {
     }, caps.male > 0 && Math.floor(caps.male) === 1 ? { oneMale: true } : {}, gameLimits(info, caps));
     const mine = parseRatio(choice);
     if (mine) return out(mine === 'mixed' ? null : mine, 'yours');
-    // only the leader male and the leader female mate (the monogamous pack
-    // species): one breeding pair per habitat, its leaders (packLeaders)
+    // only the leader male and the leader female mate (African wild dog, grey
+    // wolf, small-clawed otter, Eurasian beaver, siamang, golden lion tamarin):
+    // one breeding pair per habitat, its leaders (packLeaders)
     if (info && info.leaderMale === true && info.leaderFemale === true) return Object.assign(out({ m: 1, f: 1 }, 'leaders'), { pack: true });
     // only the group's leader male mates (the game's mating rules,
     // info.leaderMale; Plains zebra): a harem, one breeding male per habitat,
@@ -469,8 +386,7 @@ export function makeupDbNote(info = {}, rule = null) {
 // Partners per animal: a male breeds with up to `male` females, a female
 // with one male (her best). A female has one litter a cycle however many
 // males she lives with, so under a reverse harem (k:1, *:1) the extra males
-// add no young (they counted as more breeding pairs until 2026-10-22: one
-// meerkat female drew 7 males in).
+// add no young, and don't count as more breeding pairs.
 function partnersPer(rule) {
     if (!rule || rule.m == null) return { male: Infinity, female: 1 }; // mixed: each female her best male
     return { male: rule.m === 1 ? rule.f : 1, female: 1 };
@@ -621,11 +537,11 @@ export function maxWeightPairs(males, females, value, perMale = 1, perFemale = 1
 
 // Who counts as related (option kinRule, the tuning's "Who counts as
 // related"): 'pedigree' (the default) the game's own rule (parent and young,
-// siblings) and any kinship at or above the Kin settings' close kin;
+// siblings) and any kinship at or above the model's closeKinship;
 // 'genes' the game's own rule always, other close kin only when their young's
 // expected Fertility or Immunity is under `floor`. The game's inbred young
-// lose nothing beyond what their strands predict (checked on 562 of the
-// owner's parent/young trios, 2026-10-21), so the strands decide.
+// lose nothing beyond what their strands predict (checked on 562 parent/young
+// trios from real saves), so the strands decide.
 export function relatedBy(model, a, b, rule = 'pedigree', floor = 0.5) {
     if (!a.guid || !b.guid) return false;
     const rel = model.ped.relation(a.guid, b.guid);
@@ -691,10 +607,9 @@ function lineOf(a) {
 }
 
 // capacity in adults of this species, per habitat. The young living there
-// keep their places: young pile on top of a full habitat otherwise (a
-// flamingo flock past the game's water need, 2026-10-27). youngFree: their
-// places count as free (the same whether or not one was just born:
-// problemSig).
+// keep their places: young pile on top of a full habitat otherwise.
+// youngFree: their places count as free (the same whether or not one was
+// just born: problemSig).
 export function habitatCapacity(info, habId, fallback, youngFree = false) {
     const h = info.habitats && info.habitats[habId];
     const social = info.social && info.social.max > 0 ? info.social.max : null;
@@ -1091,7 +1006,7 @@ function overStructure(ctx, nm, nf) {
 
 // A pack's leaders (rule.pack), as the game has them: per sex the leader
 // now (the alpha flag) while it stays at home, else the eldest adult of that
-// sex there. Ages come to a tenth of a year, so animals of the same age
+// sex there (Social_LeadershipRules). Ages come to a tenth of a year, so animals of the same age
 // (littermates) may each be the one promoted: all of them are returned
 // (lower id first). A staying adult that can't breed leads when it is the
 // leader now or among the eldest. -> { m: [...], f: [...] }: breeders'
@@ -1940,9 +1855,8 @@ function* solveLayout(ctx) {
 // starts depend only on the layout it began with, so they could run side by
 // side, and a stopped search continues where it stopped with the same
 // result. Never worse than Classic: its plan is the first best. Measured
-// against an exact solver (MILP, 2026-10-18): Classic is 2.6 % short on
-// average for 70-100 breeders (up to 14 %), 30 s of deep search 0.6 %
-// (docs/RESEARCH-breeding-optimisation.md).
+// against an exact solver (MILP): Classic is 2.6 % short on average for
+// 70-100 breeders (up to 14 %), 30 s of deep search 0.6 %.
 
 const DEEP_ROUND = 4;
 const REPAIR = { off: null, light: { habitats: 2, limit: 2000 }, strong: { habitats: 3, limit: 20000 } };
@@ -2107,7 +2021,7 @@ function* solveDeep(ctx) {
     }
     else if (Array.isArray(O.warm)) base = layoutFromMoves(ctx, O.warm);
     else {
-        // start 0: the Classic search, with the board's budget
+        // start 0: the Classic search, with its own budget (O.classic)
         ctx.budget = makeBudget(Object.assign({}, O, O.classic, { stop: null }));
         base = (yield* solveLayout(ctx)).place;
     }
@@ -2514,7 +2428,7 @@ function* programmeSteps(model, species, info, destinations, assignments, option
 //         mating: 'monogamy'|'polygyny'|'polyandry'|'mixed'|null,
 //         sexMax: {male, female}, groups: [{kind, m, f}],
 //         conception: [[p]], habitats: { habId: { available, required, adults } } }
-// destinations: the Species board destinations; assignments: habitat -> species.
+// destinations: as in kinboardcore.js; assignments: habitat -> species.
 // options: PROGRAMME_DEFAULTS. Runs the whole search at once.
 export function planProgramme(model, species, info = {}, destinations = null, { assignments = null, options = {} } = {}) {
     const gen = programmeSteps(model, species, info, destinations, assignments, options);
@@ -2533,8 +2447,7 @@ export function programmeProblemSig(model, species, info = {}, destinations = nu
     if (!prep) return '';
     // the young waiting at the trade centre: the plan's "young: back to a
     // habitat" moves come from them, so a kept (deep) plan made before they
-    // arrived must not be reused (2026-10-19: young from Bring all stayed
-    // in the trade centre)
+    // arrived must not be reused: it would leave them in the trade centre
     const opts = Object.assign({}, PROGRAMME_DEFAULTS, options);
     const young = opts.youngBack === false ? [] : (prep.all || []).filter(a => a.juv && a.lt === 'trade' && !a.moving).map(a => a.id).sort();
     return `${problemSig(prep.ctx)}#young:${young.join(',')}`;

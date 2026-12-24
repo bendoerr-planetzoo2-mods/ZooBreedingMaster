@@ -1,6 +1,4 @@
-// Zoo Breeding Master: the zoo's animals (release 1 plan Z4): BEAST's park snapshot (its data.js, subscribe('park')),
-// the same fields PZ2QoL's own scan gave, as the planner's model; and what the page says of each species. Pure (Node
-// tests).
+// The zoo's animals as the planner's model, from BEAST's park snapshot, and what the page says of each species.
 import { buildKinModel, isCollective, normalizeSnapshot, Sex, DEFAULT_CLOSE_KINSHIP } from './kincore.js';
 import { speciesFingerprints } from './kinautocore.js';
 import { withStock } from './stored.js';

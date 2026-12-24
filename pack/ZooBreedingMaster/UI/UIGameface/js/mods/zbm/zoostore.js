@@ -1,10 +1,10 @@
-// Zoo Breeding Master's data, kept per zoo (spec 12; release 1 plan Z4a). ZBM has one slot in BEAST's store; the slot
-// holds { zoos: { <zoo key>: { saved: <when, ms>, text: <that zoo's data, as JSON text> } } }. Pure: park.js gives it the
-// page (Node tests).
+// The mod's data, kept per zoo. ZBM has one slot in BEAST's store, which holds
+//   { zoos: { <zoo key>: { saved: <when, ms>, text: <that zoo's data, as JSON text> } } }
+// park.js gives it the page.
 //
 // - data(): this zoo's object, {} when it has none; null until the zoo's key (zbm.zoo.lua) and BEAST's store are both
 //   there. It is the live object: change it, then save(). Its `runs` are the zoo's run history (run.js), oldest first, in
-//   their plain form: add each new run at the end. The rest (settings, Auto's records) is kept as it is.
+//   their plain form: add each new run at the end.
 // - save(): a promise; rejects with BEAST's reason when it refuses (over budget, not loaded), or with the page's when the
 //   data can't be JSON. The last saved data stays as it was, and the object keeps the changes for the next save. A save
 //   writes the whole slot, so save at a run's start and end and on a changed setting, not on every move.

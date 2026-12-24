@@ -1,27 +1,20 @@
-// The Breeding programme's fine tuning: every optimiser rule the player may
+// The breeding programme's fine tuning: every optimiser rule the player may
 // change (kinprogramme.js PROGRAMME_DEFAULTS), with a few choices each.
-// Pure (node tests). Kept player-wide in prefs.js under TUNE_PREF as
-// { key: choice id }; a key left out is the default, so an empty tuning
-// gives exactly the plans the mod made before. Used by the Breeding window
-// (where it is set), the Species board's programme and Auto mode, so all
-// three plan alike.
 //
-// Zoo Breeding Master (spec 7): the tuning is kept per species, per zoo,
-// except Classic search, which is global (7.5: GLOBAL_TUNING_KEYS). Two
-// options are removed and fixed at the owner's values (7.6, FIXED_OPTIONS):
-// Room when the game gives none at 4, and Try every layout up to at
-// 20,000, the programme's own default (kinprogramme.js exactLimit). A
-// species starts at START_TUNING: Push the ceiling (7.1).
+// A tuning is { key: choice id }. A key left out is the default. It is kept
+// per species, per zoo, except the GLOBAL_TUNING_KEYS. A species starts at
+// START_TUNING.
 
 export const TUNE_PREF = 'progTune';
 
-// Removed options at their fixed values, under every tuning (spec 7.6)
+// Options the player can't change, under every tuning. Nor can they change
+// exactLimit, which stays at its default (kinprogramme.js)
 export const FIXED_OPTIONS = Object.freeze({ defaultCapacity: 4 });
 
-// The tuning keys that are global settings, not per species (spec 7.5)
+// The tuning keys that are global settings, not per species
 export const GLOBAL_TUNING_KEYS = Object.freeze(['search']);
 
-// A species' tuning before the player changes it (spec 7.1)
+// A species' tuning before the player changes it
 export const START_TUNING = Object.freeze({ goal: 'ceiling' });
 
 // choices: { id, label, value (the options patch) }; the default first-class
@@ -29,7 +22,7 @@ export const START_TUNING = Object.freeze({ goal: 'ceiling' });
 export const PROGRAMME_TUNING = Object.freeze([
     {
         // kinstrands.js perfectState: the most young that are 100% in all
-        // four genes (what sells near the top, the owner 2026-11-30)
+        // four genes
         key: 'goal', group: 'Goal', label: 'Breeding goal',
         help: 'Push the ceiling breeds for the most young that are 100% in all four genes: a pair scores its expected young plus its chance of a 100% young, and the best pairs stay. An animal that brings a strand the pairs lack (a bought 6/6 Vitality carrier, say) is held with a mate until its young carry it. Where no pair can have a 100% young it breeds for the average young.',
         choices: [
@@ -207,14 +200,14 @@ export function tuningCull(tune) {
     return { goal: tuningGoal(tune), kinRule: t.kinRule === 'genes' ? 'genes' : 'pedigree', pairs: t.bondBreakCost || 'normal' };
 }
 
-// ZBM: a species' own tuning, without the global keys (spec 7.4)
+// ZBM: a species' own tuning, without the global keys
 export function speciesTuning(raw) {
     const t = normalizeTuning(raw);
     for (const k of GLOBAL_TUNING_KEYS) delete t[k];
     return t;
 }
 
-// ZBM: only the global keys of a tuning (spec 7.5)
+// ZBM: only the global keys of a tuning
 export function globalTuning(raw) {
     const t = normalizeTuning(raw);
     const out = {};
@@ -223,7 +216,7 @@ export function globalTuning(raw) {
 }
 
 // ZBM: the tuning a run plans with: the species' own, then the global
-// settings read once for the run (spec 7.5)
+// settings read once for the run
 export function runTuning(species, globals) {
     return Object.assign(speciesTuning(species), globalTuning(globals));
 }

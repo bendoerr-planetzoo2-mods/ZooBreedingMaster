@@ -1,25 +1,8 @@
------------------------------------------------------------------------
---  Database.ZooBreedingMasterLuaDatabase: Zoo Breeding Master 0.1.0.
---  The breeding mod: PZ2QoL's breeding algorithm with a new UI, the
---  main page in the zoo with its timeline, run cards and programme panel
---  (docs/2026-12-15 Zoo Breeding Master spec.md).
---  Needs BEAST 0.1.
+-- Registers Zoo Breeding Master with BEAST.
 --
---  Release 1 plan steps Z0, Z4a, Z4, Z5 and Z8: the registration, the data kept
---  per zoo (zbm.zoo.lua, js/mods/zbm/zoostore.js), the main page
---  (js/mods/zbm/page.js), what the planner needs from the game
---  (zbm.facts.lua), the moves (zbm.moves.lua), the visits to Animal
---  Storage (zbm.fetch.lua, js/mods/zbm/hub.js) and the global settings
---  (docs/2026-12-15 Zoo Breeding Master release 1 plan.md).
---
---  The game runs this file without catching errors (BEAST spec 2.55):
---  every global is a local taken before module(...) (2.56), and the
---  top level only builds tables.
---  Saves only through BEAST's store: ZBM's slot in the player profile.
---  Nothing in park saves (spec 12.4).
---  Uninstall: delete Win64\ovldata\ZooBreedingMaster while the game is
---  closed.
------------------------------------------------------------------------
+-- The game runs this file without catching errors: take every global from _G before module(...),
+-- and only build tables at the top level.
+
 local global = _G
 local pcall  = global.pcall
 local table  = global.table
@@ -47,7 +30,7 @@ local function each(sName, ...)
 	end
 end
 
--- only BEAST's names (BEAST spec 4.1): the game calls every hook it finds here
+-- Only BEAST's names: the game calls any of its own hooks it finds here
 local BEASTEntry = {
 	AddBEASTMod = function(fnAdd)
 		fnAdd({
@@ -57,10 +40,9 @@ local BEASTEntry = {
 			overlay = "ZooBreedingMaster/UI/ZooBreedingMasterUI",
 			park = { css = { "css/mods/zbm.css" }, scripts = { "js/mods/zbm/park.js" } },
 			hub = { css = { "css/mods/zbm.css" }, scripts = { "js/mods/zbm/hub.js" } },
-			-- at most 98rem wide, as Trade Center Master's (spec 3.1)
+			-- at most 98rem wide, as Trade Center Master's pages
 			pages = { { name = "Main", title = "Zoo Breeding Master", icon = "img/icons/Icon_Heart.svg", width = 98, where = "park" } },
-			-- the global settings (spec 7.5): how hard a run searches, and the optimiser of Manual runs; BEAST's settings
-			-- page shows the options as they are written here (js/mods/zbm/globals.js reads them)
+			-- BEAST's settings page shows the options as they are written here, and js/mods/zbm/globals.js reads those words
 			settings = {
 				{ key = "search", type = "choice", options = { "Quick", "Standard", "Long", "Very long" }, default = "Standard", help = "Classic search" },
 				{ key = "optimiser", type = "choice", options = { "Classic", "Deep" }, default = "Classic", help = "Optimizer for Manual runs" },
@@ -70,7 +52,7 @@ local BEASTEntry = {
 				{ key = "deepRepair", type = "choice", options = { "Off", "Light", "Strong" }, default = "Light", help = "Custom: repair" },
 				{ key = "deepMinutes", type = "choice", options = { "1", "2", "5", "10", "30", "60", "180", "480", "No limit" }, default = "30", help = "Custom: minutes" },
 				{ key = "deepPatience", type = "choice", options = { "Off", "1", "2", "4", "8" }, default = "Off", help = "Custom: stop after rounds with no gain" },
-				-- a run may then take the player to Animal Storage and back, Auto's too (spec 8.4)
+				-- a run may then take the player to Animal Storage and back, Auto's too
 				{ key = "stored", type = "boolean", default = false, help = "Advanced: plan with stored animals" },
 			},
 			-- every zoo's data in one slot (zoostore.js BUDGET, the same number)

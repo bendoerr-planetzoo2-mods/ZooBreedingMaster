@@ -1,8 +1,6 @@
 // Auto mode's memory for one zoo: each species' settings and schedule, the
-// animals to leave alone, what it did and why. Pure, no game imports (Node
-// tests). Kept in the zoo's PZ2QoL data in the player save (userstore.js,
-// key 'kinAuto'), created the first time the player turns Auto mode on for
-// a species.
+// animals to leave alone, what it did and why. Kept as `auto` in the zoo's data
+// (settings.js).
 //
 // Entity ids change every time a zoo loads, so everything here is keyed by
 // animal GUID, and habitats by name and the game's habitat id.
@@ -31,9 +29,8 @@ export const LOG_MAX = 120;
 export const SAVE_BUDGET = 12000;
 export const MAP_MAX = 150;         // animals kept per memory (history, refusals...)
 // the saved log keeps at least this many of its newest entries (each
-// species' last run first) before the notes and the history give way
-// (2026-10-28, the developer: a wild dog run's moves were gone after a
-// reload, the history had filled the budget)
+// species' last run first) before the notes and the history give way, so a
+// long history can't push out the last run's moves
 export const LOG_FLOOR = 12;
 
 // a park clock time as it is kept
@@ -59,7 +56,7 @@ export function normalizeLedger(raw) {
     }
     // (the old "moved by you" holds, raw.manual, are dropped)
     for (const k of ['pins', 'leave', 'hist', 'fails', 'rev', 'stopped']) e[k] = Object.assign({}, obj(raw[k]));
-    // times saved in full before 2026-10-28
+    // older saves have times in full
     for (const [g, list] of Object.entries(e.hist)) if (Array.isArray(list)) e.hist[g] = list.map(h => (Array.isArray(h) ? [h[0], h[1], keepT(h[2])] : h));
     for (const [k, v] of Object.entries(e.fails)) if (Array.isArray(v)) e.fails[k] = [v[0], v[1], keepT(v[2] || 0)];
     for (const [sp, list] of Object.entries(e.rev)) if (Array.isArray(list)) e.rev[sp] = list.map(keepT);
@@ -261,8 +258,7 @@ export function settleAction(l, e, x, ok, { clock, realNow, why = '', noFail = f
     else delete l.leave[e.g];
 }
 
-// A move the mod's own plan made from the Species board or the Breeding
-// window (not a drag, not Auto mode's run): kept like one of Auto mode's,
+// A move that a run made, of any kind: kept
 // so the animal stays put for Auto mode's cooldown. from: its habitat
 // before the move (or TRADE).
 export function noteModMove(l, model, id, from, to, clock) {
@@ -374,10 +370,7 @@ export function savedSize(l) {
 // entries while more than LOG_FLOOR remain (each species' last run last),
 // the last runs' notes (the next run writes them again), the oldest history,
 // refusals and trade centre memory (they only stop repeats), then the log's
-// newest entries; never pins or settings. kinauto.js saves a trimmed copy,
-// so the session keeps everything. Before 2026-10-28 the whole log went
-// first and the history in the order the animals first moved, so a run's
-// moves and a fresh cooldown could both be gone after a reload. -> l
+// newest entries; never pins or settings. -> l
 export function fitBudget(l, budget = SAVE_BUDGET) {
     const histAge = v => (Array.isArray(v) && v.length ? Number(v[v.length - 1][2]) : 0);
     const failAge = v => (Array.isArray(v) ? Number(v[1]) : 0);

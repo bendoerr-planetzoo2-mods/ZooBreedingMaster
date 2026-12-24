@@ -1,9 +1,5 @@
-// Species board: the planning engine. Pure, no game imports (Node tests).
-//
-// The board shows one species at a time: every habitat it lives in (and
-// every habitat it could move to) as a column of animal cards. The player
-// stages moves into a plan; the plan is simulated on the kin model so its
-// effect shows before anything happens ("fixes 3 risks, creates 0").
+// Plans, and where a species may go: a plan is simulated on the kin model, so
+// its effect is known before anything moves.
 //
 // A plan is an array of moves: { id, to } where id is an animal id from the
 // kin snapshot and `to` is a habitat id, or 'trade' for the trade centre.
@@ -22,10 +18,8 @@ export function canMove(a) {
 }
 
 // A pregnant animal stays where she is: she can't be sold and has to give
-// birth first. Kin's own plans (Suggest fixes, the breeding programme, Thin
-// out) never move her and Execute skips such a move unless the player
-// planned it by hand (the game itself allows moving her: its move
-// preventers are only dead and escaped, RelocateAnimalsPopup
+// birth first. No plan moves her, though the game itself allows it: its move
+// preventers are only dead and escaped (RelocateAnimalsPopup
 // g_tMovePreventers).
 export function isPinned(a) {
     return !!a && !!a.preg;

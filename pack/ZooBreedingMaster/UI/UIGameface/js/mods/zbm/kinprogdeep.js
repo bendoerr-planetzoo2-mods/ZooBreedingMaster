@@ -1,15 +1,13 @@
 // Breeding programme: the optimiser settings (Classic or Deep, the Deep
-// presets, CPU use; the player's default in every zoo) and the Deep search
-// job. One job at a time, owned by this module, not by the board's panel:
-// closing the panel or the board leaves it running, a park end drops it.
+// presets) and the Deep search job. One job at a time, owned by this module;
+// a park end drops it.
 // Results are kept for the session (the last few), keyed by species,
 // programme setting, deep setting and the problem signature
 // (kinprogramme.js programmeProblemSig: what the search reads). A stopped
-// job can continue: the same rounds give the same plan
-// (docs/PLAN-deep-optimiser.md).
+// job can continue: the same rounds give the same plan.
 import { planProgrammeAsync, programmeLogData } from '/js/mods/zbm/kinprogramme.js';
-// ZBM: the optimiser is a global setting (spec 7.5), kept by globals.js; the
-// log by log.js. CPU use is removed, fixed at Normal (spec 7.6).
+// ZBM: the optimiser is a global setting, kept by globals.js; the log by
+// log.js. CPU use is fixed at Normal.
 import { getPref, onPrefs, setPref } from '/js/mods/zbm/globals.js';
 import { breadcrumb, reportError, dlog } from '/js/mods/zbm/log.js';
 
@@ -66,7 +64,7 @@ export function normalizeOptimiser(raw) {
     const out = {
         engine: pick(['classic', 'deep'], o.engine, DEFAULTS.engine),
         preset: pick(PRESET_ORDER, o.preset, DEFAULTS.preset),
-        cpu: DEFAULTS.cpu, // ZBM: fixed at Normal (spec 7.6)
+        cpu: DEFAULTS.cpu, // ZBM: fixed at Normal
     };
     if (out.preset === 'custom') {
         const c = o.custom && typeof o.custom === 'object' ? o.custom : {};
@@ -105,7 +103,7 @@ export function deepSettings(opt = getOptimiser()) {
         repair: p.repair,
         limitMin: p.limitMin,
         patience: p.patience || 0,
-        // every preset starts by itself (developer, 2026-10-18): Custom too
+        // every preset starts by itself: Custom too
         auto: opt.preset === 'custom' ? true : !!p.auto,
     };
 }

@@ -1,48 +1,43 @@
------------------------------------------------------------------------
---  ZBM.Fetch: animals from Animal Storage to this zoo's trade centre
---  (spec 8.2; release 1 plan Z8). PZ2QoL's storagefetch, storagesend and
---  tradejump (d9e56bf) are the reference for the game's calls.
+-- ZBM.Fetch: animals from Animal Storage to this zoo's trade centre. The game's calls follow
+-- PZ2QoL's storagefetch, storagesend and tradejump (d9e56bf).
 --
---  A zoo can't take an animal out of storage: only Animal Storage's own
---  Send to Zoo does. So one ask is one visit there and back:
---    1. in the zoo: the game's own way to Animal Storage (the trade
---       centre's "Open storage");
---    2. there: the hub page (js/mods/zbm/hub.js) tells which rows the list
---       has; the ones whose GUID is wanted are sent with the game's Send to
---       Zoo, which goes back to the zoo;
---    3. in the zoo: the game would open its Move Animals screen for them.
---       Not opened, they stay in the trade centre, where they arrive. It
---       may hand them over after the answer: they are due until it has.
+-- Only Animal Storage's own Send to Zoo takes an animal out of storage, so an ask is one visit
+-- there and back:
+-- 1. In the zoo: the trade centre's "Open storage".
+-- 2. In Animal Storage: the hub page (js/mods/zbm/hub.js) tells which rows the list has. Those
+--    with a wanted GUID go with Send to Zoo, which goes back to the zoo.
+-- 3. In the zoo: the animals arrive in the trade centre and stay there, because the game's Move
+--    Animals screen isn't opened for them. The game may hand them over after the answer: they are
+--    due until it has.
 --
---  The zoo's page asks "id<TAB>waits<TAB>guid,guid,..." (event ZBM_Fetch;
---  waits "1": not while the zoo is paused) and gets one answer:
---  ZBM_Fetched(id, "guid=entity id,...", why): the asked animals that are in
---  the zoo now. why: empty, words for the player, or "busy", "wait",
---  "paused" (ask again). One visit at a time; an ask that waited over
---  START_S for the zoo isn't made any more ("wait").
---  The hub page's events are told in hub.js.
+-- The zoo's page asks "id<TAB>waits<TAB>guid,guid,..." (ZBM_Fetch; waits "1": not while the zoo is
+-- paused) and gets one answer: ZBM_Fetched(id, "guid=entity id,...", why), with the asked animals
+-- that are in the zoo now. why is empty, words for the player, or one of these, to ask again:
+--   "busy"    another visit is in hand
+--   "wait"    the zoo wasn't ready for START_S
+--   "paused"  the zoo is paused
+-- The events with the hub page are in hub.js.
 --
---  Find a habitat (PZ2QoL's StorageSend, pz2qol.storagesend.lua at d9e56bf):
---  the player's own press in Animal Storage, under the game's Send to Zoo
---  (js/mods/zbm/storagesend.js). The hub page says how many animals it
---  sends (ZBM_SendArm "n"), then presses the game's Send to Zoo. Back in the
---  zoo the game would open its Move Animals screen for all of them, with one
---  destination: that one request is taken instead (Fetch.SetNewMode), and
---  the animals go to the zoo's page, which places them one at a time:
---    Lua -> park page  ZBM_SendArrived(seq, "entity id,...")
---    park page -> Lua  ZBM_SendAck "seq", ZBM_SendHello "" (a page that
---                      starts again gets what it hasn't acknowledged)
---    hub page -> Lua   ZBM_SendDisarm "": the game's own Send to Zoo or
---                      Return to Zoo, pressed without the mod's button
---  An arm is used once, by the first such request, and not after ARM_S.
---  Without the zoo's page the game's own Move screen opens, as in PZ2QoL.
+-- Find a habitat (js/mods/zbm/storagesend.js): the player's own Send to Zoo, through the mod's
+-- button. Back in the zoo the game asks for its Move Animals screen, with one destination for all.
+-- That one request is taken instead (Fetch.SetNewMode), and the zoo's page places the animals one
+-- at a time:
+--   hub page -> Lua   ZBM_SendArm "n"      n animals are coming; then it presses Send to Zoo
+--                     ZBM_SendDisarm ""    the player pressed the game's own Send to Zoo or Return to
+--                                          Zoo, not the mod's button
+--   Lua -> park page  ZBM_SendArrived(seq, "entity id,...")
+--   park page -> Lua  ZBM_SendAck "seq"
+--                     ZBM_SendHello ""     the page started again: it gets what it hasn't
+--                                          acknowledged
+-- An arm is used once, by the first such request, and not after ARM_S. Without the zoo's page the
+-- game's Move Animals screen opens.
 --
---  The player's filters in Animal Storage could hide a wanted animal, so a
---  visit has none: as Storage opens the game would load the player's
---  (Fetch.LoadFilters), and as it closes it keeps the visit's
---  (Fetch.FiltersKept); the player's are put back for the next time.
---  State lives in the global ZBMState (BEAST spec 2.46).
------------------------------------------------------------------------
+-- The player's filters in Animal Storage could hide a wanted animal, so a visit has none: the game
+-- doesn't load them as Storage opens (Fetch.LoadFilters), and they replace the visit's after the
+-- game saves those as it closes (Fetch.FiltersKept).
+--
+-- State is global: the game can rerun this file, which empties its locals (seen in the game).
+
 local global   = _G
 local api      = global.api
 local pcall    = global.pcall

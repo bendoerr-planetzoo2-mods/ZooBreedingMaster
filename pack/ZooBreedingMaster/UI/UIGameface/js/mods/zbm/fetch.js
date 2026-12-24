@@ -1,5 +1,5 @@
-// Zoo Breeding Master: stored animals brought to the zoo (ZBM.Fetch, zbm.fetch.lua; release 1 plan Z8): the ask and its
-// answer. Pure (Node tests). A visit to Animal Storage takes the player there and back, so one ask takes them all.
+// Stored animals brought to the zoo: the ask to zbm.fetch.lua and its answer. A visit to Animal Storage takes the player
+// there and back, so one ask takes them all.
 
 // Lua begins a visit within 10 s or not at all; it has 20 s to open, hub.js 15 s for the list, 10 s to land
 export const SILENT_MS = 90000;

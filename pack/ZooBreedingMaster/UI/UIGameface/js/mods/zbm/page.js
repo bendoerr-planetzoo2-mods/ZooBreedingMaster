@@ -1,9 +1,7 @@
-// Zoo Breeding Master: the main page (spec 3; release 1 plan Z4): the species on the left, the timeline and the runs in
-// the middle, the programme panel on the right. This file holds what is chosen and puts the parts together
-// (specieslist.js, timeline.js, card.js, panel.js); park.js gives it BEAST's page and data. Each of the three columns is
-// drawn again on its own, so typing in the search, or a list left open, survives new data.
-// Manual runs are planned here and moved by runner.js; Auto's are auto.js's, and shown here. Thin out now goes the way of the
-// species: looked over on a Manual one, at once on Auto (spec 9.1). No game imports, so Node tests it.
+// The main page: holds what is chosen and puts the parts together (specieslist.js, timeline.js, card.js, panel.js). park.js
+// gives it BEAST's page and data.
+// The page's three columns are each drawn again on its own, so typing in the search, or a list left open, survives new data.
+// Runs of a species on Auto are planned by auto.js, the others here. runner.js moves both.
 import { createUi, RECHECK_MS } from './ui.js';
 import { cardRows, drawCard, drawHistory, drawLast, planCard } from './card.js';
 import { ceilingOf, ceilingRem, drawCeiling } from './ceiling.js';
@@ -87,7 +85,7 @@ export function createPage(env) {
     const running = () => going()[0] || null;
     const goingOf = sp => going().find(r => r.species === sp) || null;
     const lastRun = sp => { const l = historyOf(runs(), sp); return l.length ? l[0] : null; };
-    // breeders with no unrelated partner, from the species' last plan (spec 3.6); null: no plan yet
+    // breeders with no unrelated partner, from the species' last plan; null: no plan yet
     function partnersOf(sp) {
         const from = [plans.has(sp) ? plans.get(sp).run : null].concat(historyOf(runs(), sp)).find(r => r && typeof r.idle === 'number');
         return from ? from.idle : null;
@@ -102,7 +100,7 @@ export function createPage(env) {
     }
 
     // ----- what new data draws, an answer or a finished plan: never while the mouse button is down, as the press would lose
-    // the button under it (S37: Run programme did nothing). What the player does draws at once
+    // the button under it. What the player does draws at once
     let press = null;                               // the timer that ends a press, while the button is down
     const held = new Set();
     function whenFree(fn) {
@@ -208,7 +206,7 @@ export function createPage(env) {
     }
     const cardOptions = over => Object.assign({ seasons: seasons(), now: env.now(), keep: keep('card'), widthRem: middleRem - 1.2, buttons: [] }, over);
     const stopButton = run => (run && !run.ended ? [ui.button('Stop', { kind: 'negative', disabled: runner.stopping(run), onClick: e => {
-        if (e && e.stopPropagation) e.stopPropagation();       // the card's head, under it, folds the card (S38)
+        if (e && e.stopPropagation) e.stopPropagation();       // the card's head, under it, folds the card
         runner.stop(run);
     } })] : []);
 
@@ -225,7 +223,7 @@ export function createPage(env) {
         drop(sp);
         plan(sp, kind);
     }
-    // the plan's run starts, or waits for the one being made (spec 4.9); checked just before (4.8)
+    // the plan's run starts, or waits for the one being made; checked just before
     function moveNow(sp) {
         const plan = plans.get(sp);
         if (!env.stale(plan)) {
@@ -378,7 +376,7 @@ export function createPage(env) {
                     herd: s ? { adults: s.adults, young: s.young, habitats: s.habitats.length, trade: s.trade } : { adults: 0, young: 0, habitats: 0, trade: 0 },
                     run: { label: on ? 'Run now' : 'Run programme', disabled: busy || !s, onClick: () => (on ? auto.now(sp) : plan(sp)) },
                     thin: { label: 'Thin out now', disabled: busy || !s, onClick: () => (on ? auto.now(sp, 'thin') : plan(sp, 'thin')) },
-                    // a plan to look over is a Manual run's (spec 4.2)
+                    // a plan to look over is a Manual run's
                     flipAuto: () => {
                         drop(sp);
                         if (env.planner.job() && env.planner.job().species === sp) env.planner.stop();
@@ -460,7 +458,7 @@ export function createPage(env) {
         for (const [sp, guids] of Object.entries(t)) stored.set(sp, guids);
         if (shown) whenFree(drawRight);
     }
-    // the stored adults of these species, to the trade centre: there and back to Animal Storage (spec 8.2)
+    // the stored adults of these species, to the trade centre: there and back to Animal Storage
     const animalsOf = list => list.flatMap(species => stored.get(species).map(guid => ({ guid, species })));
     async function bring(list) {
         const animals = animalsOf(list), at = env.now();

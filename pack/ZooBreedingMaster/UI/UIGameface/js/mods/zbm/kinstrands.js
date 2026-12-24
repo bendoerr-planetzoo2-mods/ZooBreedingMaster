@@ -1,5 +1,5 @@
-// Best strands: how far breeding can raise a species' Size (the game shows
-// it as Vitality) and Longevity. Pure, no game imports (Node tests).
+// Best strands: how far breeding can raise a species' Size (the game shows it
+// as Vitality) and Longevity.
 //
 // A young takes one whole strand per gene from each parent (kincore.js
 // predictOffspring). Size and Longevity count the good letters (A, B) on
@@ -19,9 +19,7 @@
 //
 // From parents with c1 and c2 copies a young gets two copies with chance
 // c1/2 x c2/2. Mutation (1% per letter, to a random other letter) is left
-// out. The "Push the ceiling" goal (kinprogtune.js) breeds for the most
-// young that are 100% in all four genes (perfectState below; kinprogramme.js
-// pairs for them, Thin out and Auto mode keep the animals they need).
+// out.
 import { Sex, geneStrands, offspringTwelfths, ownGrades, strandGood } from './kincore.js';
 import { speciesId } from './speciesnamecore.js';
 
@@ -151,7 +149,7 @@ export function youngImmunity(stats, a) {
 // (conception uses it), and the Immunity of its young with the herd
 // (youngImmunity; without stats, its own Immunity grade). Not its own
 // average. (Without Immunity, Thin out let the herd's Immunity fall to
-// 54-72% in a simulation of the owner's herds, 2026-10-21.)
+// 54-72% in simulations.)
 export function breedingValue(a, stats = null) {
     const g = a && a.genes;
     const parts = [];
@@ -209,11 +207,11 @@ export function lastCarrier(stats, a, staying) {
 
 // ------------------------------------------- the most 100% young
 //
-// The Breeding goal "Push the ceiling" (the owner, 2026-11-30): near the top
-// what sells is a young that is 100% in all four genes, far above a 90% one,
-// so the goal is the most such young, not the best average young. Per gene a
+// The Breeding goal "Push the ceiling": a young that is 100% in all four genes
+// is worth far more than a 90% one, so the goal is the most such young, not
+// the best average young. Per gene a
 // pair has 4 equally likely strand combinations and the genes are drawn
-// independently (565 trios of the owner's saves), so the chance of a 100%
+// independently (checked on 565 trios from real saves), so the chance of a 100%
 // young is the product over the genes of (combinations at 100%) / 4:
 // Vitality and Longevity need two 6/6 strands, Fertility and Immunity two
 // strands that differ at all six loci. Mutation spoils about 1 in 5 of them
@@ -469,10 +467,7 @@ export function youngCopies(m, f, best) {
 //
 // Animals outside the herd (on the market, in Animal Storage, waiting at the
 // trade centre) that carry a better Size or Longevity strand than any animal
-// in the herd's habitats: the only way to raise its ceiling (the developer,
-// 2026-10-28: no wild dog had a Longevity strand above 5/6, and the market
-// shows only the grades). strandmark.js keeps the herd's best for the hub,
-// where the park is not loaded; badges.js and kinboard.js show the marks.
+// in the herd's habitats: the only way to raise its ceiling.
 
 // The herd's best strands per species: the animals in a habitat (not
 // waiting at the trade centre, not stored) that are not past breeding,
@@ -558,7 +553,7 @@ export function strandEdgeWords(edge, where = '') {
     return `Better than any in your herd${where ? ` at ${where}` : ''}: ${parts.join(' and ')}.`;
 }
 
-// The herd's best for the hub (prefs.js, at most maxChars of it):
+// The herd's best for the hub, where the park is not loaded (at most maxChars):
 // 'Dog_AfricanWild:65,Lion:54' (Size then Longevity), the species with
 // the most animals first when it has to be cut.
 export function encodeHerdBest(best, maxChars = 1500) {

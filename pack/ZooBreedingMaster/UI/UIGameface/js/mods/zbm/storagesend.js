@@ -1,22 +1,13 @@
-// Zoo Breeding Master: "Find a habitat" (spec 8.5): Animal Storage -> the zoo -> a habitat for each animal. PZ2QoL's
-// storagesend.js at d9e56bf, its button and its run, on ZBM's Lua: zbm.fetch.lua hands the animals over, zbm.facts.lua's
-// place ask gives one animal's facts, zbm.moves.lua makes one move. The pure parts are storagesendcore.js, PZ2QoL's as it
-// is. No game imports here, so Node tests it (tests/storagesend_page.test.mjs).
+// "Find a habitat": Animal Storage -> the zoo -> a habitat for each animal. PZ2QoL's storagesend.js at d9e56bf on ZBM's Lua:
+// zbm.fetch.lua hands the animals over, zbm.facts.lua gives one animal's facts, zbm.moves.lua makes one move.
 //
-// Hub page (Animal Storage): a button under the game's own Send to Zoo, for the current selection (select all too). One
-// click:
-//   1. tells Lua how many animals are coming (ZBM_SendArm "n");
-//   2. presses the game's own Send to Zoo for the selection (the panel's own handler, so exactly the game's action: one
-//      Send to Zoo, then the game goes back to the zoo).
-// The button goes in through BEAST's component hook on the panel (its root class AnimalStorageInfoPanel_root): the first
-// time the hook sees the panel, its actions (onGetActionsContent) are wrapped as PZ2QoL wrapped them, so the button is the
-// game's own Button, drawn by the game's preact right under Send to Zoo. The game's own Send to Zoo or Return to Zoo
-// pressed without it: the arm is dropped (ZBM_SendDisarm), so it never takes those animals.
+// Hub page: the button tells Lua how many animals are coming (ZBM_SendArm), then presses the game's own Send to Zoo through
+// the panel's handler, so it is exactly the game's action. When the player presses the game's own Send to Zoo or Return to
+// Zoo instead, the arm is dropped (ZBM_SendDisarm), so it never takes those animals.
+// BEAST's component hook wraps the panel's actions (onGetActionsContent), so the button is the game's own Button, drawn by
+// the game's preact.
 //
-// Zoo page: Lua hands the animals over (ZBM_SendArrived(seq, ids)), and they are placed ONE at a time (runPlacement): the
-// game's facts for one animal, the best habitat it allows, the game's own Move for that one animal, the game's
-// confirmation, BEAST's pause between actions, next. Failures are skipped and the run carries on; only Stop ends it.
-// A card at the top of the screen shows it, as PZ2QoL's did: progress and Stop, then the summary.
+// Zoo page: the animals are placed one at a time (runPlacement). One that fails is skipped; only Stop ends the run.
 import { blockedReason, parseIdList, runPlacement, sendButtonLabel, summarize, summaryText } from './storagesendcore.js';
 
 export const PANEL_ROOT = 'AnimalStorageInfoPanel_root';
