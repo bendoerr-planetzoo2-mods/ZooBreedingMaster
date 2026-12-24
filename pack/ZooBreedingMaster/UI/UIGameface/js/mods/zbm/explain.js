@@ -1,4 +1,5 @@
-// Why each move of a run, and its best pair's young. why.js words it.
+// Why each move of a run, and its best pair's young. why.js words it. It must
+// not change the models it gets: they are the page's own herd.
 //
 // Why is the planner's own reason. Where that is only "breeding programme" or
 // "from the trade centre into a breeding group", it names the best mate in the
