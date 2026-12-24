@@ -1,9 +1,7 @@
-// The main page: the species on the left (specieslist.js), the timeline and the runs in the middle (timeline.js, card.js), the
-// programme panel on the right (panel.js). This file holds what is chosen and puts the parts together; park.js gives it
-// BEAST's page and data. No game imports, so Node can test it.
+// The main page: holds what is chosen and puts the parts together (specieslist.js, timeline.js, card.js, panel.js). park.js
+// gives it BEAST's page and data.
 // Each of the three columns is drawn again on its own, so typing in the search, or a list left open, survives new data.
-// Manual runs, and Thin out now on a Manual species, are planned here, looked over by the player and moved by runner.js.
-// Those of a species on Auto are auto.js's, and shown here.
+// Runs of a species on Auto are planned by auto.js, the others here. runner.js moves both.
 import { createUi, RECHECK_MS } from './ui.js';
 import { cardRows, drawCard, drawHistory, drawLast, planCard } from './card.js';
 import { ceilingOf, ceilingRem, drawCeiling } from './ceiling.js';

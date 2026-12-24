@@ -1,6 +1,5 @@
 // Plans, and where a species may go: a plan is simulated on the kin model, so
-// its effect is known before anything moves. Pure, no game imports (Node
-// tests).
+// its effect is known before anything moves.
 //
 // A plan is an array of moves: { id, to } where id is an animal id from the
 // kin snapshot and `to` is a habitat id, or 'trade' for the trade centre.

@@ -1,7 +1,6 @@
-// Each species' settings in this zoo, kept in the zoo's data (zoostore.js). No game imports, so Node can test it.
+// Each species' settings in this zoo, kept in the zoo's data (zoostore.js).
 //
-// data.auto             Auto mode's ledger (kinautoledger.js): Auto, Run every, Room kept, Trade centre breeders, Moves, Thin
-//                       out first, the next run and the animals hands off
+// data.auto             Auto mode's ledger (kinautoledger.js)
 // data.more[species]    { ratio, kin, tune }: the rest
 // data.habitats         the habitats the player picked, matched to today's by their own id, name and residents
 //                       (kinboardcore.js), since a habitat's entity id changes with each load

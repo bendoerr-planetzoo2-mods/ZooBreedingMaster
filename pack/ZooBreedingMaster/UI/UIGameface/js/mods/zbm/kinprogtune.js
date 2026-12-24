@@ -1,6 +1,5 @@
 // The breeding programme's fine tuning: every optimiser rule the player may
-// change (kinprogramme.js PROGRAMME_DEFAULTS), with a few choices each. No
-// game imports, so Node can test it.
+// change (kinprogramme.js PROGRAMME_DEFAULTS), with a few choices each.
 //
 // A tuning is { key: choice id }. A key left out is the default. It is kept
 // per species, per zoo, except the GLOBAL_TUNING_KEYS. A species starts at

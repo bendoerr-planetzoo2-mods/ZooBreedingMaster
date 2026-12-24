@@ -1,5 +1,5 @@
-// The runs that move animals. One animal at a time: each move is asked of the game (zbm.moves.lua by moves.js) and answered
-// before the next, with BEAST's pause between them. It runs while the page is closed. No game imports, so Node can test it.
+// The runs that move animals. One animal at a time: each move is asked of the game (zbm.moves.lua by moves.js) and
+// answered before the next, with BEAST's pause between them. It runs while the page is closed.
 //
 // - A run's moves go in the plan's order. One the game refuses is marked on its row and the run goes on.
 // - Moves that wait for others to leave or arrive (the planner's waits) go when waitsReady (kinautocore.js) says so, from a

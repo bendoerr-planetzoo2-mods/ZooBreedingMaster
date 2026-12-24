@@ -1,6 +1,6 @@
-// Stored animals in a plan. With Plan with stored animals on, a species' stored breeders (zbm.facts.lua "stock") stand in the
-// planner's herd as animals waiting at the trade centre, so it picks among them all alike. One it picks is fetched before the
-// run's moves (runner.js). No game imports, so Node can test it.
+// Stored animals in a plan. With Plan with stored animals on, a species' stored breeders (zbm.facts.lua "stock") stand in
+// the planner's herd as animals waiting at the trade centre, so it picks among them all alike. One it picks is fetched
+// before the run's moves (runner.js).
 import { normalizeSnapshot } from './kincore.js';
 
 // a stored animal's id in a plan: it has no entity id, as it has no body in the zoo

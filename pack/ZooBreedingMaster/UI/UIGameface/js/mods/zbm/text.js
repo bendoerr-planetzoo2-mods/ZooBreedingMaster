@@ -1,4 +1,4 @@
-// How wide a text is, and a text cut to a width with "…" (Gameface draws none). No game imports, so Node can test it.
+// How wide a text is, and a text cut to a width with "…" (Gameface draws none).
 //
 // The advance of each character of Noto Sans, the game's font (its NotoSans-Bold.ttf and -Regular.ttf), in thousandths of
 // an em, from " " to "~"; any other character counts as a wide letter.

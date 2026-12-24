@@ -1,5 +1,4 @@
-// A run's card: its date, kind and state, the four figures before and after, every move with its reason, and the held
-// animals; and a species' earlier runs as rows. No game imports, so Node can test it.
+// A run's card, and a species' earlier runs as rows.
 import { Sex } from './kincore.js';
 import { figureTexts, parkDateText, topTexts } from './run.js';
 import { capital, KIND_WORDS, movedOf, stateOf } from './words.js';

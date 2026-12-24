@@ -1,8 +1,7 @@
-// The pieces the page is made of, in the game's look (BEAST DESIGN.md): BEAST's shared classes (fieldkit.css) where it has
-// them, else the game's own forms as Trade Center Master draws them (its look.js and deskparts.js). No game imports, so Node
-// can test it.
-// Text is cut to its width here, as Gameface draws no "…". Widths are in rem and text in em, and how many em a rem holds
-// depends on the player's Font Size, so it is measured (emPerRem).
+// The pieces the page is made of, in the game's look (BEAST DESIGN.md): BEAST's shared classes (fieldkit.css) where it
+// has them, else the game's own forms as Trade Center Master draws them (its look.js and deskparts.js). Text is cut to
+// its width here, as Gameface draws no "…". Widths are in rem and text in em, and how many em a rem holds depends on the
+// player's Font Size, so it is measured (emPerRem).
 import { fitTextEm, gameSpelling, textEm } from './text.js';
 
 export const RECHECK_MS = Object.freeze([0, 60, 250, 800]);    // when a box measures itself again after a draw

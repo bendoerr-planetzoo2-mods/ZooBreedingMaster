@@ -1,6 +1,5 @@
 // A run's record, its figures before and after, and the run history's
-// compaction. A record is plain data, kept per zoo in ZBM's store. No game
-// imports, so Node can test it.
+// compaction. A record is plain data, kept per zoo in ZBM's store.
 //
 // A run: one pass of the programme for one species. Its kind:
 //   auto    Auto mode's schedule

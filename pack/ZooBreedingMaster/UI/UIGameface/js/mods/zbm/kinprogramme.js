@@ -1,97 +1,21 @@
 // Breeding programme: the best layout of one species' breeders across its
-// habitats, for genetics. Pure, no game imports (Node tests).
+// habitats. The same zoo always gives the same plan.
 //
-// Objective (higher is better), summed over the habitats:
-//   + each breeding pair's value: expected young (the mean of the predicted
-//     fertility, immunity, size and longevity, by the game's own gene
-//     formula) x the chance of conception (the game's own probability, by
-//     fertility grade) x how long the pair can breed (fertile years left of
-//     the one that ages out first; old or infertile animals are not
-//     breeders). With the goal 'ceiling' the young plus perfectWeight x the
-//     chance of a 100% young (kinstrands.js perfectChance), and a held pair
-//     of the needed-strands guard (kinstrands.js perfectState) gets
-//     holdBonus, so it is placed together. With the strand bonus (strandBonus,
-//     Auto mode) the young plus its expected copies of the herd's best Size
-//     and Longevity strands while they are rare (kinstrands.js strandTargets)
-//   - relatives living together: a related, fertile male-female pair in one
-//     habitat is a heavy penalty, so the search removes it
-//   - adults over the habitat's room, breeders over the group make-up
+// A layout's score, summed over the habitats:
+//   + each breeding pair: its young's expected genes x the chance of
+//     conception x how long the pair can breed, and the goal's bonuses
 //   + a little per distinct family line (room to swap partners later)
-// minus the cost of the moves: each moved animal, joining an established
-// group, separating monogamous mates (they mourn).
+//   - related fertile pairs living together, adults over the habitat's room,
+//     breeders over the group make-up
+//   - the moves, joining an established group, parting monogamous mates
 //
-// Monogamous mates living together pair only with each other, as the game
-// lets them (groupPairs); a breeder whose monogamous mate does not breed
-// pairs with no one while they share a habitat.
-//
-// Group make-up (groupRule): m males with f females. 1:1 pairs, 1:3 a male
-// with three females, 1:any a harem (one breeding male per habitat), any:1
-// one breeding female per habitat, or mixed groups (every female with her
-// best unrelated male). First found: the player's choice for the species,
-// packs where only the leader male and the leader female mate (below), the
-// game's most of each sex per habitat (its mixed-group limits), a harem
-// where only the leader male mates (info.leaderMale), one breeding female per
-// habitat where only the leader female mates (info.leaderFemale; she counts
-// once, with one male), the game's own social groups for
-// the species, the mating system. In a habitat each male breeds with up to
-// f/m females (each female with up to m/f males) and the pairs are the best
-// possible set (maxWeightPairs, exact). Breeders beyond what the other sex
-// needs (1:3 with 4 females: 2 males) or over the game's most per sex are a
-// penalty, so the surplus moves on, and open places draw breeders in from
-// the trade centre and from other habitats' surplus.
-//
-// Packs (rule.pack): where the game lets only the leader male and the leader
-// female mate (both leader flags: African wild dog, grey wolf, small-clawed
-// otter, Eurasian beaver, siamang, golden lion tamarin) a habitat has one
-// breeding pair, its leaders: per sex the leader now (the game's alpha flag)
-// while it stays, else the eldest adult of that sex there (the game promotes
-// the eldest, Social_LeadershipRules; packLeaders). Only that pair scores,
-// and only it counts as related; the other adults are pack members that take
-// room. So a strong animal that does not lead breeds nothing, and the search
-// moves it where it leads, with the ones that would lead instead moved out
-// (installLeaders). Non-breeding adults stay (no make-up places to fill); an
-// old one that would lead blocks its pack (Auto mode sends it away first,
-// kinautocore.js leaderBlockers).
-//
-// Habitat room (adults of this species) comes from the species' social
-// maximum and the habitat's space (the game's rule: space for the first
-// animal and for each one more, habitatCapacity). The young living there
-// keep their places. Young waiting at the trade centre go back to a
-// habitat (option youngBack): their mother's, else their father's, else
-// the one with the most room. The programme never sends a juvenile to the
-// trade centre.
-//
-// Non-breeding adults (contraception, infertile, too old) don't breed, but
-// they fill the make-up's places (option spareOut, on by default). The search
-// places the breeders as if those places were free;
-// then each habitat keeps only as many non-breeders of each sex as the
-// make-up still has room for (contraception first, then the best genes)
-// and sends the rest to the trade centre (keepSpares). A pregnant, pinned or
-// away animal, and any with a mixed make-up, stays and counts as before.
-//
-// Breeders waiting at the trade centre (bought, or sent there) count as
-// breeders with no group: the search may bring them into a habitat
-// (option useTradeCentre, on by default).
-//
-// Pregnant breeders are pinned where they are (she can't be sold and has to
-// give birth first): they still count in their group and can anchor it (the
-// search brings partners to her), but no step ever moves one. Each pregnant
-// female gets contraception advice (contraceptionAdvice, below).
-//
-// Search (solveLayout), the same answer every time for the same zoo:
-//   - few breeders (up to exactLimit layouts): every layout is scored, the
-//     best wins (ties: fewer moves);
-//   - more: local search from the current layout (move one breeder, swap
-//     two, move a male and a female together into a habitat) and each sex
-//     placed at once given the other (reassign: an exact assignment of the
-//     plentiful sex to the habitats' room and partners); then rounds of a
-//     kick (one or two breeders of the scarce sex, often a group's head,
-//     moved at random and the rest placed again around them) or a ruin and
-//     recreate (the breeders of one or two habitats, or a few at random,
-//     taken out and put back where they do the most good, a male and a
-//     female as a new group). Simulated annealing decides whether to keep
-//     each round, and the best layout seen is kept. A seeded random source,
-//     an evaluation budget, and a time cap as a safety net.
+// Non-breeding adults (contraception, infertile, too old) fill the make-up's
+// places. The breeders are placed as if those were free, and then each habitat
+// keeps only the non-breeders the make-up still has room for (keepSpares).
+// Pregnant breeders never move, but count in their group. The programme sends
+// no juvenile to the trade centre, and takes those waiting there back to a
+// habitat.
+
 // One line for the detailed log: the make-up, its limits and each group
 // (`kin prog_*_done`: the room and targets the plan was made with).
 export function programmeLogData(r) {

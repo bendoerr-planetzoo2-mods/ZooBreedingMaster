@@ -1,6 +1,5 @@
 // Entry on the hub page, loaded by BEAST: the page's part of a visit to Animal Storage (zbm.fetch.lua), and Find a habitat's
-// button (storagesend.js). In a visit it tells Lua which rows Storage's list has, once it is there, and covers Storage with a
-// card meanwhile. createVisit takes everything it needs, so Node can test it.
+// button (storagesend.js). In a visit it tells Lua which rows Storage's list has, and covers Storage with a card meanwhile.
 //
 //   Lua -> page  ZBM_Visit(id, "species=n,species=n")   Storage is being opened for these animals
 //   page -> Lua  ZBM_VisitRows "id<TAB>slot,slot,..."   every row that could be sent

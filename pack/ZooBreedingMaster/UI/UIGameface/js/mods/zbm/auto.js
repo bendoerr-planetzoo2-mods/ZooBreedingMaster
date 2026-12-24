@@ -1,5 +1,5 @@
-// Auto: runs each species on Auto on its schedule, or early (Run now), and Thin out alone (Thin out now). It never asks the
-// player, and runs while the page is closed. No game imports, so Node can test it.
+// Auto: runs each species on Auto on its schedule, or early (Run now), and Thin out alone (Thin out now). It never asks
+// the player, and runs while the page is closed.
 //
 // - One species at a time: the ones asked for, then the ones whose date has come. Planned only when no other run has moves to
 //   make and no other plan is being made, so each plan sees the zoo as the last one left it.

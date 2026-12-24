@@ -1,17 +1,13 @@
-// "Find a habitat": Animal Storage -> the zoo -> a habitat for each animal. PZ2QoL's storagesend.js at d9e56bf, its button and
-// its run, on ZBM's Lua: zbm.fetch.lua hands the animals over, zbm.facts.lua's place ask gives one animal's facts,
-// zbm.moves.lua makes one move. The pure parts are in storagesendcore.js. No game imports, so Node can test it.
+// "Find a habitat": Animal Storage -> the zoo -> a habitat for each animal. PZ2QoL's storagesend.js at d9e56bf on ZBM's Lua:
+// zbm.fetch.lua hands the animals over, zbm.facts.lua gives one animal's facts, zbm.moves.lua makes one move.
 //
-// Hub page (Animal Storage): a button under the game's own Send to Zoo, for the current selection. One click tells Lua how
-// many animals are coming (ZBM_SendArm "n"), then presses the game's own Send to Zoo through the panel's handler, so it is
-// exactly the game's action.
-// The first time BEAST's component hook sees the panel (its root class AnimalStorageInfoPanel_root), its actions
-// (onGetActionsContent) are wrapped, so the button is the game's own Button, drawn by the game's preact. When the game's own
-// Send to Zoo or Return to Zoo is pressed instead, the arm is dropped (ZBM_SendDisarm), so it never takes those animals.
+// Hub page: the button tells Lua how many animals are coming (ZBM_SendArm), then presses the game's own Send to Zoo through
+// the panel's handler, so it is exactly the game's action. When the player presses the game's own Send to Zoo or Return to
+// Zoo instead, the arm is dropped (ZBM_SendDisarm), so it never takes those animals.
+// BEAST's component hook wraps the panel's actions (onGetActionsContent), so the button is the game's own Button, drawn by
+// the game's preact.
 //
-// Zoo page: Lua hands the animals over (ZBM_SendArrived(seq, ids)), and they are placed ONE at a time (runPlacement): the
-// game's facts for one animal, the best habitat it allows, the game's own Move for that one animal, the game's
-// confirmation, BEAST's pause between actions, next. Failures are skipped and the run carries on; only Stop ends it.
+// Zoo page: the animals are placed one at a time (runPlacement). One that fails is skipped; only Stop ends the run.
 import { blockedReason, parseIdList, runPlacement, sendButtonLabel, summarize, summaryText } from './storagesendcore.js';
 
 export const PANEL_ROOT = 'AnimalStorageInfoPanel_root';

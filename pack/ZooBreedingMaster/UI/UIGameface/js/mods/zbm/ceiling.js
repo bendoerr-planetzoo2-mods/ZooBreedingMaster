@@ -1,6 +1,4 @@
-// The pane above a species' runs: how many of the herd's Vitality and Longevity genes are full, its best pairs' chance of a
-// young with 100% in all four genes, and its young's expected average, with the highest and lowest pair. The measures are the
-// planner's own (kinstrands.js, explain.js). No game imports, so Node can test it.
+// The pane above a species' runs. Its measures are the planner's own (kinstrands.js, explain.js).
 import { breedingPairsIn, pairFigures } from './explain.js';
 import { Sex, strandGood } from './kincore.js';
 import { TRADE } from './kinboardcore.js';

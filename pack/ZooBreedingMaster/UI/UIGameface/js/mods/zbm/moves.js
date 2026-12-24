@@ -1,4 +1,4 @@
-// One move asked of the game (zbm.moves.lua) and its answer. No game imports, so Node can test it.
+// One move asked of the game (zbm.moves.lua) and its answer.
 
 export const SILENT_MS = 30000;     // Lua starts a move within 10 s or not at all, and looks at it for 12 s
 

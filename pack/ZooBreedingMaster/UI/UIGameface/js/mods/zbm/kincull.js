@@ -1,80 +1,24 @@
-// Thin out: which animals of one species to send to the trade centre (to
-// sell, trade or release) when its habitats are full. Pure, no game
-// imports (Node tests).
+// Thin out: which animals of one species to send to the trade centre when its
+// habitats are full.
 //
-// Per habitat: a target number of adults = the habitat's room for the
-// species (social maximum and space, as the breeding programme measures
-// it) x a fill level (core only / strict 55% / lean 70% / balanced 85% /
-// full 100%; the room left is for the young). Habitats over their target
-// give up their least valuable animals until they fit.
+// A habitat's target is its room for the species x a fill level; the rest is
+// for the young. What goes, in this order:
+//   - poor genes, from full habitats or not. This overrules the breeding core
+//   - in a pack, an animal that does not lead and has under retireYears of
+//     breeding left: past that it can't be traded
+//   - adults over the game's most of a sex
+//   - over the target, the animals with the least keep value
+// What stays: the player's keeps, pregnant females, animals on the move, each
+// habitat's breeding core (its best fertile male and females) and the species'
+// best genes. Juveniles go only by hand, or by the gene rules with `young`.
 //
-// Gene rules go first and apply whether a habitat is full or not, to clear
-// poor genes out of the gene pool: a 0% fertility gene (on by default), and
-// a "poor genes" level (weakest: under 35 or a 0% immunity gene; below the
-// species average; best only: the best quarter of each sex stays). They
-// also overrule the breeding core; only the player's keeps, pregnant
-// females, animals on the move and the last breeder of a sex stay.
+// Goal 'ceiling' also keeps the last two carriers of each best strand and the
+// pairs that perfectState (kinstrands.js) picks. Culling by what an animal
+// passes on lowered the herd's average in simulations.
 //
-// Keep value (higher = keep):
-//   genes        the animal's own gene score (the game's grades, 0..1)
-//   fertility    fertile years ahead: too old / infertile 0, last fertile
-//                years 0.3, young or fertile 1
-//   relatives    each related animal in the same habitat lowers it (its
-//                young there would be inbred)
-//   role         alpha animals and ones with a mate here a little higher (a
-//                monogamous mate: as the pair setting says); a fertile male
-//                beyond what the group make-up allows for the habitat's
-//                females (the breeding programme's rule: a harem keeps one,
-//                1:3 keeps one per three females) lower
-// The pair setting (fine tuning "Splitting a bonded pair", PAIR_STEPS)
-// covers monogamous mates living together: Free to Normal only weigh the
-// bond; High sends unpaired animals first; Never sends a bonded animal only
-// with its mate (both go, or both stay), and a pair only to get a habitat 2
-// over its target or over its room. The player's own sends still split a pair.
-// Where the game allows one adult male per mixed group (rule.oneMale), a
-// second adult male goes even from a habitat with room; so does any adult
-// over the game's most of its sex in a mixed group or in a one-sex group
-// (sexLimit: two male leopards fight even without a female).
-// A habitat's target never exceeds its room, and its breeding core keeps no
-// more of a sex than the game allows (two leopards to a habitat).
-// Juveniles are only sent away by hand, or by the gene rules with `young`.
-// Never sent away: pregnant females, animals on the move, the best fertile
-// male and the best fertile females of each habitat (a breeding core), and
-// the species' best genes overall (`keepBest` per sex).
-//
-// Goal 'ceiling' (the Breeding goal "Push the ceiling": the most 100% young,
-// kinstrands.js perfectState): culls as for the average young, but these
-// stay: the last two carriers of each best strand (one of each sex where
-// possible), the animals of the pairs with the best chance of a 100% young,
-// and the pairs the needed-strands guard holds. (Culling by what an animal
-// passes on lowered the herd's average in simulations.)
-//
-// Who counts as related (kinRule, kinprogramme.js relatedBy) follows the
-// programme's rule.
-//
-// Packs (rule.pack: only the leader male and female mate, kinprogramme.js):
-// the breeding core is the habitat's leaders (the leader now, else the
-// eldest of each sex), relatives lower no keep value (the others don't
-// mate), and a grown animal that does not lead goes once it has less than
-// retireYears of breeding left, full or not, while it can still be traded
-// (the species' best genes too: they end with its breeding life): an elderly
-// one can only be rehomed, and would fill the trade centre.
-//
-// Herd (opts.herd, Auto mode's choice: AUTO_CULL): the species' adults are
-// held to their habitats' targets together, not each habitat to its own.
-// Habitat by habitat, the weakest there would go even when it is better than
-// the herd, while weaker ones stay in habitats under
-// their target. So after the rules above: a habitat over its room gives up
-// its own (by the order below); then, while the herd is over its target,
-// the next in the herd's order goes, from any habitat above its floor (the
-// breeding core, or the game's smallest group if larger; at most its
-// target). The order: adults that can't breed (too old, infertile), then
-// males beyond the make-up, then the rest by their own grades, the weakest
-// first (a bonded mate's part as the pair setting says; High and Never: the
-// unpaired first). So an above-average breeder goes only while no weaker
-// adult can. A habitat with better animals keeps more than its target, up
-// to its room. Every keep above holds, and the last carrier of a best
-// strand stays (any goal).
+// opts.herd (Auto mode) holds the habitats to their targets together. One by
+// one, a strong habitat would lose animals better than those that stay
+// elsewhere.
 import { ownGrades, fertilityText, Sex } from './kincore.js';
 import { TRADE } from './kinboardcore.js';
 import { habitatCapacity, estimateSpacePerAdult, groupRule, packLeaderOf, perfectStateOf, ratioKey, relatedBy, youngByHabitat } from './kinprogramme.js';

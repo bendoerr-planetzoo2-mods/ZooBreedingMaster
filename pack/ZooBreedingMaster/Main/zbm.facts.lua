@@ -23,8 +23,7 @@
 -- tick that takes over twice its budget in 20 of 30 runs, and a tick that works in one run of
 -- three can't. A step that fails leaves its part out, and tOut.errors says so.
 --
--- The state is in the global ZBMState, because the game can run a module's file more than once
--- (seen in the game), and its locals start empty each time.
+-- State is global: the game can rerun this file, which empties its locals (seen in the game).
 
 local global   = _G
 local api      = global.api

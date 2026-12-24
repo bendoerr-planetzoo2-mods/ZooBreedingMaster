@@ -1,6 +1,5 @@
-// The programme panel on the page's right, with the storage's room above it. It shows all species (what runs, what's next,
-// what waits, which breeders have no unrelated partner, what is in storage), one species (Auto, its main settings, its herd),
-// or that species' other settings. No game imports, so Node can test it.
+// The programme panel on the page's right, with the storage's room above it: for all species, for one, or one's other
+// settings.
 import { ADVANCED, MORE, UP_FRONT } from './settings.js';
 import { portraitOf } from './specieslist.js';
 import { CHOICE_TIPS, PARTNER_TIP, SETTING_TIPS, THIN_TIP } from './tips.js';

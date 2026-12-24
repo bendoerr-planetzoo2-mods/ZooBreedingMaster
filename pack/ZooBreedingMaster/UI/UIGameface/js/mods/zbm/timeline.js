@@ -1,6 +1,4 @@
-// The timeline of Auto's runs: a lane a species on Auto, over the past park year and the year ahead, scrolled back a season at
-// a time through every run kept. One species: the same lane, alone. timelineOf says where things stand, drawTimeline draws
-// it. No game imports, so Node can test it.
+// The timeline of Auto's runs, one lane a species. timelineOf says where things stand, drawTimeline draws it.
 import { movedOf, onLane, runKey, seasonOf, seasonStart } from './words.js';
 
 export const SPAN = 24;             // months shown

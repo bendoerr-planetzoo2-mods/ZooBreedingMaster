@@ -1,5 +1,5 @@
-// The species on the page's left: Species Search, All species, then Moving animals, On Auto and Manual. A row is the game's
-// Zoopedia list's (AnimalListButton), as Trade Center Master's Market Insights draws it. No game imports, so Node can test it.
+// The species on the page's left. A row is the game's Zoopedia list's (AnimalListButton), as Trade Center Master's Market
+// Insights draws it.
 
 // the species' picture by the game's naming: the adult in the usual coat
 export const portraitOf = id => `img/AnimalThumbnails/Textures/thumbnail_${id}_m_normal.png`;

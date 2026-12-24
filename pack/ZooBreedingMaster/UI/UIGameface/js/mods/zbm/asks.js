@@ -1,4 +1,4 @@
-// The page's questions to its Lua (zbm.facts.lua). No game imports, so Node can test it.
+// The page's questions to its Lua (zbm.facts.lua).
 //
 // ask(kind, ...parts) sends "id<TAB>kind<TAB>..." (ZBM_Ask) and promises the answer, or null when Lua gives none within
 // ANSWER_MS of the last sign of life: Lua answers one ask at a time, so a later ask waits for the ones before it.

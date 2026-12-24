@@ -1,6 +1,5 @@
 // Entry on the park page, loaded by BEAST: the zoo's data (zoostore.js), the main page (page.js) and its button in the zoo's
-// left toolbar. BEAST calls start(mod) once a page, with the mod's page handle. install takes everything it needs, so Node can
-// test it.
+// left toolbar.
 import { createAsks } from './asks.js';
 import { createAuto } from './auto.js';
 import { createFetch, visitOf } from './fetch.js';

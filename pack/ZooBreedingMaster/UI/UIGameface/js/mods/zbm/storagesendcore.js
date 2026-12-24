@@ -1,19 +1,6 @@
-// "Find a habitat" (Animal Storage -> zoo): the pure parts, no DOM and no
-// engine, so node tests can run them (tests/storagesend.test.mjs).
-// PZ2QoL's storagesendcore.js at d9e56bf as it is, below this header
+// "Find a habitat": the pure parts of storagesend.js. Below this header it is
+// PZ2QoL's storagesendcore.js at d9e56bf word for word: don't edit it
 // (tests/storagesend_parity.test.mjs compares the two).
-//
-// What happens in game (storagesend.js, zbm.fetch.lua, zbm.facts.lua,
-// zbm.moves.lua):
-//  1. Animal Storage: one click sends the selection to the zoo with the
-//     game's own Send to Zoo event (one game action, as the game's button).
-//  2. Back in the park the game would open its Move screen for all of them
-//     at once (one destination for every animal). The mod takes those
-//     animals instead and places them ONE at a time: for each it asks the
-//     game which habitats it allows (facts), picks the best (rankHabitats),
-//     sends the game's own Move for that one animal, waits until the game
-//     confirms it (a keeper has the transport job), pauses, then the next.
-//     A failure is skipped and the run carries on; only Stop ends it.
 
 // Why a habitat was chosen, best first.
 export const TIER = Object.freeze({ own: 0, parent: 1, species: 2, any: 3 });

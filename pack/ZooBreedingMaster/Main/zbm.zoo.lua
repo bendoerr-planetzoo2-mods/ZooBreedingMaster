@@ -12,8 +12,7 @@
 -- The zoo's page asks with ZBM_ZooAsk and gets ZBM_Zoo { key } once the key is known. Before that
 -- it gets no answer and asks again (zoostore.js).
 --
--- The state is in the global ZBMState, because the game can run a module's file more than once
--- (seen in the game), and its locals start empty each time.
+-- State is global: the game can rerun this file, which empties its locals (seen in the game).
 
 local global = _G
 local api    = global.api

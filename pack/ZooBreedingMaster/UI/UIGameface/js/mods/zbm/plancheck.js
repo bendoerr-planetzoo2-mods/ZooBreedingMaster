@@ -1,6 +1,6 @@
-// Whether a plan still fits the zoo, and what it was made without. No game imports, so Node can test it.
-// What a plan uses is noted as it is made (usesOf) and compared with each new herd (staleWhy): the animals it moves, the
-// habitats it moves them into, the species' settings. The rest of the zoo may change.
+// Whether a plan still fits the zoo, and what it was made without. What a plan uses is noted as it is made (usesOf) and
+// compared with each new herd (staleWhy): the animals it moves, the habitats it moves them into, the species' settings.
+// The rest of the zoo may change.
 import { TRADE } from './kinboardcore.js';
 import { isStored } from './stored.js';
 

@@ -18,8 +18,7 @@
 -- most, until it is where it was sent or on its way (a transport job or a box). On its way counts
 -- as made, because a keeper's walk takes park time, which stands still while the zoo is paused.
 --
--- The state is in the global ZBMState, because the game can run a module's file more than once
--- (seen in the game), and its locals start empty each time.
+-- State is global: the game can rerun this file, which empties its locals (seen in the game).
 
 local global   = _G
 local api      = global.api

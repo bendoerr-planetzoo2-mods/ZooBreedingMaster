@@ -1,4 +1,4 @@
-// Species display names, pure (no game imports, so node tests can load it).
+// Species display names.
 // The game's own name for a species is the text symbol Animal_<SpeciesId>
 // (e.g. [Animal_Warthog_Common]). Without a translation the internal id is
 // shown with spaces ("Warthog Common").

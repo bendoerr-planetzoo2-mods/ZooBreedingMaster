@@ -1,6 +1,6 @@
 // Auto mode's memory for one zoo: each species' settings and schedule, the
-// animals to leave alone, what it did and why. Kept as `auto` in the zoo's
-// data (settings.js). Pure, no game imports (Node tests).
+// animals to leave alone, what it did and why. Kept as `auto` in the zoo's data
+// (settings.js).
 //
 // Entity ids change every time a zoo loads, so everything here is keyed by
 // animal GUID, and habitats by name and the game's habitat id.

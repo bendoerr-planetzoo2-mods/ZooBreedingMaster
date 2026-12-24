@@ -1,6 +1,6 @@
 // The mod's data, kept per zoo. ZBM has one slot in BEAST's store, which holds
 //   { zoos: { <zoo key>: { saved: <when, ms>, text: <that zoo's data, as JSON text> } } }
-// No game imports: park.js gives it the page, so Node can test it.
+// park.js gives it the page.
 //
 // - data(): this zoo's object, {} when it has none; null until the zoo's key (zbm.zoo.lua) and BEAST's store are both
 //   there. It is the live object: change it, then save(). Its `runs` are the zoo's run history (run.js), oldest first, in

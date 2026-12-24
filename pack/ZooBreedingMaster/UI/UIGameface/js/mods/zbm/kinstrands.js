@@ -1,5 +1,5 @@
-// Best strands: how far breeding can raise a species' Size (the game shows
-// it as Vitality) and Longevity. Pure, no game imports (Node tests).
+// Best strands: how far breeding can raise a species' Size (the game shows it
+// as Vitality) and Longevity.
 //
 // A young takes one whole strand per gene from each parent (kincore.js
 // predictOffspring). Size and Longevity count the good letters (A, B) on
@@ -19,9 +19,7 @@
 //
 // From parents with c1 and c2 copies a young gets two copies with chance
 // c1/2 x c2/2. Mutation (1% per letter, to a random other letter) is left
-// out. The "Push the ceiling" goal (kinprogtune.js) breeds for the most
-// young that are 100% in all four genes (perfectState below; kinprogramme.js
-// pairs for them, Thin out and Auto mode keep the animals they need).
+// out.
 import { Sex, geneStrands, offspringTwelfths, ownGrades, strandGood } from './kincore.js';
 import { speciesId } from './speciesnamecore.js';
 

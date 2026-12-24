@@ -1,6 +1,5 @@
 // The global settings: Plan with stored animals, Classic search, and the
-// optimiser with Deep's numbers. Everything else is per species, per zoo. No
-// game imports, so Node can test it.
+// optimiser with Deep's numbers. Everything else is per species, per zoo.
 //
 // Kept in memory under the names kinprogdeep.js reads (getPref, setPref,
 // onPrefs), and filled from BEAST's settings page by readSettings. A run reads

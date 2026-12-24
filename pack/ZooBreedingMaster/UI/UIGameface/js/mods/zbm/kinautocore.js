@@ -1,6 +1,5 @@
 // Auto mode's plan for one species: Thin out (if chosen), then the breeding
-// programme, with the settings saved for it. Pure, no game imports (Node
-// tests).
+// programme, with the settings saved for it.
 //
 // Never moved by Auto mode: animals the player marked "hands off", pregnant
 // females, animals on the move. The player's own moves hold nothing: Auto

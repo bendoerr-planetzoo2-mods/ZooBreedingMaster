@@ -1,5 +1,4 @@
-// The zoo's animals as the planner's model, from BEAST's park snapshot (its data.js, subscribe('park')), and what the page
-// says of each species. No game imports, so Node can test it.
+// The zoo's animals as the planner's model, from BEAST's park snapshot, and what the page says of each species.
 import { buildKinModel, isCollective, normalizeSnapshot, Sex, DEFAULT_CLOSE_KINSHIP } from './kincore.js';
 import { speciesFingerprints } from './kinautocore.js';
 import { withStock } from './stored.js';

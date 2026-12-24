@@ -1,14 +1,11 @@
-// Why each move of a run, and its best pair's young. No game imports, so Node
-// can test it.
+// Why each move of a run, and its best pair's young. why.js words it.
 //
 // Why is the planner's own reason. Where that is only "breeding programme" or
 // "from the trade centre into a breeding group", it names the best mate in the
-// animal's new group and how many more there are, found with the planner's
-// functions on the planned layout. A mate, or a pack's new leader, that is
-// still too young gets the age it breeds from. An animal with no mate where it
-// goes makes room where it was, when others of the run come there. why.js
-// words all this for the card.
-// It only reads the models and the moves, and returns new objects.
+// animal's new group and how many more there are. A mate, or a pack's new
+// leader, that is still too young gets the age it breeds from. An animal with
+// no mate where it goes makes room where it was, when others of the run come
+// there.
 import { Sex, predictOffspring } from './kincore.js';
 import { TRADE } from './kinboardcore.js';
 import { AUTO_LIMITS, projectGrownUp } from './kinautocore.js';

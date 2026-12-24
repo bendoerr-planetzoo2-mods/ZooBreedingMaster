@@ -1,6 +1,6 @@
 // The log for the carried algorithm's own calls (breadcrumb, reportError, dlog
 // in kinprogdeep.js): the last entries in memory, and passed on to BEAST's log
-// (onLog). No game imports, so Node can test it.
+// (onLog).
 
 const MAX = 200;
 const entries = [];

@@ -1,5 +1,4 @@
 // Relatedness, inbreeding risk and offspring genetics.
-// Pure computations, no game imports, so it runs under Node tests.
 //
 // Input is BEAST's park snapshot (herd.js), of which it reads:
 //   { v, seq, scope: 'park' | 'storage',

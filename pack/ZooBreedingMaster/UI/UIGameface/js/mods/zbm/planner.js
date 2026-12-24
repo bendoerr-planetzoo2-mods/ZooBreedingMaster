@@ -1,7 +1,7 @@
-// Plans one species' run for the zoo as it is now: Thin out first when the species' setting says so, then the programme; or
-// Thin out alone. The steps are PZ2QoL's own (kinautocore.js prepareAutoRun, finishAutoRun) around its search
+// Plans one species' run for the zoo as it is now: Thin out first when the species' setting says so, then the programme;
+// or Thin out alone. The steps are PZ2QoL's own (kinautocore.js prepareAutoRun, finishAutoRun) around its search
 // (kinprogramme.js), in slices so the page keeps drawing. The result is a run's record (run.js makeRun), planned and not
-// moved. One plan at a time. No game imports at the top, so Node can test it.
+// moved. One plan at a time.
 import { calendarMonths, finishAutoRun, prepareAutoRun, programmeOptionsFor } from './kinautocore.js';
 import { ledgerView } from './kinautoledger.js';
 import { perfectStateOf, planProgrammeAsync } from './kinprogramme.js';

@@ -1,4 +1,4 @@
-// The page's words for runs and dates. No game imports, so Node can test it.
+// The page's words for runs and dates.
 import { lengthText } from './run.js';
 
 export const KIND_WORDS = Object.freeze({ auto: 'Auto', now: 'Run now', manual: 'Manual', thin: 'Thin out' });

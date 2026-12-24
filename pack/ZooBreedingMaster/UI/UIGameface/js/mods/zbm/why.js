@@ -1,7 +1,5 @@
-// A run card's Why: each reason in a few words for the row, and in full for its tooltip. No game imports, so Node can test it.
-// The run's record keeps the planner's own reasons (kinprogramme.js, kincull.js, kinautocore.js, kinstrands.js, explain.js).
-// This words them, with what the record has of the move: the mates, their young, who else the run moves. A reason it doesn't
-// know is shown as the planner words it.
+// A run card's Why: each reason in a few words for the row, and in full for its tooltip. The run's record keeps the planner's
+// own reasons, which this words. One it doesn't know is shown as the planner words it.
 import { Sex } from './kincore.js';
 import { chanceText } from './kinstrands.js';
 import { capital } from './words.js';
