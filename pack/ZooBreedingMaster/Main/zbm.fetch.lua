@@ -149,7 +149,6 @@ local function openStorage()
 	oHUD:OnWorldTransition_OpenHUB()
 end
 
--- a page's event with one value reaches Lua as fn(view, value) (zbm.facts.lua Attach)
 local function listen(oView, sEvent, fn)
 	oView:AddEventListener(sEvent, 1, function(a, b)
 		local v = b
@@ -163,10 +162,6 @@ local function listen(oView, sEvent, fn)
 	end, oView)
 end
 
------------------------------------------------------------------------
--- In the zoo
------------------------------------------------------------------------
--- what stands against a visit now, or nil. "": nothing to fetch
 local function askWhy(tJob, tAPIs)
 	if now() - tJob.nAsked > START_S then
 		return "wait"
@@ -276,9 +271,6 @@ Fetch.Tick = function()
 	answer(tJob, tAPIs, tJob.sWhy)
 end
 
------------------------------------------------------------------------
--- Find a habitat: the animals the player sent with it go to the zoo's page
------------------------------------------------------------------------
 local function deliver()
 	local t, oView = F.tArrived, F.tPark.oView
 	if t ~= nil and not t.bAcked and oView ~= nil then
@@ -322,7 +314,6 @@ local function take(tParams)
 	return true
 end
 
--- the hub page's arm, just before it presses the game's Send to Zoo
 Fetch.Arm = function(v)
 	local n = math.tointeger(tonumber(v))
 	if n ~= nil and n > 0 then
@@ -330,8 +321,6 @@ Fetch.Arm = function(v)
 	end
 end
 
--- around the game's BaseUIMode.SetNewMode: its Move Animals screen isn't opened for the animals a visit sent, nor for those
--- sent with Find a habitat
 Fetch.SetNewMode = function(fnNext, sMode, tParams, ...)
 	if sMode == "AnimalMovementMode" and F.tDue ~= nil and type(tParams) == "table" and type(tParams.tSelectedAnimals) == "table" then
 		local bOk, bOurs = pcall(function() return handedOver(tParams.tSelectedAnimals, api.world.GetWorldAPIs().animals) end)
@@ -351,7 +340,6 @@ Fetch.SetNewMode = function(fnNext, sMode, tParams, ...)
 	return fnNext(sMode, tParams, ...)
 end
 
--- an ask from the page; false when it can't be read (no answer)
 Fetch.Ask = function(oView, sAsk)
 	local sId, sWaits, sGuids = string.match(sAsk, "^([^\t]+)\t([01])\t(.*)$")
 	if sId == nil then
@@ -361,7 +349,6 @@ Fetch.Ask = function(oView, sAsk)
 		oView:TriggerEventAtNextAdvance("ZBM_Fetched", sId, "", "busy")
 		return true
 	end
-	-- each wanted animal with its species, for the card: "species:guid"
 	local tWant = {}
 	for sSpecies, sGuid in string.gmatch(sGuids, "([%w_]+):([^,]+)") do
 		tWant[sGuid] = sSpecies
@@ -381,10 +368,6 @@ Fetch.Attach = function(oView)
 	end)
 end
 
------------------------------------------------------------------------
--- In Animal Storage
------------------------------------------------------------------------
--- the hub page covers the screen, and tells the list's rows once they are there
 local function tellVisit()
 	local tJob, oView = F.tJob, F.tHub.oView
 	if tJob == nil or tJob.sStage ~= "open" or oView == nil then
@@ -401,7 +384,6 @@ local function tellVisit()
 	oView:TriggerEventAtNextAdvance("ZBM_Visit", tJob.sId, table.concat(tList, ","))
 end
 
--- the visit is over: the hub page's card goes
 local function over(tJob, sStage, sWhy)
 	tJob.sStage, tJob.sWhy = sStage, sWhy
 	if F.tHub.oView ~= nil then
@@ -458,7 +440,6 @@ Fetch.Rows = function(v)
 	leave(tJob, "sent", nil)
 end
 
--- the list never came
 Fetch.Over = function(v)
 	if F.tJob ~= nil and F.tJob.sId == v and F.tJob.sStage == "open" then
 		leave(F.tJob, "back", "Animal Storage showed no animals")
@@ -493,7 +474,6 @@ Fetch.FiltersKept = function()
 	end
 end
 
--- BEAST's world events
 Fetch.OnWorld = function(sEvent)
 	local tJob = F.tJob
 	if sEvent == "hub-open" then
@@ -503,7 +483,6 @@ Fetch.OnWorld = function(sEvent)
 		F.tArm = nil        -- an arm is made in this visit, or none
 		tellVisit()
 	elseif sEvent == "hub-close" and tJob ~= nil and tJob.sStage == "open" then
-		-- the player went back before anything was sent
 		over(tJob, "back", "Nothing was sent")
 	elseif sEvent == "park-close" then
 		-- what was handed over belongs to the zoo that closes, as does its page

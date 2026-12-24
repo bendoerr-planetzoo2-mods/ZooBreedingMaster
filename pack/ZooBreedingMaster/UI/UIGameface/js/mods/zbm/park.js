@@ -1,5 +1,4 @@
-// Entry on the park page, loaded by BEAST: the zoo's data (zoostore.js), the main page (page.js) and its button in the zoo's
-// left toolbar.
+// Entry on the park page, loaded by BEAST.
 import { createAsks } from './asks.js';
 import { createAuto } from './auto.js';
 import { createFetch, visitOf } from './fetch.js';
@@ -92,7 +91,6 @@ export function install(env) {
             fn();
         });
     }, NAME);
-    // what has changed in the zoo since a plan was made, in words, or null
     const stale = plan => {
         const sp = plan.run.species, model = herd.model();
         return staleWhy(plan.uses, model, settings.planPrint(sp, model), { species, place: plan.place }, runner.sent());
@@ -106,7 +104,6 @@ export function install(env) {
         if (r.here.size) main.brought();
         return r;
     }
-    // Find a habitat: the animals the player sent from Animal Storage with it, placed one at a time
     const pauseMs = () => Math.max(1, Number(env.pause()) || 1.5) * 1000;
     const send = createSendRun({ document: env.document, body: env.document.body, engine: env.engine, ask: asks.ask, move: moves.move, pauseMs, species,
         openMain: () => env.page.show(), refresh: shared.refresh, setTimeout: env.setTimeout, clearTimeout: env.clearTimeout, now: env.now, report });

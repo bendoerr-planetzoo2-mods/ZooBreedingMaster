@@ -7,11 +7,10 @@ export const ANSWER_MS = 30000;
 
 // env: { trigger(event, text), setTimeout, clearTimeout, report(status, text) }
 export function createAsks(env) {
-    const waiting = new Map();      // id -> { resolve, parts }
+    const waiting = new Map();
     let seq = 0;
     let timer = null;
 
-    // the wait starts again on every sign of life; Lua silent: every ask gets null
     function watch() {
         if (timer !== null) env.clearTimeout(timer);
         timer = waiting.size ? env.setTimeout(() => {
@@ -33,7 +32,6 @@ export function createAsks(env) {
                 env.trigger('ZBM_Ask', [id, kind, ...parts].join('\t'));
             });
         },
-        // ZBM_Answer(id, part, parts, text)
         onAnswer(id, part, parts, text) {
             const w = waiting.get(String(id));
             if (!w) return;

@@ -1,5 +1,3 @@
-// The programme panel on the page's right, with the storage's room above it: for all species, for one, or one's other
-// settings.
 import { ADVANCED, MORE, UP_FRONT } from './settings.js';
 import { portraitOf } from './specieslist.js';
 import { CHOICE_TIPS, PARTNER_TIP, SETTING_TIPS, THIN_TIP } from './tips.js';
@@ -108,7 +106,6 @@ export function drawSpeciesPanel(ui, o) {
     return ui.add(pane, well.root, buttons);
 }
 
-// More settings, then Advanced under its own heading, which folds
 export function drawMorePanel(ui, o) {
     const pane = ui.el('BEAST_pane ZBM_panel'), inPane = Object.assign({}, o, { pane: o.beside || pane });
     const back = ui.onClick(ui.addTip(ui.add(ui.el('BEAST_round ZBM_small'), ui.icon('img/icons/Icon_Arrow_Left.svg')), o.name), o.back);

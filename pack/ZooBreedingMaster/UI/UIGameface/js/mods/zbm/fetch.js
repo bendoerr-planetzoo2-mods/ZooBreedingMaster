@@ -1,5 +1,4 @@
-// Stored animals brought to the zoo: the ask to zbm.fetch.lua and its answer. A visit to Animal Storage takes the player
-// there and back, so one ask takes them all.
+// A visit to Animal Storage takes the player there and back, so one ask takes them all.
 
 // Lua begins a visit within 10 s or not at all; it has 20 s to open, hub.js 15 s for the list, 10 s to land
 export const SILENT_MS = 90000;
@@ -34,13 +33,11 @@ export function createFetch(env) {
                 env.trigger('ZBM_Fetch', `${id}\t${waits ? 1 : 0}\t${animals.map(a => `${a.species}:${a.guid}`).join(',')}`);
             });
         },
-        // ZBM_Fetched(id, "guid=entity id,...", why)
         onAnswer(id, here, why) {
             if (!ask || ask.id !== String(id)) return;
             const list = String(here || '').split(',').map(s => s.split('=')).filter(p => p.length === 2);
             done({ here: new Map(list), why: String(why || ''), again: ['busy', 'wait', 'paused'].includes(why), paused: why === 'paused' });
         },
-        // a visit is being made
         busy: () => !!ask,
     };
 }

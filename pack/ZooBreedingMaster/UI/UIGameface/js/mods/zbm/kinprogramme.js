@@ -18,8 +18,6 @@
 // no juvenile to the trade centre, and takes those waiting there back to a
 // habitat.
 
-// One line for the detailed log: the make-up, its limits and each group
-// (`kin prog_*_done`: the room and targets the plan was made with).
 export function programmeLogData(r) {
     if (!r || !r.rule) return {};
     const rule = r.rule;
@@ -120,9 +118,8 @@ export const PROGRAMME_DEFAULTS = Object.freeze({
     wallLimitMs: Infinity,   // deep: wall-clock limit
     stop: null,              // deep: () => true ends the search (the best so far is kept)
     onStart: null,           // deep: ({ done, planned, bestStart, total, ms }) after each start
-    // Auto mode only (kinautocore.js; unset: the same plan as before): ids of
-    // breeders that count where they are but never move (hands off, moved
-    // by the player, sent away by Auto), like a pregnant one
+    // Auto mode only (kinautocore.js locksOf): ids of breeders that count where they are but never move (hands off, moved
+    // lately or sent away by Auto), like a pregnant one
     pinIds: null,
     // Auto mode only: breeders it moved lately that may move once more when
     // that gains cooledCost each (kinautocore.js AUTO_LIMITS.waiveGain), never
@@ -159,11 +156,10 @@ function fertGrade(a) {
     return d; // 0..6, the game's fertility grade x 6
 }
 
-// The animal's age limits and state decide whether it breeds.
 export function isBreeder(a, info = {}) {
     if (!a || a.exhibit || a.juv || a.alive === false) return false;
     if (a.contra) return false;
-    if (a.infertile) return false;              // sterile (contraception handled above)
+    if (a.infertile) return false;
     const st = a.fert && a.fert.state;
     if (st === 'old' || st === 'young' || st === 'sterile') return false;
     const bounds = info.fertilityAges;
@@ -205,15 +201,13 @@ export function longevityWeight(m, f, info = {}) {
     return Math.max(0.25, Math.min(1, Math.min(...left) / horizon));
 }
 
-// Expected young genetics (0..1): mean of the predicted means.
+// 0..1: the mean of the predicted means.
 export function youngQuality(m, f) {
     const pred = predictOffspring(m.genes, f.genes);
     if (!pred) return 0.5;
     const vals = ['fertility', 'immunity', 'size', 'longevity'].map(k => pred[k] && pred[k].mean).filter(v => typeof v === 'number');
     return vals.length ? vals.reduce((s, v) => s + v, 0) / vals.length : 0.5;
 }
-
-// ---------------------------------------------------------- group make-up
 
 // What the player can pick per species ('auto': the game's facts).
 // '1:*' one male with any number of females (a harem), '*:1' the reverse.
@@ -239,7 +233,6 @@ export function reduceRatio(males, females) {
     return { m: Math.max(1, Math.round(males / females)), f: 1 };
 }
 
-// '1:3', '1:*', 'mixed'...: a rule's make-up in RATIO_CHOICES words.
 export function ratioKey(rule) {
     if (!rule || rule.m == null) return 'mixed';
     const w = v => (v === Infinity ? '*' : String(v));
@@ -248,7 +241,6 @@ export function ratioKey(rule) {
 
 const harem = r => !!r && r.m === 1 && r.f > 1;
 const reverseHarem = r => !!r && r.f === 1 && r.m > 1;
-// a make-up that agrees with the mating system
 function fitsSystem(r, system) {
     if (system === 'monogamy') return r.m === 1 && r.f === 1;
     if (system === 'polygyny') return harem(r);
@@ -345,7 +337,6 @@ export function groupRule(info = {}, choice = 'auto') {
     return out(null, 'none');
 }
 
-// The game's social group kinds (Kin.SpeciesInfo `groups[].kind`) in words.
 export const GROUP_KIND_WORDS = Object.freeze({
     mixed: 'mixed group', mixedLarge: 'large mixed group', pair: 'breeding pair', maleBachelor: 'male group',
     femaleBachelor: 'female group', maleSolitary: 'male alone', femaleSolitary: 'female alone',
@@ -371,10 +362,8 @@ export function unknownMakeupText(info = {}) {
         + 'If you know how it breeds, choose the make-up with the arrows (kept for this zoo).';
 }
 
-// The auto make-up when the game's group rules (its animal database:
-// mixed-group limits, leader-only mating; Kin.SpeciesInfo) were not read:
-// why, and where the make-up came from instead. '' when they were read or
-// the player chose the make-up.
+// Why the make-up came from somewhere else than the game's group rules (its animal database: mixed-group limits,
+// leader-only mating). '' when they were read or the player chose the make-up.
 const MAKEUP_FROM = { leaders: "the game's mating rules", game: "the game's per-sex limits", groups: "the game's social groups", mating: 'the mating system', none: 'a guess (mixed groups)' };
 export function makeupDbNote(info = {}, rule = null) {
     if (!info || !info.dbStatus || (rule && rule.source === 'yours')) return '';
@@ -404,9 +393,7 @@ function malesPerFemale(r) {
 export function groupTarget(rule, room) {
     if (!rule || rule.m == null || !(room >= 1)) return null;
     room = Math.floor(room);
-    // a pack: its leader pair (the other adults are pack members)
     if (rule.pack) return { males: room >= 2 ? 1 : 0, females: 1 };
-    // one breeding female per habitat (*:1): her and one male
     if (rule.m === Infinity && rule.f === 1) return { males: room >= 2 && (rule.maxMales ?? 1) >= 1 ? 1 : 0, females: 1 };
     const scarceIsMale = rule.m === 1;
     const k = scarceIsMale ? rule.f : rule.m;               // partners of one scarce-sex animal
@@ -420,8 +407,6 @@ export function groupTarget(rule, room) {
     if (!best) return null;
     return scarceIsMale ? { males: best.s, females: best.o } : { males: best.o, females: best.s };
 }
-
-// ---------------------------------------------------------- best pairs
 
 // Hungarian method (shortest augmenting paths): n rows <= m columns, cost
 // n x m (flat), the lowest total. -> column of each row.
@@ -494,7 +479,6 @@ export function maxWeightPairs(males, females, value, perMale = 1, perFemale = 1
     }
     if (!any) return out;
     if (perMale >= F && perFemale === 1) {
-        // each female with her best male
         for (let j = 0; j < F; j++) {
             let bi = -1;
             for (let i = 0; i < M; i++) if (w[i * F + j] > 0 && (bi < 0 || w[i * F + j] > w[bi * F + j])) bi = i;
@@ -533,8 +517,6 @@ export function maxWeightPairs(males, females, value, perMale = 1, perFemale = 1
     return out;
 }
 
-// ------------------------------------------------------------------ setup
-
 // Who counts as related (option kinRule, the tuning's "Who counts as
 // related"): 'pedigree' (the default) the game's own rule (parent and young,
 // siblings) and any kinship at or above the model's closeKinship;
@@ -559,12 +541,10 @@ function relatedPair(model, a, b, opts = null) {
     return relatedBy(model, a, b, opts ? opts.kinRule : 'pedigree', opts && opts.kinFloor != null ? opts.kinFloor : 0.5);
 }
 
-// The species' animals present (not exhibits, not dead).
 function speciesAnimals(model, species) {
     return Array.from(model.animals.values()).filter(a => a.species === species && !a.exhibit && a.alive !== false);
 }
 
-// The species' fertility ages from the kin snapshot when the game was not asked.
 function withFertilityAges(model, species, info) {
     const facts = model.speciesFacts && model.speciesFacts[species];
     if (info.fertilityAges || !facts || facts.maturity == null) return info;
@@ -581,9 +561,6 @@ function programmeBreeders(all, info, opts) {
     return all.filter(a => isBreeder(a, info) && (canMoveAnimal(a) || (a.away && a.hab)) && (opts.useTradeCentre || !waitsAtTrade(a)));
 }
 
-// The species' state for the Breeding goal 'ceiling' (kinstrands.js
-// perfectState) over the programme's breeders, related by the programme's
-// kin rule; with the herd's best strands (bestStrands, for the texts).
 function perfectOf(model, species, info, opts, breeders, all) {
     const stats = speciesStrands(model, species, info);
     const st = perfectState(breeders, (m, f) => relatedPair(model, m, f, opts), stats, all);
@@ -591,9 +568,8 @@ function perfectOf(model, species, info, opts, breeders, all) {
     return st;
 }
 
-// The same for Thin out and Auto mode (kincull.js, kinautocore.js), over the
-// breeders the programme would take. options: the programme's (kinRule,
-// kinFloor, useTradeCentre). -> perfectState or null.
+// For Thin out and Auto mode (kincull.js, kinautocore.js), over the breeders the programme would take. options: kinRule,
+// kinFloor, useTradeCentre. -> perfectState or null.
 export function perfectStateOf(model, species, info = {}, options = {}) {
     if (!model || !model.animals || !species) return null;
     const opts = Object.assign({}, PROGRAMME_DEFAULTS, options);
@@ -618,7 +594,6 @@ export function habitatCapacity(info, habId, fallback, youngFree = false) {
         const young = (info.young && info.young.get(String(habId))) || 0;
         space = roomByRule(h, info.space, young);
         if (space == null) {
-            // the estimate: the requirement per animal, less the young here
             const perAdult = info.spacePerAdult || {};
             for (const k of Object.keys(perAdult)) {
                 const need = perAdult[k];
@@ -703,7 +678,7 @@ function randomSource(seed) {
     };
 }
 
-// Evaluations and time (opts.clock: the async runner's searching time).
+// opts.clock: the async runner's searching time.
 function makeBudget(opts) {
     const clock = typeof opts.clock === 'function' ? opts.clock : wallClock;
     const t0 = clock();
@@ -718,7 +693,6 @@ function makeBudget(opts) {
             if (b.evals - checked >= 200) {
                 checked = b.evals;
                 if (clock() - t0 > opts.timeBudgetMs) b.timedOut = true;
-                // the player's Stop (deep search)
                 if (typeof opts.stop === 'function' && opts.stop()) b.timedOut = b.stopped = true;
             }
             return b.timedOut;
@@ -772,7 +746,6 @@ function makeContext(model, info, opts, breeders, all, habitats, home, spares = 
         // random words for the score cache's keys (32 + 21 bits)
         zA: new Uint32Array(n), zB: new Uint32Array(n), zpA: new Uint32Array(P), zpB: new Uint32Array(P),
         all: Array.from({ length: n }, (_, i) => i),
-        // packs (packLeaders): each breeder's age and the game's leader flag
         age: Float64Array.from(breeders.map(a => (typeof a.age === 'number' ? a.age : 0))),
         alpha: Uint8Array.from(breeders.map(a => (a.alpha ? 1 : 0))),
         // packs: worth keeping in the zoo (moveCost's packLeaveCost): breeding
@@ -810,10 +783,8 @@ function makeContext(model, info, opts, breeders, all, habitats, home, spares = 
     ctx.femaleSide = ctx.all.filter(i => isFemaleSide(ctx.sex[i]));
     ctx.allowedPlace = placeKeys.map(k => allowed.has(k));
     ctx.groupPlaces = placeKeys.map((k, p) => p).filter(p => groupPlace[p] && allowed.has(placeKeys[p]));
-    // where each breeder may go: the allowed habitats, the trade centre, home
-    // pregnant breeders stay where they are (pinned): home is their only place
-    // pregnant, or away from its habitat for now (vet, quarantine): stays
-    // (and the animals Auto mode must leave where they are, opts.pinIds)
+    // each breeder's places: the allowed habitats, the trade centre, home. Pinned to home: pregnant, away for now (vet,
+    // quarantine), or in opts.pinIds
     const pinIds = opts.pinIds instanceof Set ? opts.pinIds : new Set(Array.isArray(opts.pinIds) ? opts.pinIds.map(String) : []);
     ctx.pinned = Uint8Array.from(breeders.map(a => (a.preg || a.away || pinIds.has(a.id) ? 1 : 0)));
     // moved by Auto mode lately (opts.cooled): a move costs cooledCost more,
@@ -888,7 +859,6 @@ function makeContext(model, info, opts, breeders, all, habitats, home, spares = 
             ctx.bonds.push(bond);
             ctx.bondsOf[i].push(ctx.bonds.length - 1);
             if (j >= 0) ctx.bondsOf[j].push(ctx.bonds.length - 1);
-            // one mate each (the first found)
             if (ctx.monoMate[i] >= 0 || ctx.monoExt[i] >= 0 || (j >= 0 && (ctx.monoMate[j] >= 0 || ctx.monoExt[j] >= 0))) continue;
             if (j >= 0) {
                 ctx.monoMate[i] = j;
@@ -898,8 +868,6 @@ function makeContext(model, info, opts, breeders, all, habitats, home, spares = 
         }
     });
     ctx.hasMono = ctx.bonds.length > 0;
-    // packs (opts.packMourn): a broken bond costs the mourning mate's litters
-    // (bondCost), per year of mourning
     ctx.packMourn = !!(rule.pack && opts.packMourn && ctx.hasMono);
     const seasons = info && typeof info.mourningSeasons === 'number' && info.mourningSeasons >= 0 ? info.mourningSeasons : 4;
     ctx.mournYears = seasons / 4;
@@ -921,8 +889,6 @@ function makeContext(model, info, opts, breeders, all, habitats, home, spares = 
     }
     return ctx;
 }
-
-// ------------------------------------------------------------- evaluation
 
 // The breeding pairs of one habitat's (place p) breeders (indices), under the
 // make-up. Monogamous mates living together pair with each other only (a
@@ -964,7 +930,6 @@ function freePairs(ctx, list) {
     const U = Sex.Unisex;
     const value = (m, f) => (ctx.sex[m] === U && ctx.sex[f] === U && m > f ? 0 : ctx.pv(m, f));
     const pairs = maxWeightPairs(males, females, value, ctx.per.male, ctx.per.female);
-    // a unisex animal used as father and as mother: keep its best pairs only
     const most = ctx.per.male === 1 && ctx.per.female === 1 ? 1 : Infinity;
     if (most === Infinity) return pairs;
     const used = new Map();
@@ -1030,7 +995,6 @@ function packLeaders(ctx, p, list) {
     return { m: lead(Sex.Male, fx.m), f: lead(Sex.Female, fx.f) };
 }
 
-// The breeders that may lead a pack (packLeaders, both sexes).
 const leadersIn = L => L.m.concat(L.f).filter(i => i >= 0);
 
 // The leader of one sex among a habitat's animals, as packLeaders sees it:
@@ -1059,7 +1023,6 @@ function breedingPairs(ctx, list, p) {
     let worst = null;
     for (const m of L.m) {
         for (const f of L.f) {
-            // a leader that can't breed, or none: nothing
             const v = m >= 0 && f >= 0 ? ctx.pv(m, f) : 0;
             if (!worst || v < worst[0]) worst = [v, m, f];
         }
@@ -1067,7 +1030,6 @@ function breedingPairs(ctx, list, p) {
     return worst && worst[1] >= 0 && worst[2] >= 0 ? [worst] : [];
 }
 
-// Score of one place's breeders (indices); cached by who is there.
 function placeScore(ctx, p, list) {
     if (!ctx.groupPlace[p] || !list.length) return 0;
     // key: the place and who is there, as two xor-hashes in one number
@@ -1215,7 +1177,6 @@ function evaluate(ctx, st, changes) {
     const moved = new Map();
     for (const [i, q] of changes) {
         if (st.place[i] === q) continue;
-        // a pinned (pregnant) breeder never leaves home
         if (ctx.pinned[i] && q !== ctx.home[i]) return null;
         moved.set(i, q);
     }
@@ -1287,8 +1248,6 @@ function apply(st, ev) {
     st.total += ev.d;
 }
 
-// ----------------------------------------------------------------- search
-//
 // The search steps are generators: they yield now and then (a progress
 // fraction) so the page can run them in short slices (planProgrammeAsync)
 // and the game's UI never stalls; planProgramme runs them in one go.
@@ -1376,7 +1335,6 @@ function* localSearch(ctx, st, { swaps = true, pairs = true, only = null } = {})
             for (const f of ctx.femaleSide) {
                 if (m === f || ctx.pv(m, f) <= 0) continue;
                 for (const q of ctx.groupPlaces) {
-                    // one of them there already: a single move (above)
                     if (st.place[m] === q || st.place[f] === q) continue;
                     const ev = evaluate(ctx, st, [[m, q], [f, q]]);
                     if (ev && ev.d > EPS && (!best || ev.d > best.d)) best = ev;
@@ -1488,7 +1446,6 @@ function ruinRecreate(ctx, st, rnd) {
     const groups = ctx.groupPlaces.filter(p => st.members[p].length);
     const r = rnd();
     if (r < 0.4 && groups.length) {
-        // the breeders of one or two habitats
         const first = pick(groups);
         for (const i of st.members[first]) out.add(i);
         if (groups.length > 1 && rnd() < 0.5) {
@@ -1497,18 +1454,15 @@ function ruinRecreate(ctx, st, rnd) {
         }
     }
     else if (r < 0.7) {
-        // a few at random
         const k = 2 + Math.floor(rnd() * Math.max(1, Math.min(8, Math.ceil(n / 3))));
         for (let t = 0; t < k; t++) out.add(Math.floor(rnd() * n));
     }
     else {
-        // one breeder's group, and rivals of its sex from elsewhere
         const i = Math.floor(rnd() * n);
         for (const j of st.members[st.place[i]]) out.add(j);
         const rivals = ctx.all.filter(j => ctx.sex[j] === ctx.sex[i] && st.place[j] !== st.place[i]);
         for (let t = 0; t < 3 && rivals.length; t++) out.add(pick(rivals));
     }
-    // breeders waiting without a group join in now and then
     const waiting = st.members[ctx.trade];
     if (waiting.length && rnd() < 0.5) for (let t = 0; t < 2; t++) out.add(pick(waiting));
     let list = shuffle(Array.from(out).filter(i => !ctx.pinned[i]), rnd);
@@ -1769,7 +1723,6 @@ function kick(ctx, st, rnd) {
     const side = plentifulSides(ctx)[0];
     const scarce = ctx.all.filter(i => ctx.sex[i] !== (side === 'F' ? Sex.Female : Sex.Male));
     const pool = scarce.length && rnd() < 0.8 ? scarce : ctx.all;
-    // the heads of groups (the pool's breeders in a habitat) and the others
     const heads = pool.filter(i => ctx.groupPlace[st.place[i]]);
     const moved = [];
     const k = 1 + (rnd() < 0.4 ? 1 : 0);
@@ -1824,7 +1777,6 @@ function* solveLayout(ctx) {
         const snap = Int32Array.from(st.place);
         const before = st.total;
         const list = rnd() < 0.8 ? kick(ctx, st, rnd) : ruinRecreate(ctx, st, rnd);
-        // settle: the breeders moved and the groups they joined
         const touched = new Set(list);
         for (const i of list) for (const j of st.members[st.place[i]]) touched.add(j);
         yield* localSearch(ctx, st, { swaps: false, pairs: false, only: Array.from(touched) });
@@ -1845,8 +1797,6 @@ function* solveLayout(ctx) {
     return { place: Int32Array.from(st.place), exact: false };
 }
 
-// ------------------------------------------------------------ deep search
-//
 // The deep engine (opts.engine 'deep'): start 0 is the Classic plan; then
 // `starts` more searches, in rounds of four. Each start rebuilds part or all
 // of the best layout of the rounds before it and runs the classic search's
@@ -2021,7 +1971,6 @@ function* solveDeep(ctx) {
     }
     else if (Array.isArray(O.warm)) base = layoutFromMoves(ctx, O.warm);
     else {
-        // start 0: the Classic search, with its own budget (O.classic)
         ctx.budget = makeBudget(Object.assign({}, O, O.classic, { stop: null }));
         base = (yield* solveLayout(ctx)).place;
     }
@@ -2067,7 +2016,6 @@ function* solveDeep(ctx) {
                 shown = { total: r.total, place: Int32Array.from(r.place) };
                 bestStart = s;
             }
-            // the page's progress text (start 5 of 32, best at 3)
             if (typeof O.onStart === 'function') {
                 try {
                     O.onStart({ done, planned: K, bestStart, total: shown.total, ms: wall.ms() });
@@ -2087,7 +2035,6 @@ function* solveDeep(ctx) {
         best = roundBest;
         if (O.patience > 0 && quiet >= O.patience) break;
     }
-    // a last polish of exact repairs on the best layout
     restore(ctx, st, shown.place);
     if (!stopped && REPAIR[O.repair]) {
         const rnd = randomSource(hashSeed(`${ctx.seedKey}|polish`));
@@ -2183,9 +2130,6 @@ function keepSpares(ctx, place) {
     return { kept, leave };
 }
 
-// ---------------------------------------------------------------- planner
-
-// The search's setup for one species (planProgramme, scoreLayout).
 function prepare(model, species, info, destinations, assignments, options) {
     const opts = Object.assign({}, PROGRAMME_DEFAULTS, options);
     if (!model || !species) return null;
@@ -2203,7 +2147,6 @@ function prepare(model, species, info, destinations, assignments, options) {
     const spares = opts.spareOut === false || !ruleNow || ruleNow.m == null || ruleNow.pack ? [] : all.filter(a => a.hab && !a.juv && !breeders.includes(a)
         && canMoveA(a) && a.lt !== 'trade' && !a.preg && !a.away && !pinSet.has(String(a.id))
         && (a.sex === Sex.Male || a.sex === Sex.Female));
-    // where the species may live
     const assign = normalizeAssignments(assignments);
     const mine = assignedHabitatsOf(assign, species);
     const ok = destinations && destinations.bySpecies && destinations.bySpecies[species];
@@ -2222,10 +2165,7 @@ function prepare(model, species, info, destinations, assignments, options) {
     const young = youngByHabitat(all);
     if (!infoX.spacePerAdult) infoX.spacePerAdult = estimateSpacePerAdult(info, young);
     if (!infoX.young) infoX.young = young;
-    // 'ceiling': the species' state for the most 100% young (the pair
-    // values, the held pairs; kinstrands.js perfectState)
     if (opts.goal === 'ceiling') opts.perfect = perfectOf(model, species, info, opts, breeders, all);
-    // the strand bonus: the herd's best strands that are still rare
     if (opts.strandBonus > 0) {
         const t = strandTargets(model, species, info, opts.strandGate);
         if (t.best.S != null || t.best.L != null) opts.strandTargets = t;
@@ -2311,7 +2251,6 @@ function* programmeSteps(model, species, info, destinations, assignments, option
     const deep = opts.engine === 'deep';
     const solved = breeders.length ? yield* (deep ? solveDeep(ctx) : solveLayout(ctx)) : { place: start, exact: true };
     const place = prune(ctx, solved.place);
-    // the non-breeders the make-up keeps; the rest leave
     const { kept, leave } = keepSpares(ctx, place);
     // the reported numbers scored afresh (the cache's keys are hashes):
     // before, every non-breeder in its habitat; after, the ones kept
@@ -2328,7 +2267,6 @@ function* programmeSteps(model, species, info, destinations, assignments, option
     ctx.fixed = withSpares(kept);
     for (const a of kept) ctx.fixedAdults.set(a.hab, (ctx.fixedAdults.get(a.hab) || 0) + 1);
     const finalState = makeState(ctx, Int32Array.from(place));
-    // packs: who leads before and after (the reasons say so)
     const leadersOf = s => {
         const out = new Set();
         if (!ctx.rule.pack) return out;
@@ -2346,7 +2284,6 @@ function* programmeSteps(model, species, info, destinations, assignments, option
         const would = ctx.groupPlace[h] ? leadersIn(packLeaders(ctx, h, finalState.members[h].concat([i]))) : [];
         return would.includes(i) ? `it would lead its pack (the eldest leads): a better pair leads instead${elsewhere}` : null;
     };
-    // the plan: every breeder that ends up somewhere else
     const moves = [];
     breeders.forEach((a, i) => {
         if (place[i] === ctx.home[i]) return;
@@ -2382,10 +2319,8 @@ function* programmeSteps(model, species, info, destinations, assignments, option
         };
         moves.push(...youngBackMoves(model, all, habitats, endOf, roomOf));
     }
-    // the breeding goal it planned for, only when it is not the default
-    // (Auto mode's runtime test checks the tuning reached it)
-    // (and with 'ceiling' the species' state, kinstrands.js perfectSummary;
-    // with the strand bonus, the strands it counted: { lambda, best, share })
+    // the breeding goal only when it is not the default; with 'ceiling' the species' state (kinstrands.js perfectSummary),
+    // with the strand bonus the strands it counted: { lambda, best, share }
     const strands = opts.strandTargets ? { strandBonus: { lambda: opts.strandBonus, best: opts.strandTargets.best, share: opts.strandTargets.share } } : {};
     const perfect = opts.goal === 'ceiling' && opts.perfect ? { perfect: perfectSummary(opts.perfect, opts.perfect.bestStrands) } : {};
     return Object.assign(opts.goal === 'ceiling' ? { goal: 'ceiling' } : {}, perfect, strands, {
@@ -2394,9 +2329,7 @@ function* programmeSteps(model, species, info, destinations, assignments, option
         moves,
         // pregnant breeders: they stay where they are (never in moves)
         pinned: breeders.filter((a, i) => ctx.pinned[i]).map(a => a.id),
-        // pregnant females who should get contraception, and why
         contraception: contraceptionAdvice(model, species, { moves, info: ctx.info, rule: ctx.rule, kin: opts }),
-        // breeders taken out of the trade centre / waiting there (and usable)
         fromTrade: moves.filter(m => m.fromTrade).length,
         tradeWaiting,
         usedTradeCentre: !!opts.useTradeCentre,
@@ -2524,7 +2457,6 @@ export function planProgrammeAsync(model, species, info = {}, destinations = nul
     });
 }
 
-// Breeding pairs, expected young and related pairs for a layout.
 function programmeStats(ctx, place) {
     const st = makeState(ctx, Int32Array.from(place));
     let pairs = 0, related = 0, quality = 0, chance = 0, idle = 0;
@@ -2603,8 +2535,6 @@ function groupsOf(ctx, place) {
     });
 }
 
-// ------------------------------------------------- contraception advice
-//
 // A pregnant female stays where she is (plans never move her), so the
 // programme says instead whether she should get contraception once she has
 // given birth. The game lets contraception be set during a pregnancy
@@ -2666,7 +2596,6 @@ export function contraceptionAdvice(model, species, { moves = [], info = {}, rul
     for (const f of all) {
         if (!f.preg || f.contra || f.sex !== Sex.Female || !f.hab) continue;
         const hab = f.hab;
-        // her mates: now in her habitat or there after the plan
         const around = all.filter(b => b.id !== f.id && (b.hab === hab || after(b) === hab));
         const mateOf = b => {
             if (b.contra || !(b.sex === Sex.Male || b.sex === Sex.Unisex)) return false;
@@ -2694,7 +2623,6 @@ export function contraceptionAdvice(model, species, { moves = [], info = {}, rul
             add('related', `only related mates here (${names.join('; ')}${related.length > 2 ? '…' : ''})`);
             continue;
         }
-        // the genes: against the other breeding females there after the plan
         const score = ownGeneScore(f);
         if (score == null) continue;
         const peers = all.filter(b => b.id !== f.id && b.sex === Sex.Female && after(b) === hab && !b.contra && (b.preg || isBreeder(b, info)));

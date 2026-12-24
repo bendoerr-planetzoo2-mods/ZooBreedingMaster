@@ -7,7 +7,6 @@ const ROOM = Object.fromEntries(FILL_STEPS.map(f => [f.id, f.fill ? `${Math.roun
 // whom Thin out sends away from a habitat with room too (kincull.js): on Auto no plan shows it first
 const THIN_ALWAYS = 'Even with room: 0% Fertility, too many of a sex, pack members soon too old to breed';
 
-// a setting, by its key (settings.js); a list: a line each
 export const SETTING_TIPS = Object.freeze({
     on: 'Runs the program by itself, also with this page closed',
     habitats: ['Runs move animals only into these', 'Until you change the list, it follows where they live'],
@@ -31,7 +30,6 @@ export const SETTING_TIPS = Object.freeze({
     'tune.moveCost': 'How much a move must gain to be made, whatever Moves says',
 });
 
-// a setting's choices, by their ids
 export const CHOICE_TIPS = Object.freeze({
     'tune.goal': {
         default: 'Pairs for the highest four-gene average in the young',
@@ -65,14 +63,12 @@ export const CHOICE_TIPS = Object.freeze({
 export const THIN_TIP = ['Sends adults beyond Room kept for adults to the trade center', THIN_ALWAYS];
 export const PARTNER_TIP = 'Breeders without a mate in the last plan';
 
-// a run's figures (card.js figuresOf), and a move's
 export const FIGURE_TIPS = Object.freeze({
     'Average young': 'Expected four-gene average in the young, over all breeding pairs',
     'Best young possible': ['Highest four-gene average a pair\'s young can have', '1 in N: the best pair\'s chance of a young with 100% in all four'],
     'Close-kin pairs': 'Breeding pairs that are close kin',
     'Breeding pairs': 'Pairs that can breed and share a habitat',
 });
-// which pairs the pane above a species' runs counts (ceiling.js pairsOf)
 const PAIRS_TIP = 'Pairs that share a habitat, not close kin; bonded mates only with each other';
 // the pane above a species' runs (ceiling.js). of: how many of the herd have both genes full, one, none; null: not known yet
 export const CEILING_TIPS = Object.freeze({

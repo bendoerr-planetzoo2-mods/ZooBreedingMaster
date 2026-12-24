@@ -1,5 +1,3 @@
-// The main page: holds what is chosen and puts the parts together (specieslist.js, timeline.js, card.js, panel.js). park.js
-// gives it BEAST's page and data.
 // The page's three columns are each drawn again on its own, so typing in the search, or a list left open, survives new data.
 // Runs of a species on Auto are planned by auto.js, the others here. runner.js moves both.
 import { createUi, RECHECK_MS } from './ui.js';
@@ -29,7 +27,7 @@ const SIDES_REM = 15 + 22 + 4 * 0.5555555556;
 export function createPage(env) {
     const ui = createUi(env);
     const S = { chosen: null, picked: null, more: false, advanced: false, back: 0, query: '', folded: false };
-    const tops = {};                                // each scrolling box's place, by name
+    const tops = {};
     const keep = name => ({ get: () => tops[name] || 0, set: t => { tops[name] = t; } });
     const plans = new Map();                        // species -> its plan (planner.js plan), until it is moved or discarded
     const whys = new Map();                         // species -> why its last plan gave none
@@ -38,7 +36,6 @@ export function createPage(env) {
     let shown = false, off = null, timers = new Set(), saving = null, unsaved = false;
     let middleRem = 58, heightRem = 46;
 
-    // ----- the page's frame: built once
     const root = ui.el('ZBM_main');
     const left = ui.el('ZBM_left'), middle = ui.el('ZBM_middle'), right = ui.el('ZBM_rightPanel');
     const room = createRoom(ui);
@@ -99,8 +96,8 @@ export function createPage(env) {
         timers.add(id);
     }
 
-    // ----- what new data draws, an answer or a finished plan: never while the mouse button is down, as the press would lose
-    // the button under it. What the player does draws at once
+    // What new data draws, an answer or a finished plan: never while the mouse button is down, as the press would lose the
+    // button under it. What the player does draws at once
     let press = null;                               // the timer that ends a press, while the button is down
     const held = new Set();
     function whenFree(fn) {
@@ -122,7 +119,6 @@ export function createPage(env) {
     // after the click that follows the button's release
     root.addEventListener('mouseup', () => env.setTimeout(release, 0));
 
-    // ----- saving: once, a moment after the last change
     function save() {
         if (saving !== null) env.clearTimeout(saving);
         saving = env.setTimeout(() => {
@@ -134,7 +130,6 @@ export function createPage(env) {
         }, SAVE_MS);
     }
 
-    // ----- the species
     function speciesRows() {
         return env.herd.species().map(s => {
             const live = goingOf(s.species);
@@ -173,7 +168,6 @@ export function createPage(env) {
         if (sp && ready()) env.planner.askSpecies(sp).then(() => { if (shown && S.chosen === sp) whenFree(drawMiddle); });
     }
 
-    // ----- the middle
     function laneOf(sp) {
         return { species: sp, name: name(sp), next: nextOf(sp), wait: seasonWait(sp) };
     }
@@ -223,7 +217,6 @@ export function createPage(env) {
         drop(sp);
         plan(sp, kind);
     }
-    // the plan's run starts, or waits for the one being made; checked just before
     function moveNow(sp) {
         const plan = plans.get(sp);
         if (!env.stale(plan)) {
@@ -302,7 +295,6 @@ export function createPage(env) {
         else if (!run && !planning && !words) middle.appendChild(ui.add(ui.el('BEAST_pane ZBM_card ZBM_fill'), ui.el('BEAST_soft', 'No runs yet')));
     }
 
-    // ----- the panel
     const changed = () => {
         save();
         draw();
@@ -331,7 +323,7 @@ export function createPage(env) {
             },
             toggleHabitat: id => {
                 settings.toggleHabitat(sp, model, id, (places().find(p => p.id === id) || {}).name || '', runner.sent());
-                if (isAuto(sp)) auto.turned(sp);        // it may have waited for one
+                if (isAuto(sp)) auto.turned(sp);
                 changed();
             },
             togglePin: id => {
@@ -400,9 +392,7 @@ export function createPage(env) {
         drawRight();
     }
 
-    // ----- a plan
     const WHY_WORDS = { 'no answer': 'No answer from the game', 'no animals': 'No animals' };
-    // the "Planning…" chip's words, while a plan is being made, the player's or Auto's; hide() stops it, show() starts it again
     let telling = false;
     function progress() {
         if (telling || !env.planner.job()) return;
@@ -427,7 +417,6 @@ export function createPage(env) {
             r = { why: 'The plan failed' };
         }
         if (isAuto(sp)) {
-            // turned on meanwhile: the next run is Auto's
         } else if (r.run) {
             plans.set(sp, r);
             env.report('info', `${sp}: planned ${r.run.moves.length} moves in ${((env.now() - r.run.start) / 1000).toFixed(1)} s`);
@@ -438,7 +427,6 @@ export function createPage(env) {
         return r;
     }
 
-    // ----- what the page asks the game while it shows
     // the page's showings: an answer to an ask of an earlier one starts no second round of asks
     let showing = 0;
     async function askDate() {
@@ -458,7 +446,6 @@ export function createPage(env) {
         for (const [sp, guids] of Object.entries(t)) stored.set(sp, guids);
         if (shown) whenFree(drawRight);
     }
-    // the stored adults of these species, to the trade centre: there and back to Animal Storage
     const animalsOf = list => list.flatMap(species => stored.get(species).map(guid => ({ guid, species })));
     async function bring(list) {
         const animals = animalsOf(list), at = env.now();
@@ -481,11 +468,9 @@ export function createPage(env) {
         await askStored();
         if (shown) whenFree(drawRight);
     }
-    // the button's press, or null: nothing to bring, or a visit is being made
     const bringing = list => (list.some(sp => (stored.get(sp) || []).length) && !env.fetch.busy() ? () => bring(list) : null);
 
     return {
-        // a run fetched some from storage
         brought() {
             if (shown) askStored();
         },

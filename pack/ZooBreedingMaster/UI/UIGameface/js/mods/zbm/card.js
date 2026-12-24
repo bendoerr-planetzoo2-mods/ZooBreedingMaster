@@ -1,4 +1,3 @@
-// A run's card, and a species' earlier runs as rows.
 import { Sex } from './kincore.js';
 import { figureTexts, parkDateText, topTexts } from './run.js';
 import { capital, KIND_WORDS, movedOf, stateOf } from './words.js';
@@ -8,7 +7,6 @@ import { FIGURE_TIPS, MOVE_TIPS } from './tips.js';
 
 const ARROW = 'img/icons/Icon_Arrow_Right.svg', TREND = 'img/icons/Icon_Trend_Arrow.svg';
 const SEX_ICONS = { [Sex.Male]: ['img/icons/IconMale.svg', 'ZBM_male', 'Male'], [Sex.Female]: ['img/icons/IconFemale.svg', 'ZBM_female', 'Female'] };
-// a move's state's icon
 const STATE_ICONS = { moved: ['img/icons/Icon_Tick.svg', 'ZBM_good'], failed: ['img/icons/Icon_Close.svg', 'ZBM_bad'], moving: ['img/icons/IconMove.svg', 'ZBM_good'] };
 
 // the arrow between a figure before and after: the way it went, good or worse; plain when the same, or when
@@ -59,7 +57,6 @@ function sexIcon(ui, sex) {
     return s ? ui.addTip(ui.icon(s[0], s[1]), s[2]) : null;
 }
 
-// a move's row. next: this move is the one now
 function moveRow(ui, run, m, whyRem, next) {
     const state = next ? STATE_ICONS.moving : STATE_ICONS[m.state];
     const row = ui.el(`BEAST_row ZBM_tableRow ZBM_move${next ? ' ZBM_now' : ''}${m.state === 'stopped' || m.state === 'skipped' || m.state === 'failed' ? ' ZBM_unmade' : ''}`);
@@ -86,7 +83,6 @@ function heldRow(ui, h, whyRem) {
         cell(ui, 'why', ui.text('', why.row, whyRem, { tipText: why.full })), cell(ui, 'average', null), cell(ui, 'best', null));
 }
 
-// a line under the card's head: what the player should know of the plan
 const notice = (ui, words, widthRem) => ui.add(ui.el('ZBM_row ZBM_notice'), ui.icon('img/icons/IconWarning.svg', 'ZBM_warn'), ui.text('', words, widthRem - 1.6));
 
 // o: { seasons, now (ms), plan ({ stale, after, estimates }), waits (words.js stateOf), name (the species', shown with its picture; null: its own view), fill (takes the height left),
@@ -157,7 +153,6 @@ export function cardRows(heightRem, earlier) {
     return Math.max(ROWS_LEAST, Math.floor((heightRem - CARD_REM - HISTORY_REM - Math.min(HISTORY_MOST, earlier) * ROW_REM) / ROW_REM));
 }
 
-// the last run as one line, under a plan to review (its card takes the height)
 export function drawLast(ui, run, o) {
     const line = ui.el('BEAST_pane ZBM_last');
     const state = stateOf(run, o.now).text.replace('took ', '');
@@ -193,7 +188,6 @@ export function drawHistory(ui, runs, o) {
     return ui.add(pane, head, well.root);
 }
 
-// the card while a plan is being made: "Planning…", how far it is, and Stop. -> { card, chip }
 export function planCard(ui, job, o) {
     const chip = ui.el('ZBM_chip ZBM_chip_plan', planCard.words(job));
     const head = ui.add(ui.el('ZBM_row ZBM_cardHead'), ui.el('BEAST_title', parkDateText(o.months, o.seasons)), ui.el('BEAST_soft', KIND_WORDS[job.kind] || ''), chip,

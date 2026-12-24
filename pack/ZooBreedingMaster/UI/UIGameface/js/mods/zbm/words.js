@@ -1,15 +1,11 @@
-// The page's words for runs and dates.
 import { lengthText } from './run.js';
 
 export const KIND_WORDS = Object.freeze({ auto: 'Auto', now: 'Run now', manual: 'Manual', thin: 'Thin out' });
 
-// "breeding programme" -> "Breeding programme"
 export const capital = s => String(s == null ? '' : s).replace(/^./, c => c.toUpperCase());
 
-// the kinds that stand on an Auto species' lane: every one but a Manual run
 export const onLane = run => run.kind !== 'manual';
 
-// how many a run moved, and how many it was to move (null: not known any more)
 export function movedOf(run) {
     if (run.moves) return { moved: run.moves.filter(m => m.state === 'moved').length, of: run.moves.length };
     if (run.counts) {
@@ -38,7 +34,6 @@ export function stateOf(run, now, { plan = null, waits = null, paused = false } 
     return { tone: '', text: `${moved}${of != null && of !== moved ? ` of ${of}` : ''} moved${length ? ` · ${length}` : ''}` };
 }
 
-// a species' runs, newest first
 export const historyOf = (runs, species) => runs.filter(r => r.species === species).reverse();
 
 // the season of a park month count, 0 to 3, and its first month

@@ -1,5 +1,3 @@
--- Registers Zoo Breeding Master with BEAST.
---
 -- The game runs this file without catching errors: take every global from _G before module(...),
 -- and only build tables at the top level.
 
@@ -10,8 +8,7 @@ local type   = global.type
 
 local Database = module(...)
 
--- function sName of each of ZBM's modules that has it, the modules loaded
--- on first use (never at this file's top level); one's error doesn't stop
+-- The modules are loaded on first use, never at this file's top level. One's error doesn't stop
 -- the others, and the first is passed on for BEAST to count and report
 local MODULES = { "ZBM.Zoo", "ZBM.Facts", "ZBM.Moves", "ZBM.Fetch" }
 local function each(sName, ...)
@@ -64,8 +61,6 @@ local BEASTEntry = {
 			end,
 		})
 	end,
-	-- a visit to Animal Storage (zbm.fetch.lua): no Move Animals screen for the animals it sent, nor for those sent with Find a
-	-- habitat, and none of the player's filters
 	AddBEASTHooks = function(fnAdd)
 		local function fetch()
 			return global.require("ZBM.Fetch")

@@ -1,4 +1,3 @@
-// The timeline of Auto's runs, one lane a species. timelineOf says where things stand, drawTimeline draws it.
 import { movedOf, onLane, runKey, seasonOf, seasonStart } from './words.js';
 
 export const SPAN = 24;             // months shown
@@ -79,7 +78,6 @@ export function drawTimeline(ui, t, o) {
     }
     const body = ui.el('ZBM_timeBody');
     const axis = ui.el(`ZBM_axis${named ? ' ZBM_named' : ''}`);
-    // a season's room: the pane's width less its names, an eighth of it
     const room = (o.widthRem - (named ? NAME_REM : 0)) / t.axis.length - 0.5;
     for (const a of t.axis) axis.appendChild(ui.text('ZBM_season', a.text, room, { weight: 'bold', size: 0.8889 }));
     const well = named ? ui.scroller('ZBM_lanes', o.keep) : { root: ui.el('ZBM_lanes'), content: null };

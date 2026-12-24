@@ -16,7 +16,7 @@ function ageOf(maturity, facts) {
     return from + (to - from) * STAGE[maturity];
 }
 
-// a name as the game's text has it: "[STRING_LITERAL:Value=|Zeinab|]" is a player's own
+// a name as the game's text has it: "[STRING_LITERAL:Value=|Zelda|]" is a player's own
 const nameOf = s => String(s || '').replace(/^\[STRING_LITERAL:Value=\|(.*)\|\]$/, '$1');
 
 // the herd with a species' stored breeders in it. snap: herd.js's, normalized; stock: { animals: [{ guid, name, sex, maturity,

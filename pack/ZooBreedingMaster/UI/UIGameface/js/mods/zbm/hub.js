@@ -109,7 +109,7 @@ export async function start() {
         setTimeout: (fn, ms) => globalThis.setTimeout(fn, ms), clearTimeout: t => globalThis.clearTimeout(t),
         report: tell,
     });
-    // Find a habitat: the game's own Button under its Send to Zoo. Without the game's parts, no button; the visit still works
+    // Without the game's parts, no button; the visit still works
     try {
         const [{ addComponentHook }, preact, { Button }, { stringLiteral }, { currentGamemodeIs }, { GameMode }] = await Promise.all([import('/js/beast/hooks.js'),
             import('/js/common/lib/preact.js'), import('/js/project/components/Button.js'), import('/js/common/util/LocalisationUtil.js'),

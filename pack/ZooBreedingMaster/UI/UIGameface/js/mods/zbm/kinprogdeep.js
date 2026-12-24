@@ -6,8 +6,6 @@
 // (kinprogramme.js programmeProblemSig: what the search reads). A stopped
 // job can continue: the same rounds give the same plan.
 import { planProgrammeAsync, programmeLogData } from '/js/mods/zbm/kinprogramme.js';
-// ZBM: the optimiser is a global setting, kept by globals.js; the log by
-// log.js. CPU use is fixed at Normal.
 import { getPref, onPrefs, setPref } from '/js/mods/zbm/globals.js';
 import { breadcrumb, reportError, dlog } from '/js/mods/zbm/log.js';
 
@@ -31,7 +29,6 @@ export const PRESET_WORDS = Object.freeze({
     custom: 'Your own numbers',
 });
 
-// Custom steps (the arrows step through them)
 export const CUSTOM_STEPS = Object.freeze({
     starts: Object.freeze([1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096]),
     effort: Object.freeze([0.5, 1, 2, 4, 8]),
@@ -64,7 +61,7 @@ export function normalizeOptimiser(raw) {
     const out = {
         engine: pick(['classic', 'deep'], o.engine, DEFAULTS.engine),
         preset: pick(PRESET_ORDER, o.preset, DEFAULTS.preset),
-        cpu: DEFAULTS.cpu, // ZBM: fixed at Normal
+        cpu: DEFAULTS.cpu, // fixed at Normal
     };
     if (out.preset === 'custom') {
         const c = o.custom && typeof o.custom === 'object' ? o.custom : {};
@@ -78,7 +75,7 @@ export function getOptimiser() {
     return normalizeOptimiser(getPref(PREF_KEY));
 }
 
-// patch: { engine?, preset?, cpu?, custom? (merged) }; saved as the default
+// patch: { engine?, preset?, cpu?, custom? (merged) }
 export function setOptimiser(patch) {
     const cur = getOptimiser();
     const next = Object.assign({}, cur, patch || {});
@@ -94,7 +91,6 @@ export function onOptimiser(fn) {
     return onPrefs(fn);
 }
 
-// The deep search's numbers for a choice.
 export function deepSettings(opt = getOptimiser()) {
     const p = opt.preset === 'custom' ? Object.assign({}, CUSTOM_DEFAULT, opt.custom || {}) : DEEP_PRESETS[opt.preset] || DEEP_PRESETS.standard;
     return {
@@ -103,7 +99,6 @@ export function deepSettings(opt = getOptimiser()) {
         repair: p.repair,
         limitMin: p.limitMin,
         patience: p.patience || 0,
-        // every preset starts by itself: Custom too
         auto: opt.preset === 'custom' ? true : !!p.auto,
     };
 }
@@ -134,9 +129,7 @@ export function durationText(sec) {
     return hrs < 10 ? `${Math.round(hrs * 10) / 10} h` : `${Math.round(hrs)} h`;
 }
 
-// ------------------------------------------------------------------ jobs
-
-let job = null;                   // the running job, or null
+let job = null;
 const results = new Map();        // cacheKey -> entry, oldest first
 const listeners = new Set();
 let lastMsPerStart = new Map();   // species -> ms per start (for estimates)
@@ -177,7 +170,6 @@ function remember(entry) {
     while (results.size > CACHE_MAX) results.delete(results.keys().next().value);
 }
 
-// The kept result for exactly these settings and this zoo, or null.
 export function deepResult(species, key, dkey, psig) {
     return results.get(cacheKey(species, key, dkey, psig)) || null;
 }
@@ -291,8 +283,6 @@ export function cancelAllDeep() {
     emit('cleared');
 }
 
-// --------------------------------------------------------------- install
-
 let installed = false;
 export function installDeep() {
     if (installed) return;
@@ -308,8 +298,7 @@ export function installDeep() {
     catch (e) {
         reportError('mod', 'Breeding programme: deep search reset hook failed', e, { silent: true });
     }
-    // what this UI can do (the next step for a faster engine): WebAssembly,
-    // Web Workers, cores
+    // for the log: what this UI can do
     try {
         breadcrumb(typeof WebAssembly === 'object' && WebAssembly && typeof WebAssembly.instantiate === 'function' ? 'wasm_yes' : 'wasm_no');
         breadcrumb(typeof Worker === 'function' ? 'worker_yes' : 'worker_no');
@@ -321,7 +310,6 @@ export function installDeep() {
     }
 }
 
-// tests
 export function _resetDeepForTests() {
     cancelAllDeep();
     listeners.clear();

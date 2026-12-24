@@ -14,7 +14,7 @@ const wordsFor = sex => PRONOUNS[sex] || IT;
 const mateOf = sex => wordsFor(sex === Sex.Male ? Sex.Female : sex === Sex.Female ? Sex.Male : null);
 const count = (n, one, many = `${one}s`) => `${n} ${String(n) === '1' ? one : many}`;
 
-// "Zaid, Yonas and Bakari", "Zaid, Yonas and 3 more": at most `most` of them
+// "Hondo, Nia and Basil", "Hondo, Nia and 3 more": at most `most` of them
 export function namesText(names, most = 6) {
     const some = names.length > most ? names.slice(0, most).concat(`${names.length - most} more`) : names;
     return some.length > 1 ? `${some.slice(0, -1).join(', ')} and ${some[some.length - 1]}` : some[0] || '';
@@ -62,7 +62,6 @@ const MOVES = [
     [/^young: back to its habitat$/, ({ He, p }) => [`Back to ${p.his} habitat`, [`${He} is young and was at the trade centre`, `${He} goes back to the habitat ${p.he} came from`]]],
     [/^young: back to a habitat$/, ({ He }) => ['Back to a habitat', [`${He} is young and was at the trade centre`, `${He} goes to the habitat with the most room`]]],
     [/^too old to breed, and it leads its group/, ({ He, p, from }) => ['Too old to breed', [`${He} is too old to breed, and leads the group in ${from}`, `Only the leaders breed, so ${p.he} keeps the others from it`]]],
-    // Thin out
     [/^Thin out: too old to breed$/, () => ['Too old to breed', [FIRST]]],
     [/^Thin out: infertile$/, () => ['Infertile', [FIRST]]],
     [/^Thin out: an extra male \(harem: one breeding male per habitat\)$/, ({ from }) => ['An extra male', ['A harem has one breeding male in a habitat', `A better one stays in ${from}`]]],

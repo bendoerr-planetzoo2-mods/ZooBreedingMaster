@@ -73,7 +73,6 @@ export function createSettings(data, token) {
         else delete data.more[sp];
     }
 
-    // a section with a species put on one habitat, or taken off it
     function mark(section, sp, model, id, on, name = '') {
         const prints = habitatPrints(model);
         let print = prints.find(p => p.id === String(id));
@@ -102,7 +101,6 @@ export function createSettings(data, token) {
                 tune: tuneOf(sp),
             });
         },
-        // a setting's value by its key above
         get(sp, key) {
             if (key.startsWith('tune.')) return tuningChoice(tuneOf(sp), key.slice(5)).id;
             return api.of(sp)[key];
@@ -125,7 +123,6 @@ export function createSettings(data, token) {
             const aside = Array.from(api.habitats(model)).filter(([, set]) => set.has(sp)).map(([hab]) => String(hab)).sort();
             return JSON.stringify([s.step, s.trade, s.thin, s.fill, s.ratio, s.kin, s.tune, aside, api.pins(sp, model).map(a => a.id).sort()]);
         },
-        // the species on Auto
         auto: () => speciesOn(data.auto),
         // the zoo's date once it has loaded. This data is the player's, not the save's: with an older save loaded, what it has
         // from later never happened here. So a next run further off than one Run every is due, and a hold dated later is none
@@ -140,7 +137,6 @@ export function createSettings(data, token) {
             }
         },
 
-        // ----- the habitats the player picked: habitat id -> Set(species), as the planner takes it
         habitats: model => assignmentsFromSection(data.habitats, habitatPrints(model), token),
         // where a species may go -> { ids, picked: by the player }. Till the player picks, they are the ones it lives in or is on
         // its way to (sent: runner.js), and the ones a run emptied, unless others live there now or are to. Never another empty one
@@ -212,7 +208,6 @@ export function createSettings(data, token) {
             api.filled(model);
         },
 
-        // ----- hands off, by the animal's GUID (Auto's ledger)
         pinned: (model, id) => isPinnedAnimal(data.auto, model, id),
         togglePin: (model, id) => togglePinAnimal(data.auto, model, id),
         pins(sp, model) {

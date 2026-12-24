@@ -4,7 +4,6 @@
 import { TRADE } from './kinboardcore.js';
 import { isStored } from './stored.js';
 
-// where an animal is: a habitat's id, 'trade' or ''
 export const homeOf = a => a.hab || (a.lt === 'trade' ? TRADE : '');
 const living = a => a && a.alive !== false;
 
