@@ -151,4 +151,4 @@ The gear opens the settings for every zoo.
 | Custom: minutes | The time limit | 1 to 480, No limit | 30 |
 | Custom: stop after rounds with no gain | Rounds of 4 starts without a better plan | Off, 1, 2, 4, 8 | Off |
 | Advanced: plan with stored animals | Runs may fetch breeders from Animal Storage, Auto's too. Your screen goes there and back | On, Off | Off |
-| Seconds between actions | The wait between moves. Applies to every BEAST mod | 1 to 10 | 1.5 |
+| Seconds between actions | The wait between moves. Shared by all BEAST mods | 1 to 10 | 1.5 |
