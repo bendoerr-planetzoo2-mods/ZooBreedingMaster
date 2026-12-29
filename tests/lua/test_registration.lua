@@ -38,7 +38,7 @@ check(#tMods == 1, "AddBEASTMod adds one mod")
 local tMod = tMods[1] or {}
 check(tMod.name == "ZooBreedingMaster", "name is ZooBreedingMaster")
 check(type(tMod.version) == "string" and string.find(tMod.version, "^%d+%.%d+%.%d+$") ~= nil, "version is x.y.z")
-check(tMod.needsBEAST == "0.1", "needs BEAST 0.1")
+check(tMod.needsBEAST == "1.0", "needs BEAST 1.0")
 local tStored = nil
 for _, t in ipairs(tMod.settings or {}) do
 	if t.key == "stored" then tStored = t end

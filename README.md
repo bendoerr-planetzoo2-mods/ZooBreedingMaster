@@ -53,7 +53,7 @@ Open it from the heart button in the zoo's tools, on the left. For each species,
 > [!CAUTION]
 > **Compatibility:** Don't use it with other mods that change the game's interface, unless they're BEAST mods too. Those mods take over a whole game screen, and Zoo Breeding Master won't show up on a screen another mod has taken.
 
-1. Install [BEAST](https://github.com/bendoerr-planetzoo2-mods/BEAST) first, in its newest version. Early test builds of BEAST 0.1 lack parts Zoo Breeding Master needs.
+1. Install [BEAST](https://github.com/bendoerr-planetzoo2-mods/BEAST) 1.0 or newer first.
 2. Close the game.
 3. Open the game's folder. In Steam, right-click Planet Zoo 2, then **Manage** > **Browse local files**.
 4. Put the `ZooBreedingMaster` folder in `Win64\ovldata`, next to the `BEAST` folder.
