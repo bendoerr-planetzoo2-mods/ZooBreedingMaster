@@ -73,6 +73,10 @@ Open it from the heart button in the zoo's tools, on the left. For each species,
 - **There's no heart button, or a message says BEAST's mods are off.** The line at the bottom left of the main menu names the mods that loaded, and says why any were skipped. Another mod may have replaced the same screens, or the game was updated and you need a newer BEAST.
 - **Found a bug?** You can also [open an issue](https://github.com/bendoerr-planetzoo2-mods/ZooBreedingMaster/issues) or talk to me on [Discord](https://discord.gg/xZvnJqwAX9). Say which species it was, what you pressed and what the run's card showed. If you have [BEAST Debug](https://github.com/bendoerr-planetzoo2-mods/BEAST/tree/main/packs/BEASTDebug), paste its log too.
 
+## Maintenance Commitment
+
+I am committing to maintain BEAST and its four mods for a minimum of 12 months (all of 2027), even if I stop playing. That means I'll make sure they continue to work with each game release, and I'll address issues and help troubleshoot.
+
 ## FAQ
 
 **Will it sell or release my animals?**<br>
