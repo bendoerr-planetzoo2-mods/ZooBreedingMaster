@@ -4,7 +4,7 @@ Read this first. Updated: 2026-12-23.
 
 ## 1. Bottom line
 
-1.1. Zoo Breeding Master (ZBM) is a Planet Zoo 2 mod: the breeding mod, loaded through BEAST. It keeps PZ2QoL's breeding algorithm and gives it a new UI. Spec: `docs/2026-12-15 Zoo Breeding Master spec.md`. Build plan: `docs/2026-12-15 Zoo Breeding Master release 1 plan.md`. Work the plan's steps in order; each step is one PR.
+1.1. Zoo Breeding Master (ZBM) is a Planet Zoo 2 mod: the breeding mod, loaded through BEAST. It keeps the breeding algorithm that the owner reworked in their PZ2QoL fork, and gives it a new UI. Spec: `docs/2026-12-15 Zoo Breeding Master spec.md`. Build plan: `docs/2026-12-15 Zoo Breeding Master release 1 plan.md`. Work the plan's steps in order; each step is one PR.
 
 1.2. Sister repos: `bendoerr-planetzoo2-mods/BEAST` (the loader; its phase 4 plan points to this plan for part C), `bendoerr/planet-zoo-2-mods` (PZ2QoL at `d9e56bf`: the breeding algorithm's source, read and cloned for parity, never changed; plan 7), `bendoerr-planetzoo2-mods/TradeCenterMaster` (the look, the table rows and Market Insights' species list).
 
@@ -24,7 +24,7 @@ Read this first. Updated: 2026-12-23.
 
 2.6. Do not change Windows security settings; the owner sets them.
 
-2.7. **The algorithm is carried over, not rewritten** (plan 2.1, 3.2). PZ2QoL's breeding code comes over as it is, under `js/mods/zbm/` with its module names, and changes only where it reads its inputs (the herd, the species' rules, the settings) and writes its results (moves, holds, notes). The owner tuned it over many rounds. A change to how it plans is the owner's call, never a review fix. Parity (plan 3.3) guards it.
+2.7. **The algorithm is carried over, not rewritten** (plan 2.1, 3.2). The fork's breeding code comes over as it is, under `js/mods/zbm/` with its module names, and changes only where it reads its inputs (the herd, the species' rules, the settings) and writes its results (moves, holds, notes). The owner tuned it over many rounds. A change to how it plans is the owner's call, never a review fix. Parity (plan 3.3) guards it.
 
 2.8. **Actions are as the spec says.** No second-click confirms, armed states or confirm dialogs beyond the spec's (a Manual run's Planned card is the spec's review step, spec 4). This is the owner's rule from Trade Center Master's UI pass. A reviewer who thinks an action needs a confirm raises it as a question to the owner, not a change.
 
