@@ -47,18 +47,16 @@ Open it from the heart button in the zoo's tools, on the left. For each species,
 > [!NOTE]
 > **Questions or trouble?** Come and ask on [Discord](https://discord.gg/xZvnJqwAX9).
 
-> [!NOTE]
-> There's no download yet. Version 0.1.0 is still being built.
-
 > [!CAUTION]
 > **Compatibility:** Don't use it with other mods that change the game's interface, unless they're BEAST mods too. Those mods take over a whole game screen, and Zoo Breeding Master won't show up on a screen another mod has taken.
 
 1. Install [BEAST](https://github.com/bendoerr-planetzoo2-mods/BEAST) first: 1.0 or a newer 1.x.
-2. Close the game.
-3. Open the game's folder. In Steam, right-click Planet Zoo 2, then **Manage** > **Browse local files**.
-4. Put the `ZooBreedingMaster` folder in `Win64\ovldata`, next to the `BEAST` folder.
-5. Start the game, open a zoo, and press the heart button in the tools on the left.
-6. Pick a species and press **Run program**. Its card shows the planned moves. Press **Move now** or **Discard**.
+2. Download the `ZooBreedingMaster` zip from the [latest release](https://github.com/bendoerr-planetzoo2-mods/ZooBreedingMaster/releases/latest) and unzip it.
+3. Close the game.
+4. Open the game's folder. In Steam, right-click Planet Zoo 2, then **Manage** > **Browse local files**.
+5. Put the `ZooBreedingMaster` folder in `Win64\ovldata`, next to the `BEAST` folder.
+6. Start the game, open a zoo, and press the heart button in the tools on the left.
+7. Pick a species and press **Run program**. Its card shows the planned moves. Press **Move now** or **Discard**.
 
 **Updating?** Close the game and replace the old `ZooBreedingMaster` folder with the new one. Your settings and run history are kept, because they're in your player profile.
 

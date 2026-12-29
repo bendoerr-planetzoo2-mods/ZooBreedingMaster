@@ -14,7 +14,7 @@ local Beast = require("BEAST.Core")
 check(Beast ~= nil, "BEAST started")
 local tMod = Beast and Beast.Mod("ZooBreedingMaster")
 check(tMod ~= nil, "BEAST lists ZooBreedingMaster")
-check(tMod ~= nil and tMod.sVersion == "0.1.0", "at version 0.1.0")
+check(tMod ~= nil and string.find(tMod.sVersion, "^%d+%.%d+%.%d+$") ~= nil, "at a version of three numbers")
 local tSkipped = Beast and Beast.Skipped() or {}
 check(#tSkipped == 0, "no mod skipped" .. (tSkipped[1] and (": " .. tostring(tSkipped[1].sName) .. ", " .. tostring(tSkipped[1].sWhy)) or ""))
 
