@@ -33,7 +33,7 @@ local BEASTEntry = {
 		fnAdd({
 			name = "ZooBreedingMaster",
 			version = "0.1.0",
-			needsBEAST = "0.1",
+			needsBEAST = "1.0",
 			overlay = "ZooBreedingMaster/UI/ZooBreedingMasterUI",
 			park = { css = { "css/mods/zbm.css" }, scripts = { "js/mods/zbm/park.js" } },
 			hub = { css = { "css/mods/zbm.css" }, scripts = { "js/mods/zbm/hub.js" } },
