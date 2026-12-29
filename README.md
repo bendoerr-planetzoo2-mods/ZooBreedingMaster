@@ -26,7 +26,7 @@ A Planet Zoo 2 mod that plans each species' breeding, shows you every move it pl
 
 Open it from the heart button in the zoo's tools, on the left. For each species, it:
 
-- **Plans the breeding groups**, using PZ2QoL's breeding algorithm.
+- **Plans the breeding groups** for the best offspring. It follows the game's rules for the species and keeps close kin apart.
 - **Shows each run as a card:** every move, the reason for it, and the herd's figures before and after.
 - **Runs on Manual or on Auto.** On Manual, nothing moves until you press a button. On Auto, it runs the species by itself, every so often.
 - **Thins out a species**, and brings animals back from Animal Storage.
@@ -102,12 +102,14 @@ Zoo Breeding Master is a BEAST mod: Lua that registers it and makes the game's c
 |---|---|
 | `pack/ZooBreedingMaster/Main/database.zoobreedingmasterluadatabase.lua` | Registers the mod with BEAST |
 | `pack/ZooBreedingMaster/Main/zbm.*.lua` | The game's calls: what the planner needs to know (`zbm.facts.lua`), which zoo is open (`zbm.zoo.lua`), moving an animal (`zbm.moves.lua`), and bringing animals from storage (`zbm.fetch.lua`) |
-| `pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/` | The page, the breeding algorithm carried over from PZ2QoL, Auto, and the wiring to BEAST |
+| `pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/` | The page, the breeding algorithm, Auto, and the wiring to BEAST |
 | `pack/ZooBreedingMaster/UI/UIGameface/css/mods/zbm.css` | The look of the page |
 | `tests/` | Node and Python tests, and Lua tests in `tests/lua/` |
 | `tools/` | The bare-global check for the Lua, and a reader for the game's mating rules |
 | `docs/` | The spec and the release 1 plan |
 | `docs/brand/` | The logo, colours and typefaces |
+
+**The breeding algorithm** started as PZ2QoL's, by Mike's Studios. I reworked it in [my fork](https://github.com/bendoerr/planet-zoo-2-mods): breeding for 100% in every gene from the parents' gene strands, the game's limits for each group, leader pairs in packs, breeding seasons, and thinning out. [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) has the details.
 
 **Build:** use BEAST's `tools/build_pack.py` from a BEAST checkout, with `--src` pointing at `pack/ZooBreedingMaster`. [AGENTS.md](AGENTS.md) has the full command.
 
@@ -119,7 +121,7 @@ lua5.3 tests/lua/test_<name>.lua
 ```
 
 - Some tests need a BEAST checkout. Set `BEAST` to its path. Without it, they're counted as skipped.
-- To check the breeding algorithm and the game's calls against PZ2QoL's own code, set `PZ2QOL` to a clone of `bendoerr/planet-zoo-2-mods` at `d9e56bf`. Without it, those tests are counted as skipped. At another commit, the parity tests fail.
+- To check the breeding algorithm and the game's calls against my PZ2QoL fork, set `PZ2QOL` to a clone of `bendoerr/planet-zoo-2-mods` at `d9e56bf`. Without it, those tests are counted as skipped. At another commit, the parity tests fail.
 
 [AGENTS.md](AGENTS.md) has the rules for working in this repo.
 
