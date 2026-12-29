@@ -12,6 +12,7 @@ The logo is called the Lineage Heart: a heart with a family tree cut out of it, 
 | [zbm-wordmark-text.svg](zbm-wordmark-text.svg) | Editing the wordmark. The letters are live text and need Montserrat and Inter installed |
 | [zbm-icon.svg](zbm-icon.svg) | Small square spots: an avatar, a favicon, an app icon |
 | [zbm-icon-transparent.svg](zbm-icon-transparent.svg) | The icon on a dark background of your own |
+| [nexus/](nexus) | The headings on the mod's Nexus page. The page loads them, and some of [docs/images](../images), from `main`: don't rename or move them |
 
 ## Colours
 
