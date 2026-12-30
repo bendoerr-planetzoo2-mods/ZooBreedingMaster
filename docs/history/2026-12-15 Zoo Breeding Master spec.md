@@ -1,6 +1,6 @@
 # Zoo Breeding Master: spec (2026-12-15)
 
-Status: draft 14: Find a habitat for animals sent from Animal Storage, PZ2QoL's as it is (8.5). Draft 13 was the herd's figures for every species in the game's management look (6.6), draft 12 how near a species is to young with 100% in all four genes (6.6), draft 11 tooltips that say what the settings and figures mean (3.5), draft 10 a species keeping to the habitats it lives in, and its habitats up front (7.2), draft 9 planning with stored animals in full (8.4), draft 8 how stored animals are brought (8.2), draft 7 Thin out now (9.1), draft 6 how Auto runs (4.12), its fixed rules (7.7), what the timeline's waits are (6.3), a reason in full on hover (5.4). Draft 5 was a plan that goes out of date (4.8), no quarantine step (7.6) and the moves in ZBM itself (11.1). Draft 4 was the main page's agreed look (3.4, 5.2 to 5.4, 6.3, 6.5). Every question is answered (section 15). Built from the owner's ideas and answers of 2026-12-14 and 2026-12-15 (notes `2026-12-14_zbm-ideas.md`), the design brief and its decisions (`2026-12-14_zbm-design-brief.md`), the audit of every PZ2QoL breeding option (`2026-12-14_zbm-options-audit.md`) and the mock-ups (section 16).
+> **This is a historical document.** It describes Zoo Breeding Master as it was designed in December 2026, before version 1.0.0. It isn't kept up to date. For how the mod works today, see the [player guide](../player-guide.md), and for its code, [AGENTS.md](../../AGENTS.md).
 
 ## 1. Bottom line
 
