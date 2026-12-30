@@ -4,21 +4,19 @@
 // Hub page: the button tells Lua how many animals are coming (ZBM_SendArm), then presses the game's own Send to Zoo through
 // the panel's handler, so it is exactly the game's action. When the player presses the game's own Send to Zoo or Return to
 // Zoo instead, the arm is dropped (ZBM_SendDisarm), so it never takes those animals.
-// BEAST's component hook wraps the panel's actions (onGetActionsContent), so the button is the game's own Button, drawn by
-// the game's preact.
+// BEAST's component hook adds the button to what the panel draws, so it is the game's own Button, drawn by the game's preact.
 //
 // Zoo page: the animals are placed one at a time (runPlacement). One that fails is skipped; only Stop ends the run.
 import { blockedReason, parseIdList, runPlacement, sendButtonLabel, summarize, summaryText } from './storagesendcore.js';
 
-export const PANEL_ROOT = 'AnimalStorageInfoPanel_root';
+const PANEL_ROOT = 'AnimalStorageInfoPanel_root';
+const ACTIONS = 'AnimalStorageInfoPanel_actionButtonsContainer';
 export const SEND_LABEL = '[AnimalExchange_SendToZoo]';
 export const ICON = 'img/icons/IconHabitatPin.svg';
 export const TOOLTIP = 'Sends the selection to the zoo, then puts each animal in the best habitat the game allows for it, one at a time.';
 export const OWN_SEND_MS = 1000;    // the game's Send to Zoo this soon after the button's press is the button's
 export const AGAIN_MS = 5000;       // a move the zoo wasn't ready for is asked again after this (runner.js AGAIN_MS)
 export const TRIES = 120;           // and given up after this many in a row, but while the zoo is paused (runner.js TRIES)
-const WRAPPED = '__zbmFindHabitat';
-const MAX_FAILURES = 3;
 
 // a node of the game's vnode tree for which pred holds, within depth: its children and vnode-valued attributes (PZ2QoL's
 // kinhooks.js findVNode)
@@ -48,27 +46,10 @@ export function findVNode(v, pred, depth = 12) {
     return null;
 }
 
-// where the Send to Zoo row sits in the panel's actions: { arr, index }
-export function findSendRow(arr, depth = 0) {
-    if (!Array.isArray(arr) || depth > 4) return null;
-    for (let i = 0; i < arr.length; i++) {
-        const item = arr[i];
-        if (Array.isArray(item)) {
-            const hit = findSendRow(item, depth + 1);
-            if (hit) return hit;
-        }
-        else if (item && typeof item === 'object' && findVNode(item, v => v.attributes && v.attributes.label === SEND_LABEL, 4)) {
-            return { arr, index: i };
-        }
-    }
-    return null;
-}
-
 // env: { engine, h (the game's preact.h), Button (the game's), stringLiteral (the game's), franchise() (a Franchise hub),
-// now(), report(status, text) }
+// now() }. Returns the hook for BEAST's addComponentHook
 export function createSendButton(env) {
     let ourSendAt = 0;
-    const patch = { failures: 0, off: false };
 
     function startSend(inst, keys) {
         if (!keys.length) return;
@@ -90,28 +71,6 @@ export function createSendButton(env) {
         return env.h('div', { className: 'ZBM_sendRow' }, kids);
     }
 
-    function wrapActions(inst) {
-        const original = inst.onGetActionsContent;
-        const wrapped = function (state) {
-            const out = original.apply(this, arguments);
-            if (patch.off) return out;
-            try {
-                const hit = findSendRow(out);
-                if (hit) hit.arr.splice(hit.index + 1, 0, sendRowVNode(inst, state || inst.state));
-                patch.failures = 0;
-            }
-            catch (e) {
-                if (++patch.failures >= MAX_FAILURES) {
-                    patch.off = true;
-                    env.report('error', `"Find a habitat" is off: ${(e && e.message) || e}`);
-                }
-            }
-            return out;
-        };
-        wrapped[WRAPPED] = true;
-        inst.onGetActionsContent = wrapped;
-    }
-
     // the game's own Send to Zoo / Return to Zoo pressed without the button: never let an earlier arm take those animals
     env.engine.on('AnimalStorage_SendToZoo', () => {
         if (env.now() - ourSendAt > OWN_SEND_MS) env.engine.trigger('ZBM_SendDisarm', '');
@@ -119,14 +78,16 @@ export function createSendButton(env) {
     env.engine.on('AnimalStorage_ReturnToZoo', () => env.engine.trigger('ZBM_SendDisarm', ''));
 
     return {
-        // BEAST's after(el, component) on the panel's root: the first time, its actions are wrapped and drawn again. Other
-        // components on that root element (its decorator, the info panel it draws) have no actions of their own
-        after(el, component) {
-            if (!component || typeof component.onGetActionsContent !== 'function' || component.onGetActionsContent[WRAPPED]) return;
-            wrapActions(component);
-            if (typeof component.setState === 'function') component.setState({});
+        id: 'findHabitat', root: PANEL_ROOT,
+        // other components on that root element (its decorator, the info panel it draws) have no actions of their own
+        sees: component => typeof component.onGetActionsContent === 'function',
+        // under Send to Zoo. The panel has no such row while it connects, trades or moves an animal
+        change(drawn, component) {
+            const actions = findVNode(drawn, v => v.attributes && v.attributes.rootClassName === ACTIONS);
+            if (!actions) return false;
+            const at = actions.children.findIndex(c => findVNode(c, v => v.attributes && v.attributes.label === SEND_LABEL, 4));
+            if (at >= 0) actions.children.splice(at + 1, 0, sendRowVNode(component, component.state));
         },
-        off: () => patch.off,
     };
 }
 

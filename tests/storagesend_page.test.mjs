@@ -1,90 +1,109 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSendButton, createSendRun, findSendRow, OWN_SEND_MS, SEND_LABEL, TOOLTIP } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/storagesend.js';
+import { createSendButton, createSendRun, OWN_SEND_MS, SEND_LABEL, TOOLTIP } from '../pack/ZooBreedingMaster/UI/UIGameface/js/mods/zbm/storagesend.js';
 import { fakeDocument } from './helpers/dom.mjs';
+import { BEAST, runHooks } from './helpers/hooks.mjs';
 
 const h = (nodeName, attributes, ...children) => ({ nodeName, attributes: attributes || {}, children: children.flat() });
 const Button = function Button() {};
 const ButtonTutorial = function ButtonTutorial() {};
+const ROOT = 'AnimalStorageInfoPanel_root';
 
-// the game's storage panel (AnimalStorageInfoPanel.js onGetActionsContent, build 27267441): two rows (Compare; Send to Zoo
-// and Return), then Quick trade and Release; Cancel only while an animal is on its way
-function panel(state) {
-    const p = {
-        state, renders: 0, sends: 0,
-        setState(s) { Object.assign(p.state, s); p.renders += 1; },
-        onSelectSendToZoo: () => { p.sends += 1; if (p.onSend) p.onSend(); },
-    };
-    p.onGetActionsContent = s => {
-        if (s.isMovingAnAnimal) return [h(Button, { label: '[AnimalExchange_TradeMoveCancelButton]' })];
-        return [[
-            h('div', { className: 'AnimalStorageInfoPanel_actionButtonsRow' }, h(Button, { label: '[AnimalExchange_CompareAnimals]' })),
-            h('div', { className: 'AnimalStorageInfoPanel_actionButtonsRow' }, h(ButtonTutorial, { label: SEND_LABEL, disabled: s.sendToZooAllowed == false }), h(Button, { icon: 'img/icons/IconReturnToHabitat.svg' })),
-        ], [h(Button, { label: '[AnimalExchange_TradeQuickTrade]' }), h(Button, { label: '[AnimalExchange_TradeReleaseToWild]' })]];
-    };
-    return p;
+// the game's storage panel (AnimalStorageInfoPanel.js, build 27267441): the tags, two rows (Compare; Send to Zoo and Return),
+// then Quick trade and Release; Cancel only while an animal is on its way
+class Panel {
+    constructor(state) { Object.assign(this, { state, redraws: 0, sends: 0 }); }
+    enqueueForceUpdate() { this.redraws += 1; }
+    onSelectSendToZoo = () => { this.sends += 1; if (this.onSend) this.onSend(); };
+    onGetActionsContent = s => (s.isMovingAnAnimal ? [h(Button, { label: '[AnimalExchange_TradeMoveCancelButton]' })] : [
+        h('div', { className: 'AnimalStorageInfoPanel_actionButtonsRow' }, h(Button, { label: '[AnimalExchange_CompareAnimals]' })),
+        h('div', { className: 'AnimalStorageInfoPanel_actionButtonsRow' }, h(ButtonTutorial, { label: SEND_LABEL, disabled: s.sendToZooAllowed == false }), h(Button, { icon: 'img/icons/IconReturnToHabitat.svg' })),
+        h(Button, { label: '[AnimalExchange_TradeQuickTrade]' }), h(Button, { label: '[AnimalExchange_TradeReleaseToWild]' })]);
+    render() {
+        return h('HUBSubMenuInfoPanel', { rootClassName: ROOT }, h('InnerPanel', null),
+            h('FDiv', { rootClassName: 'AnimalStorageInfoPanel_actionButtonsContainer' }, h('InnerPanel', { rootClassName: 'AnimalStorageInfoPanel_storageTagsContainer' }), this.onGetActionsContent(this.state)));
+    }
 }
+const actionsOf = drawn => drawn.children[1].children;
+const isOurs = v => !!v && !!v.attributes && v.attributes.className === 'ZBM_sendRow';
 
 function hub(over = {}) {
-    const on = {}, sent = [], reports = [];
+    const on = {}, sent = [];
     let now = 1e6;
     const engine = { on: (n, fn) => { on[n] = fn; }, trigger: (n, ...v) => sent.push([n, ...v]) };
-    const b = createSendButton(Object.assign({ engine, h, Button, stringLiteral: s => `lit:${s}`, franchise: () => false, now: () => now, report: (...a) => reports.push(a.join(' ')) }, over));
-    return { b, on, sent, reports, later: ms => { now += ms; } };
+    const b = createSendButton(Object.assign({ engine, h, Button, stringLiteral: s => `lit:${s}`, franchise: () => false, now: () => now }, over));
+    return { b, on, sent, later: ms => { now += ms; } };
 }
 
-function ours(p) {
-    const out = p.onGetActionsContent(p.state);
-    const hit = findSendRow(out);
-    const row = hit && hit.arr[hit.index + 1];
-    return row && row.attributes.className === 'ZBM_sendRow' ? row : null;
+function ours(t, p) {
+    const drawn = p.render();
+    assert.notEqual(t.b.change(drawn, p), false);
+    return actionsOf(drawn).find(isOurs) || null;
 }
 
-test('Animal Storage: the button goes right under Send to Zoo, the panel drawn again once', () => {
+test('Animal Storage: the button goes right under Send to Zoo', () => {
     const t = hub();
-    const p = panel({ selectedAnimalIDs: ['animal_1', 'animal_2', 'animal_3'], sendToZooAllowed: true, isMovingAnAnimal: false });
-    assert.equal(ours(p), null, 'not before BEAST\'s hook has seen the panel');
-    t.b.after({}, { base: {} });
-    t.b.after({}, p);
-    t.b.after({}, p);
-    assert.equal(p.renders, 1, 'drawn again once');
-    const out = p.onGetActionsContent(p.state);
-    assert.equal(out[0].length, 3, 'in the Send to Zoo row\'s group');
-    assert.equal(out[0][2].attributes.className, 'ZBM_sendRow');
-    assert.equal(out[1].length, 2, 'Quick trade and Release untouched');
-    const button = ours(p).children[0];
+    const p = new Panel({ selectedAnimalIDs: ['animal_1', 'animal_2', 'animal_3'], sendToZooAllowed: true, isMovingAnAnimal: false });
+    const drawn = p.render(), plain = p.render();
+    t.b.change(drawn, p);
+    assert.deepEqual(actionsOf(drawn).map(isOurs), [false, false, false, true, false, false]);
+    assert.deepEqual(actionsOf(drawn).filter(v => !isOurs(v)), actionsOf(plain), 'the rest untouched');
+    const row = ours(t, p), button = row.children[0];
     assert.equal(button.nodeName, Button, 'the game\'s own Button');
     assert.deepEqual([button.attributes.label, button.attributes.icon, button.attributes.modifiers, button.attributes.disabled, button.attributes.tooltip],
         ['lit:Find a habitat (3)', 'img/icons/IconHabitatPin.svg', 'stretch', false, `lit:${TOOLTIP}`]);
-    assert.equal(ours(p).children.length, 1, 'no note');
+    assert.equal(row.children.length, 1, 'no note');
+});
+
+test('Animal Storage: a panel drawn without its actions isn\'t the one this was written for', () => {
+    const p = new Panel({ selectedAnimalIDs: ['animal_1'], sendToZooAllowed: true });
+    assert.equal(hub().b.change(h('HUBSubMenuInfoPanel', { rootClassName: ROOT }), p), false);
+});
+
+test('Animal Storage, through BEAST: one button after every update, also beside a mod that replaces the panel\'s actions itself', { skip: BEAST.skip }, async () => {
+    const { update, reports } = await runHooks([hub().b, { id: 'other', root: ROOT, sees: c => !!c.onGetActionsContent, change: drawn => { actionsOf(drawn).push('BEAST mod'); } }]);
+    class Decorator { render() { return h(Panel, { rootClassName: ROOT }); } }
+    class Wrapped extends Panel { render() { return super.render(); } }    // BEAST's wrapper stays on the class
+    const p = new Wrapped({ selectedAnimalIDs: ['animal_1'], sendToZooAllowed: true });
+    const decorator = new Decorator();
+    for (let i = 0; i < 5; i++) {
+        update(decorator, ROOT);
+        update(p, ROOT);
+        const theirs = p.onGetActionsContent;
+        if (i < 2) p.onGetActionsContent = s => [...theirs(s), 'own wrapper'];
+        const actions = actionsOf(p.render());
+        assert.equal(actions.filter(isOurs).length, 1, `update ${i}`);
+        assert.equal(actions.filter(v => v === 'BEAST mod').length, 1);
+    }
+    assert.equal(p.redraws, 1);
+    assert.deepEqual(decorator.render(), h(Panel, { rootClassName: ROOT }));
+    assert.deepEqual(reports, []);
 });
 
 test('Animal Storage: PZ2QoL\'s refusals', () => {
     const t = hub({ franchise: () => true });
-    const p = panel({ selectedAnimalIDs: [], sendToZooAllowed: false, isMovingAnAnimal: false });
-    t.b.after({}, p);
-    let row = ours(p);
+    const p = new Panel({ selectedAnimalIDs: [], sendToZooAllowed: false, isMovingAnAnimal: false });
+    let row = ours(t, p);
     assert.equal(row.children[0].attributes.label, 'lit:Find a habitat');
     assert.equal(row.children[0].attributes.disabled, true);
     assert.match(row.children[0].attributes.tooltip, /^lit:Select the animals first/);
     assert.equal(row.children.length, 1, 'nothing selected: no note');
     p.state.selectedAnimalIDs = ['animal_1'];
-    row = ours(p);
+    row = ours(t, p);
     assert.equal(row.children[0].attributes.label, 'lit:Find a habitat');
     assert.equal(row.children[0].attributes.tooltip, 'lit:The game can\'t send this selection to the zoo right now.');
     assert.equal(row.children[1].children[0], 'The game can\'t send this selection to the zoo right now.', 'the note under it');
     p.state.sendToZooAllowed = true;
-    assert.equal(ours(p).children[0].attributes.disabled, false, 'a Franchise zoo: the press is the yes, as PZ2QoL');
+    assert.equal(ours(t, p).children[0].attributes.disabled, false, 'a Franchise zoo: the press is the yes, as PZ2QoL');
     p.state.isMovingAnAnimal = true;
-    assert.equal(findSendRow(p.onGetActionsContent(p.state)), null, 'on its way: the game shows Cancel, and no button');
+    assert.equal(ours(t, p), null, 'on its way: the game shows Cancel, and no button');
 });
 
 test('Animal Storage: one press arms Lua for the selection, then presses the game\'s own Send to Zoo', () => {
     const t = hub();
     const ids = Array.from({ length: 70 }, (_, i) => `animal_${i}`);
-    const p = panel({ selectedAnimalIDs: ids, sendToZooAllowed: true, isMovingAnAnimal: false });
-    t.b.after({}, p);
-    const button = ours(p).children[0];
+    const p = new Panel({ selectedAnimalIDs: ids, sendToZooAllowed: true, isMovingAnAnimal: false });
+    const button = ours(t, p).children[0];
     assert.equal(button.attributes.label, 'lit:Find a habitat (70)', 'select all');
     p.onSend = () => t.sent.push(['the game\'s Send to Zoo']);
     button.attributes.onSelect();
@@ -97,16 +116,6 @@ test('Animal Storage: one press arms Lua for the selection, then presses the gam
     t.on.AnimalStorage_SendToZoo(ids);
     t.on.AnimalStorage_ReturnToZoo(ids);
     assert.deepEqual(t.sent.slice(1), [['ZBM_SendDisarm', ''], ['ZBM_SendDisarm', '']]);
-});
-
-test('Animal Storage: a panel whose actions it can\'t read turns the button off after three tries', () => {
-    const t = hub({ h: () => { throw new Error('no h'); } });
-    const p = panel({ selectedAnimalIDs: ['animal_1'], sendToZooAllowed: true, isMovingAnAnimal: false });
-    t.b.after({}, p);
-    for (let i = 0; i < 4; i++) assert.equal(p.onGetActionsContent(p.state)[0].length, 2, 'the game\'s actions as they are');
-    assert.equal(t.b.off(), true);
-    assert.equal(t.reports.length, 1);
-    assert.match(t.reports[0], /^error "Find a habitat" is off: no h$/);
 });
 
 const hab = (id, extra = {}) => Object.assign({ id: String(id), name: `Habitat ${id}`, ok: true, reach: true, total: 5, same: 0, crowded: false }, extra);

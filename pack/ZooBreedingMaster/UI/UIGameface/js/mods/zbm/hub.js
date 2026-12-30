@@ -7,7 +7,7 @@
 //   Lua -> page  ZBM_VisitEnd(id)                       sent, or given up: the card goes
 //   page -> Lua  ZBM_VisitHello ""                      this page is ready (Lua tells a visit already begun)
 import { createSpeciesNamer } from './speciesnamecore.js';
-import { PANEL_ROOT, createSendButton } from './storagesend.js';
+import { createSendButton } from './storagesend.js';
 
 const NAME = 'ZooBreedingMaster';
 // what the game's own Send to Zoo refuses or treats as a group: a shoal, one on its way, one listed on the Market
@@ -114,9 +114,8 @@ export async function start() {
         const [{ addComponentHook }, preact, { Button }, { stringLiteral }, { currentGamemodeIs }, { GameMode }] = await Promise.all([import('/js/beast/hooks.js'),
             import('/js/common/lib/preact.js'), import('/js/project/components/Button.js'), import('/js/common/util/LocalisationUtil.js'),
             import('/js/project/data/SimulationDataModel.js'), import('/js/project/data/GameTypes.js')]);
-        const button = createSendButton({ engine: globalThis.engine, h: preact.h, Button, stringLiteral, franchise: () => currentGamemodeIs(GameMode.Franchise),
-            now: () => Date.now(), report: tell });
-        addComponentHook({ mod: NAME, id: 'findHabitat', root: PANEL_ROOT, after: button.after });
+        addComponentHook({ mod: NAME, ...createSendButton({ engine: globalThis.engine, h: preact.h, Button, stringLiteral,
+            franchise: () => currentGamemodeIs(GameMode.Franchise), now: () => Date.now() }) });
     }
     catch (e) {
         tell('error', `"Find a habitat" is off: ${(e && e.message) || e}`);
