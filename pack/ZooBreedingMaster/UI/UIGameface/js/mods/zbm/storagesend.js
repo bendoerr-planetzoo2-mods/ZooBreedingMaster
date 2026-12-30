@@ -83,7 +83,8 @@ export function createSendButton(env) {
         sees: component => typeof component.onGetActionsContent === 'function',
         // under Send to Zoo. The panel has no such row while it connects, trades or moves an animal
         change(drawn, component) {
-            const actions = findVNode(drawn, v => v.attributes && v.attributes.rootClassName === ACTIONS);
+            // another mod may have added a class to it
+            const actions = findVNode(drawn, v => v.attributes && String(v.attributes.rootClassName || '').split(/\s+/).includes(ACTIONS));
             if (!actions) return false;
             const at = actions.children.findIndex(c => findVNode(c, v => v.attributes && v.attributes.label === SEND_LABEL, 4));
             if (at >= 0) actions.children.splice(at + 1, 0, sendRowVNode(component, component.state));

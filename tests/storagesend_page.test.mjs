@@ -61,7 +61,7 @@ test('Animal Storage: a panel drawn without its actions isn\'t the one this was 
 });
 
 test('Animal Storage, through BEAST: one button after every update, also beside a mod that replaces the panel\'s actions itself', { skip: BEAST.skip }, async () => {
-    const { update, reports } = await runHooks([hub().b, { id: 'other', root: ROOT, sees: c => !!c.onGetActionsContent, change: drawn => { actionsOf(drawn).push('BEAST mod'); } }]);
+    const { update, reports } = await runHooks([hub().b, { id: 'other', root: ROOT, sees: c => !!c.onGetActionsContent, order: -1, change: drawn => { drawn.children[1].attributes.rootClassName += ' other'; actionsOf(drawn).push('BEAST mod'); } }]);
     class Decorator { render() { return h(Panel, { rootClassName: ROOT }); } }
     class Wrapped extends Panel { render() { return super.render(); } }    // BEAST's wrapper stays on the class
     const p = new Wrapped({ selectedAnimalIDs: ['animal_1'], sendToZooAllowed: true });
