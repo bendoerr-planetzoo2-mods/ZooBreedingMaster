@@ -110,7 +110,7 @@ Zoo Breeding Master is a BEAST mod: Lua that registers it and makes the game's c
 | `pack/ZooBreedingMaster/UI/UIGameface/css/mods/zbm.css` | The look of the page |
 | `tests/` | Node and Python tests, and Lua tests in `tests/lua/` |
 | `tools/` | The bare-global check for the Lua, and a reader for the game's mating rules |
-| `docs/` | The spec and the release 1 plan |
+| `docs/` | The player guide and the release notes. `docs/history/` has the spec and plan that 1.0.0 was built from |
 | `docs/brand/` | The logo, colours and typefaces |
 
 **The breeding algorithm** started as PZ2QoL's, by Mike's Studios. I reworked it in [my fork](https://github.com/bendoerr/planet-zoo-2-mods): breeding for 100% in every gene from the parents' gene strands, the game's limits for each group, leader pairs in packs, breeding seasons, and thinning out. [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) has the details.

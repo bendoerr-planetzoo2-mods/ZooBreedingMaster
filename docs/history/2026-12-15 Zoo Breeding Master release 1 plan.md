@@ -1,6 +1,6 @@
 # Zoo Breeding Master: release 1 plan (2026-12-15)
 
-Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](2026-12-15%20Zoo%20Breeding%20Master%20spec.md) (draft 6) and the BEAST parts it needs, in one plan, the way Trade Center Master's release 1 was built: each BEAST part just before its first use. It is BEAST phase 4 part C up to retirement (BEAST `docs/2026-12-05 Phase 4 plan.md` 5c).
+> **This is a historical document.** Zoo Breeding Master 1.0.0 was built from it in December 2026. In it, codes such as B6 and Z4 are steps, and S38 is a play session. It isn't kept up to date. For how the mod works today, see the [player guide](../player-guide.md), and for its code, [AGENTS.md](../../AGENTS.md).
 
 ## 1. Bottom line
 
@@ -208,7 +208,7 @@ Status: draft 1, for the owner's corrections. Builds release 1 of the [spec](202
 
 ## 11. Sources
 
-- Spec: `docs/2026-12-15 Zoo Breeding Master spec.md` (draft 10).
+- Spec: `2026-12-15 Zoo Breeding Master spec.md`, in this folder.
 - BEAST: `docs/2026-12-05 Phase 4 plan.md` (5c, 5d E1, E5, E6, E8, E9, E10; 6.2, 6.3); `packs/BEAST/Main/beast.modpages.lua`, `beast.store.lua`, `beast.tick.lua`.
 - Trade Center Master: `docs/2026-12-08 Trade Center Master release 1 plan.md` (its layout and decisions 3.1, 3.2, 3.10).
 - PZ2QoL fork, `main` `d9e56bf`.
