@@ -1,15 +1,16 @@
-// The runs that move animals. One animal at a time: each move is asked of the game (zbm.moves.lua by moves.js) and
-// answered before the next, with BEAST's pause between them. It runs while the page is closed.
+// Makes the moves of a run, one animal at a time. Each move is sent to the game (moves.js) and answered before the
+// next one, with BEAST's pause in between. Runs go on while the page is closed, and wait while the zoo is paused.
 //
-// - A run's moves go in the plan's order. One the game refuses is marked on its row and the run goes on.
-// - Moves that wait for others to leave or arrive (the planner's waits) go when waitsReady (kinautocore.js) says so, from a
-//   herd read after the run's last move. A run with only waits left lets the next one start.
-// - While the zoo is paused a run waits, however long that is.
-// - The stored animals a plan picked (stored.js) are fetched first, all in one visit to Animal Storage (fetch.js). From then
-//   on they are animals of the zoo, with an entity id. When one doesn't come the run ends with nothing moved, and its row says
-//   why: others were to leave only because it comes, and a group could lose its only male.
-// - A plan started while another run has moves left waits its turn, and is checked again when it comes (plan.check).
-// - The run is in the zoo's history from its start; saved then and at its end (zoostore.js).
+// A run goes in this order:
+//
+// 1. Animals the plan takes from storage are fetched, all in one visit (fetch.js). If one doesn't come, the run ends
+//    with nothing moved: others may only be leaving to make room for it, and a group could lose its only male.
+// 2. The moves are made in the plan's order. One the game refuses is marked on its row, and the run goes on.
+// 3. Last come the moves that wait for other animals to leave or arrive. While only those are left, another run can
+//    start.
+//
+// A plan started while another run has moves to make waits its turn. It is checked again when its turn comes, as the
+// zoo may have changed. A run is in the zoo's history from its start, and is saved then and at its end.
 import { visitOf } from './fetch.js';
 import { waitsReady, waitText } from './kinautocore.js';
 import { habRef, resolveHab } from './kinautoledger.js';
@@ -18,375 +19,647 @@ import { homeOf } from './plancheck.js';
 import { animalPlace, endRun, placeName, setMoveState } from './run.js';
 import { isStored } from './stored.js';
 
-export const AGAIN_MS = 5000;       // a move the zoo wasn't ready for is asked again after this
-export const LOOK_MS = 10000;       // while a run waits for animals to leave or arrive, the herd is read again this often
-export const LAND_LOOKS = 4;        // fetched animals are in the next herd or the one after; looked for this often, then the run goes on
-export const TRIES = 120;           // that many in a row (10 minutes), and the run stops: the player may be in the game's trade centre a while
+// How long until a move or a visit to storage that the zoo wasn't ready for is asked again
+export const AGAIN_MS = 5000;
 
-// env: { move({ id, guid, to }) -> { moved, why, again (the zoo isn't ready: ask later), paused (it is paused) }, bring([{ guid, species }]) -> { here
-// (GUID -> entity id), why, again, paused } (fetch.js, a run's), missed(guid) (it isn't there any more), noVisit(why) (no visit can be made), herd (herd.js), watch(fn) -> off
-// (fn on each new herd), refresh(), months(), runs() (the zoo's history, a live list), save(), pinned(id), unticked(species, to)
-// (the player keeps the species out of that habitat), moved(id, from, to)
-// (a move was made: habitats' ids or 'trade'), pauseMs(), changed(), now(), setTimeout, clearTimeout, report(status, text) }
+// How often the herd is read again while a run waits for animals to leave or arrive
+export const LOOK_MS = 10000;
+
+// Fetched animals show in the next read of the herd or the one after. After this many looks the run goes on without
+// seeing them
+export const LAND_LOOKS = 4;
+
+// A run stops after this many tries in a row that the zoo wasn't ready for. That is 10 minutes or more, because the
+// player may be in the game's trade center for a while. Tries while the zoo is paused don't count
+export const TRIES = 120;
+
+// How a run's record names these two places
+const TRADE_PLACE = placeName(null, TRADE);
+const STORED_PLACE = animalPlace(null, { stored: true });
+
+const withoutFullStop = text => String(text).replace(/\.$/, '');
+
+// env:
+//   move({ id, guid, to })      asks the game for a move -> { moved, why, again, paused }
+//                               moved: the animal is there or on its way; why: the reason it isn't, for the player
+//                               again: the zoo isn't ready or gave no answer, so ask later; paused: it is paused
+//   bring([{ guid, species }])  fetches animals from storage -> { here, why, again, paused }
+//                               here: a Map of the animals that came, GUID -> entity id
+//   missed(guid)                told of an animal that is no longer in storage
+//   noVisit(why)                told that a visit to storage couldn't be made, or that nothing came
+//   moved(id, from, to)         told of each move made. from, to: a habitat's id or 'trade'; from is '' when unknown
+//   pinned(id)                  whether the player marked the animal "hands off"
+//   unticked(species, to)       whether the player keeps the species out of that habitat
+//   herd                        the zoo's animals, as last read (herd.js)
+//   refresh()                   asks for a new read of the herd
+//   watch(fn)                   calls fn on each new read of the herd -> a function that stops it
+//   months()                    the park's date in months, or null when it isn't known yet
+//   runs()                      the zoo's history, a live list
+//   save()                      saves all of the zoo's data
+//   pauseMs()                   the pause between two moves
+//   changed()                   told when the page has something new to show
+//   report(status, text)        writes to the log
+//   now(), setTimeout, clearTimeout
 export function createRunner(env) {
-    const active = [];      // { run, main: [todo], waits: [todo], stored: [todo] (to be fetched first), landing: [id] (fetched, not in the herd yet), looks, stop, tries, paused, ended }
-    const queue = [];       // plans whose turn comes: { run, todo, check, started, ended }
-    let made = [];          // moves the herd may not show yet: [{ id, to, seq }]
-    let sent = [];          // moves whose animal may not have arrived: the same, kept while it waits for its keeper
-    let hand = null;        // the entry whose move is with the game
-    let asked = null;       // that move
-    let timer = null;
-    let waiting = false;    // only waits are left: a new herd is looked at as it comes
-    let off = null;
+    // The runs under way: each job is a run's record with the moves it has left (see begin)
+    const jobs = [];
 
-    function rest() {
+    // The plans whose turn hasn't come (see start)
+    const queue = [];
+
+    // Moves made, as { id, to, seq }: those the herd may not show yet, and those whose animal may still be on its way.
+    // seq: the number of the newest read of the herd when the move was made
+    let unseen = [];
+    let travelling = [];
+
+    // What the game is busy with, if anything: a run, and which of its moves. No move: a visit to storage
+    let currentJob = null;
+    let currentMove = null;
+
+    let timer = null;
+    let waitingForHerd = false;     // a new read of the herd may cut the timer short
+    let stopWatching = null;
+
+    // A read that began before a move can end after it, so only the second read after a move is sure to show it
+    const herdShows = move => env.herd.seq() >= move.seq + 2;
+
+    const jobOf = run => jobs.find(job => job.run === run) || null;
+
+    function clearTimer() {
         if (timer !== null) env.clearTimeout(timer);
         timer = null;
-        waiting = false;
+        waitingForHerd = false;
     }
-    function later(ms) {
-        rest();
+
+    function goOnIn(ms) {
+        clearTimer();
         timer = env.setTimeout(() => {
             timer = null;
-            next(true);
+            goOn({ timed: true });
         }, ms);
     }
+
+    function goOnWithNextHerd() {
+        goOnIn(LOOK_MS);
+        waitingForHerd = true;
+    }
+
     function onHerd() {
-        if (waiting) rest();
-        next();
-    }
-    // a fetch begun before a move can end after it, so only the second herd after it is sure to show it
-    const shows = seq => env.herd.seq() >= seq + 2;
-    const entryOf = run => active.find(e => e.run === run) || null;
-    const who = run => run.species;
-
-    function begin(plan) {
-        const { run } = plan;
-        const months = env.months();
-        Object.assign(run, { going: 1, start: env.now(), end: null });
-        if (typeof months === 'number') run.at = Math.round(months * 10000) / 10000;
-        for (const t of plan.todo) if (t.wait) setMoveState(run, t.id, 'planned', `waits until ${waitText(t.wait)}`);
-        const entry = { run, main: plan.todo.filter(t => !t.wait), waits: plan.todo.filter(t => t.wait), stored: plan.todo.filter(t => isStored(t.id)), landing: [], looks: 0, stop: false, tries: 0, paused: false, ended: plan.ended };
-        active.push(entry);
-        env.runs().push(run);
-        env.save();
-        env.report('info', `${who(run)}: a run starts, ${plan.todo.length} moves`);
-        if (plan.started) plan.started();
-        return entry;
+        if (waitingForHerd) clearTimer();
+        goOn();
     }
 
-    // cutOff: not over by itself or by Stop, so plan.ended isn't told (the zoo closes, or the game gives no answer)
-    function finish(entry, ending, cutOff = false) {
-        const { run } = entry;
-        active.splice(active.indexOf(entry), 1);
-        delete run.going;
-        const moved = run.moves.filter(m => m.state === 'moved').length;
-        for (const m of run.moves) if (m.state === 'planned') delete m.note;
-        endRun(run, ending === 'done' && !moved && run.moves.some(m => m.state === 'failed') ? 'refused' : ending, env.now());
-        if (entry.ended && !cutOff) entry.ended();
-        env.save();
-        env.report('info', `${who(run)}: the run ended (${run.ended}), ${moved} of ${run.moves.length} moved`);
-    }
+    // Does the next thing there is to do, unless the game is busy or a pause isn't over.
+    // timed: a pause or a wait is over; otherwise there is a new read of the herd, or a new plan
+    function goOn({ timed = false } = {}) {
+        if (currentJob || timer !== null) return;
 
-    async function fetch(entry) {
-        const { run } = entry;
-        hand = entry;
-        asked = null;
-        env.changed();
-        let r;
-        try {
-            r = await env.bring(entry.stored.map(t => ({ guid: t.guid, species: run.species })));
-        } catch (e) {
-            r = { here: new Map(), why: `The visit failed: ${(e && e.message) || e}` };
-        }
-        if (hand !== entry) return;         // the zoo closed meanwhile
-        hand = null;
-        entry.paused = !!(r.again && r.paused);
-        if (r.again) {
-            // as a move (make): while the zoo is paused nothing was begun
-            if (!r.paused) entry.tries += 1;
-            if (entry.stop) finish(entry, 'stopped');
-            else if (entry.tries >= TRIES) finish(entry, 'stopped', true);
-            env.changed();
-            later(AGAIN_MS);
+        unseen = unseen.filter(move => !herdShows(move));
+
+        const jobToFetch = jobs.find(job => job.toFetch.length);
+        if (jobToFetch) {
+            fetchStored(jobToFetch);
             return;
         }
-        entry.tries = 0;
-        const ids = new Map();      // its id in the plan -> its entity id
-        const visit = visitOf(r), came = String(r.why || 'It didn\'t come from storage').replace(/\.$/, '');
-        for (const t of entry.stored) {
-            const e = r.here.get(t.guid);
-            if (e) {
-                ids.set(t.id, String(e));
-                continue;
-            }
-            setMoveState(run, t.id, 'failed', came);
-            if (visit === 'made') env.missed(t.guid);
+
+        if (!jobs.every(checkArrivals)) {
+            env.refresh();
+            goOnWithNextHerd();
+            return;
         }
-        if (visit === 'none') env.noVisit(came);
-        const all = ids.size === entry.stored.length;
-        env.report(all ? 'info' : 'warn', `${who(run)}: ${ids.size} of ${entry.stored.length} fetched from storage`);
-        const now = id => ids.get(String(id)) || id;
-        for (const m of run.moves) m.id = now(m.id);
-        for (const t of entry.main.concat(entry.waits)) {
-            t.id = now(t.id);
-            if (!t.wait) continue;
-            t.wait.id = now(t.wait.id);
-            for (const k of ['after', 'arrive']) if (t.wait[k]) t.wait[k] = t.wait[k].map(now);
+
+        const job = jobs.find(j => j.readyMoves.length);
+        if (job) {
+            makeMove(job, job.readyMoves.shift());
+            return;
         }
-        entry.stored = [];
-        entry.landing = Array.from(ids.values());
-        if (entry.stop) finish(entry, 'stopped');
-        else if (!all) finish(entry, 'done');
-        env.refresh();
+
+        const ready = takeReadyWait();
+        if (ready) {
+            makeMove(ready.job, ready.move);
+            return;
+        }
+
+        const begun = beginNextPlan();
+        if (begun && begun.toFetch.length) {
+            fetchStored(begun);
+            return;
+        }
+
         env.changed();
-        later(env.pauseMs());
-    }
-    // the fetched animals are in the herd, so what is noted of a move (its hold) finds them
-    function landed(entry) {
-        if (!entry.landing.length) return true;
-        const { animals } = env.herd.model();
-        if (entry.landing.every(id => animals.has(id)) || entry.looks >= LAND_LOOKS) {
-            entry.landing = [];
-            return true;
+
+        if (begun) {
+            makeMove(begun, begun.readyMoves.shift());
+        } else if (jobs.length) {
+            // A read that has just come is new enough, unless it may not show every move
+            if (timed || unseen.length) env.refresh();
+            goOnWithNextHerd();
+        } else if (stopWatching) {
+            stopWatching();
+            stopWatching = null;
         }
-        entry.looks += 1;
-        return false;
     }
 
-    async function make(entry, todo) {
-        hand = entry;
-        asked = todo;
-        env.changed();
-        const at = env.now(), animal = env.herd.model().animals.get(todo.id);
-        // where it was when first asked: asked again after no answer, it may have left already
-        if (todo.from === undefined) todo.from = animal ? homeOf(animal) : '';
-        const { from } = todo, { run } = entry;
-        let r;
-        try {
-            // the player's word since the plan was made
-            const no = env.pinned(todo.id) ? 'You marked it "hands off"' : env.unticked(run.species, todo.to) ? 'You unticked that habitat' : '';
-            r = no ? { moved: false, skip: true, why: no } : await env.move(todo);
-        } catch (e) {
-            r = { moved: false, why: `The move failed: ${(e && e.message) || e}` };
-        }
-        if (hand !== entry) return;         // the zoo closed meanwhile
-        hand = null;
-        // asked again after no answer: the first ask did it
-        if (entry.tries && !r.moved && (['It is already there', 'Already being moved'].includes(r.why) || (todo.to === TRADE && r.why === 'No longer in the zoo'))) r = { moved: true };
-        const name = (run.moves.find(m => m.id === todo.id) || {}).name || todo.id;
-        entry.paused = !!(r.again && r.paused);
-        if (r.again && !entry.stop) {
-            // while the zoo is paused nothing was begun: no try. Else the game may have made it all the same, so a move that
-            // waited is asked again too, not looked at anew: its animal may have left already
-            if (!r.paused) entry.tries += 1;
-            else if (!entry.tries) todo.from = undefined;       // the player may move it meanwhile
-            if (entry.tries < TRIES) {
-                (todo.wait && r.paused ? entry.waits : entry.main).unshift(todo);
-                env.changed();
-                later(AGAIN_MS);
-                return;
-            }
-            env.report('warn', `${who(run)}: ${name}: no answer from the game ${TRIES} times; the run stops`);
-            setMoveState(run, todo.id, 'failed', 'No answer from the game');
-            finish(entry, 'stopped', true);
-        } else if (r.again) {
-            finish(entry, 'stopped');
-        } else {
-            entry.tries = 0;
-            setMoveState(run, todo.id, r.moved ? 'moved' : r.skip ? 'skipped' : 'failed', r.moved ? '' : String(r.why || 'The game refused the move').replace(/\.$/, ''));
-            if (r.moved) {
-                const m = { id: todo.id, to: todo.to, seq: env.herd.seq() };
-                made.push(m);
-                sent.push(m);
-                env.moved(todo.id, from, todo.to);
-            }
-            env.report(r.moved ? 'info' : 'warn', `${who(run)}: ${name} to ${todo.to}: ${r.moved ? 'moved' : r.why} (${((env.now() - at) / 1000).toFixed(1)} s)`);
-            if (entry.stop) finish(entry, 'stopped');
-            else if (!entry.main.length && !entry.waits.length) finish(entry, 'done');
-            else if (!entry.main.length) env.refresh();
-        }
-        env.changed();
-        later(env.pauseMs());
-    }
+    // Begins the first plan in the queue that still fits the zoo. One that doesn't is dropped: its check has told
+    // whoever made the plan. One with nothing but waiting moves leaves the turn to the next plan. -> the job with
+    // something to do, or null
+    function beginNextPlan() {
+        while (queue.length) {
+            const plan = queue.shift();
+            const whyStale = plan.check();
+            if (whyStale) continue;
 
-    // the waits to look at now: not one that waits for an animal whose own move still waits, as waitsReady would take that
-    // animal to be staying. Should they all wait for one another, all of them, so the run ends
-    function open(entry) {
-        const own = new Set(entry.waits.map(t => t.id));
-        const list = entry.waits.filter(({ wait }) => !(wait.after || []).concat(wait.arrive || []).some(id => own.has(String(id))));
-        return list.length ? list : entry.waits;
-    }
-    function readyWait() {
-        const model = env.herd.model();
-        for (const entry of active.slice()) {
-            if (!entry.waits.length || !made.every(m => shows(m.seq))) continue;
-            const r = waitsReady(model, open(entry).map(t => t.wait), env.months());
-            for (const { wait, why } of r.dropped) {
-                setMoveState(entry.run, wait.id, 'skipped', why.replace(/^./, c => c.toUpperCase()));
-                entry.waits = entry.waits.filter(t => t.wait !== wait);
-            }
-            if (r.dropped.length) env.changed();
-            if (r.ready.length) {
-                const todo = entry.waits.find(t => t.wait === r.ready[0]);
-                entry.waits = entry.waits.filter(t => t !== todo);
-                return { entry, todo };
-            }
-            if (!entry.waits.length) finish(entry, 'done');
+            const job = begin(plan);
+            if (job.toFetch.length || job.readyMoves.length) return job;
         }
         return null;
     }
 
-    // timed: the pause or the wait is over, not a new herd
-    function next(timed = false) {
-        if (hand || timer !== null) return;
-        made = made.filter(m => !shows(m.seq));
-        const visit = active.find(e => e.stored.length);
-        if (visit) {
-            fetch(visit);
-            return;
+    function begin(plan) {
+        const { run, todo } = plan;
+        const months = env.months();
+
+        run.going = 1;
+        run.start = env.now();
+        run.end = null;
+        if (typeof months === 'number') run.at = Math.round(months * 10000) / 10000;
+
+        for (const move of todo) {
+            if (move.wait) setMoveState(run, move.id, 'planned', `waits until ${waitText(move.wait)}`);
         }
-        if (!active.every(landed)) {
-            env.refresh();
-            later(LOOK_MS);
-            waiting = true;
-            return;
+
+        const job = {
+            run,
+            readyMoves: todo.filter(move => !move.wait),
+            waitingMoves: todo.filter(move => move.wait),
+            toFetch: todo.filter(move => isStored(move.id)),
+            arriving: [],       // the ids of fetched animals the herd doesn't show yet
+            looks: 0,           // how often they were looked for
+            tries: 0,           // tries in a row the zoo wasn't ready for
+            paused: false,
+            stopping: false,    // Stop was pressed, or Auto was turned off
+            onEnd: plan.ended,
+        };
+        jobs.push(job);
+
+        env.runs().push(run);
+        env.save();
+        env.report('info', `${run.species}: a run starts, ${todo.length} moves`);
+        if (plan.started) plan.started();
+
+        return job;
+    }
+
+    // cutOff: the zoo closes, or the game gives no answer. The run isn't over by itself or by Stop, so onEnd isn't
+    // called
+    function finish(job, ending, { cutOff = false } = {}) {
+        const { run } = job;
+        jobs.splice(jobs.indexOf(job), 1);
+
+        delete run.going;
+        for (const row of run.moves) {
+            if (row.state === 'planned') delete row.note;
         }
-        let entry = active.find(e => e.main.length);
-        if (!entry) {
-            const w = readyWait();
-            if (w) {
-                make(w.entry, w.todo);
-                return;
-            }
-            // the next plan's turn: one that no longer fits goes back to the page, which says why
-            while (!entry && queue.length) {
-                const plan = queue.shift();
-                if (plan.check()) continue;
-                const e = begin(plan);
-                if (e.stored.length) {
-                    fetch(e);
-                    return;
-                }
-                if (e.main.length) entry = e;
-            }
+
+        const movedCount = run.moves.filter(row => row.state === 'moved').length;
+        const anyFailed = run.moves.some(row => row.state === 'failed');
+        const refused = ending === 'done' && !movedCount && anyFailed;
+        endRun(run, refused ? 'refused' : ending, env.now());
+
+        // Before the save, as Auto sets the species' next date in it
+        if (job.onEnd && !cutOff) job.onEnd();
+        env.save();
+        env.report('info', `${run.species}: the run ended (${run.ended}), ${movedCount} of ${run.moves.length} moved`);
+    }
+
+    async function fetchStored(job) {
+        const { run } = job;
+        currentJob = job;
+        currentMove = null;
+        env.changed();
+
+        let visit;
+        try {
+            visit = await env.bring(job.toFetch.map(move => ({ guid: move.guid, species: run.species })));
+        } catch (e) {
+            visit = { here: new Map(), why: `The visit failed: ${(e && e.message) || e}` };
+        }
+
+        const zooClosed = currentJob !== job;
+        if (zooClosed) return;
+
+        currentJob = null;
+        job.paused = !!(visit.again && visit.paused);
+
+        if (visit.again) {
+            // While the zoo is paused nothing was begun, so that is no try
+            if (!visit.paused) job.tries += 1;
+
+            if (job.stopping) finish(job, 'stopped');
+            else if (job.tries >= TRIES) finish(job, 'stopped', { cutOff: true });
+
             env.changed();
-        }
-        if (entry) {
-            make(entry, entry.main.shift());
+            goOnIn(AGAIN_MS);
             return;
         }
-        if (active.length) {
-            if (timed || made.length) env.refresh();
-            later(LOOK_MS);
-            waiting = true;
-        } else if (off) {
-            off();
-            off = null;
+
+        job.tries = 0;
+        const entityIds = noteVisit(job, visit);
+        const allCame = entityIds.size === job.toFetch.length;
+        const count = `${entityIds.size} of ${job.toFetch.length}`;
+        env.report(allCame ? 'info' : 'warn', `${run.species}: ${count} fetched from storage`);
+
+        useEntityIds(job, entityIds);
+        job.toFetch = [];
+        job.arriving = Array.from(entityIds.values());
+
+        if (job.stopping) finish(job, 'stopped');
+        else if (!allCame) finish(job, 'done');
+
+        env.refresh();
+        env.changed();
+        goOnIn(env.pauseMs());
+    }
+
+    // Marks the animals that didn't come. -> a Map of those that did, id in the plan -> entity id
+    function noteVisit(job, visit) {
+        const entityIds = new Map();
+
+        // 'made': the visit went well, so an animal that didn't come is no longer in storage.
+        // 'none': there was no visit, or nothing came
+        const outcome = visitOf(visit);
+        const why = withoutFullStop(visit.why || 'It didn\'t come from storage');
+
+        for (const move of job.toFetch) {
+            const entityId = visit.here.get(move.guid);
+            if (entityId) {
+                entityIds.set(move.id, String(entityId));
+                continue;
+            }
+
+            setMoveState(job.run, move.id, 'failed', why);
+            if (outcome === 'made') env.missed(move.guid);
+        }
+
+        if (outcome === 'none') env.noVisit(why);
+        return entityIds;
+    }
+
+    // The plan has stored animals under ids of its own (stored.js). Now they are in the zoo, the run goes by their
+    // entity ids
+    function useEntityIds(job, entityIds) {
+        const currentId = id => entityIds.get(String(id)) || id;
+
+        for (const row of job.run.moves) row.id = currentId(row.id);
+
+        for (const move of job.readyMoves.concat(job.waitingMoves)) {
+            move.id = currentId(move.id);
+
+            const { wait } = move;
+            if (!wait) continue;
+
+            wait.id = currentId(wait.id);
+            if (wait.after) wait.after = wait.after.map(currentId);
+            if (wait.arrive) wait.arrive = wait.arrive.map(currentId);
         }
     }
 
-    return {
-        // Move now. plan: { run, todo (planner.js), check() -> why it no longer fits, or null; started() when it begins; ended()
-        // when it is over, but not when the zoo closes under it or the game gives no answer }
-        start(plan) {
-            if (queue.some(p => p.run === plan.run) || entryOf(plan.run)) return;
-            queue.push(plan);
-            if (!off) off = env.watch(onHerd);
-            if (waiting) rest();        // a run that only waits for animals doesn't hold it up
+    // Whether the run can go on: the herd shows its fetched animals, or they were looked for often enough. Auto's
+    // one-year hold is noted as an animal is moved, and needs to find it in the herd
+    function checkArrivals(job) {
+        if (!job.arriving.length) return true;
+
+        const { animals } = env.herd.model();
+        const allHere = job.arriving.every(id => animals.has(id));
+
+        if (allHere || job.looks >= LAND_LOOKS) {
+            job.arriving = [];
+            return true;
+        }
+
+        job.looks += 1;
+        return false;
+    }
+
+    async function makeMove(job, move) {
+        const { run } = job;
+        currentJob = job;
+        currentMove = move;
+        env.changed();
+
+        const askedAt = env.now();
+        const animal = env.herd.model().animals.get(move.id);
+
+        // Kept from the first time it is asked: by the next time, the animal may have left
+        if (move.from === undefined) move.from = animal ? homeOf(animal) : '';
+
+        let answer;
+        try {
+            const objection = whyPlayerForbids(run, move);
+            answer = objection ? { moved: false, skip: true, why: objection } : await env.move(move);
+        } catch (e) {
+            answer = { moved: false, why: `The move failed: ${(e && e.message) || e}` };
+        }
+
+        const zooClosed = currentJob !== job;
+        if (zooClosed) return;
+
+        currentJob = null;
+        if (job.tries && !answer.moved && wasMadeBefore(move, answer)) answer = { moved: true };
+        job.paused = !!(answer.again && answer.paused);
+
+        if (answer.again && !job.stopping && putBack(job, move)) {
             env.changed();
-            next();
+            goOnIn(AGAIN_MS);
+            return;
+        }
+
+        if (answer.again) {
+            if (job.stopping) finish(job, 'stopped');
+            else giveUp(job, move);
+        } else {
+            job.tries = 0;
+            noteAnswer(run, move, answer, askedAt);
+
+            if (job.stopping) finish(job, 'stopped');
+            else if (!job.readyMoves.length && !job.waitingMoves.length) finish(job, 'done');
+            else if (!job.readyMoves.length) env.refresh();     // the waiting moves need a new read of the herd
+        }
+
+        env.changed();
+        goOnIn(env.pauseMs());
+    }
+
+    const nameIn = (run, move) => (run.moves.find(row => row.id === move.id) || {}).name || move.id;
+
+    // The player may have changed their mind since the plan was made. -> why the move is skipped, or ''
+    function whyPlayerForbids(run, move) {
+        if (env.pinned(move.id)) return 'You marked it "hands off"';
+        if (env.unticked(run.species, move.to)) return 'You unticked that habitat';
+        return '';
+    }
+
+    // A move asked again after no answer: whether the game's refusal shows that it made the move the first time. The
+    // words are zbm.moves.lua's
+    function wasMadeBefore(move, { why }) {
+        if (why === 'It is already there' || why === 'Already being moved') return true;
+        return move.to === TRADE && why === 'No longer in the zoo';
+    }
+
+    // Puts back a move the zoo wasn't ready for, to be asked again. -> false: that was the last try
+    function putBack(job, move) {
+        if (job.paused) {
+            // Nothing was begun, so that is no try. The player may move the animal meanwhile, so where it is from is
+            // looked up again, unless an earlier try may have moved it
+            if (!job.tries) move.from = undefined;
+        } else {
+            job.tries += 1;
+        }
+
+        if (job.tries >= TRIES) return false;
+
+        // Unless the zoo was paused, the game may have made the move all the same. So a waiting move is asked again as
+        // it is: among the waiting ones it would be dropped, as its animal has left
+        const list = move.wait && job.paused ? job.waitingMoves : job.readyMoves;
+        list.unshift(move);
+        return true;
+    }
+
+    function giveUp(job, move) {
+        const { run } = job;
+        const name = nameIn(run, move);
+
+        env.report('warn', `${run.species}: ${name}: no answer from the game ${TRIES} times; the run stops`);
+        setMoveState(run, move.id, 'failed', 'No answer from the game');
+        finish(job, 'stopped', { cutOff: true });
+    }
+
+    function noteAnswer(run, move, answer, askedAt) {
+        if (answer.moved) {
+            setMoveState(run, move.id, 'moved');
+
+            const made = { id: move.id, to: move.to, seq: env.herd.seq() };
+            unseen.push(made);
+            travelling.push(made);
+            env.moved(move.id, move.from, move.to);
+        } else {
+            const why = withoutFullStop(answer.why || 'The game refused the move');
+            setMoveState(run, move.id, answer.skip ? 'skipped' : 'failed', why);
+        }
+
+        const status = answer.moved ? 'info' : 'warn';
+        const outcome = answer.moved ? 'moved' : answer.why;
+        const seconds = ((env.now() - askedAt) / 1000).toFixed(1);
+        env.report(status, `${run.species}: ${nameIn(run, move)} to ${move.to}: ${outcome} (${seconds} s)`);
+    }
+
+    // Takes the next waiting move whose turn has come off its run's list. On the way, moves that can't be made any more
+    // are marked as skipped, and a run with none left ends. -> { job, move }, or null
+    function takeReadyWait() {
+        // Until the herd shows every move made, animals that have left seem to be staying, and the moves that wait for
+        // them would be dropped
+        if (unseen.length) return null;
+
+        const model = env.herd.model();
+
+        for (const job of jobs.slice()) {
+            if (!job.waitingMoves.length) continue;
+
+            const { ready, dropped } = waitsReady(model, waitsToCheck(job).map(move => move.wait), env.months());
+
+            for (const { wait, why } of dropped) {
+                const note = why[0].toUpperCase() + why.slice(1);
+                setMoveState(job.run, wait.id, 'skipped', note);
+                job.waitingMoves = job.waitingMoves.filter(move => move.wait !== wait);
+            }
+            if (dropped.length) env.changed();
+
+            if (ready.length) {
+                const move = job.waitingMoves.find(m => m.wait === ready[0]);
+                job.waitingMoves = job.waitingMoves.filter(m => m !== move);
+                return { job, move };
+            }
+
+            if (!job.waitingMoves.length) finish(job, 'done');
+        }
+
+        return null;
+    }
+
+    // Leaves out a move that waits for an animal whose own move still waits: waitsReady would take that animal to be
+    // staying, and drop the move. If that leaves none, they all wait for one another. Then all are checked, so that
+    // they are dropped and the run ends
+    function waitsToCheck(job) {
+        const stillWaiting = new Set(job.waitingMoves.map(move => move.id));
+        const idsWaitedFor = ({ wait }) => (wait.after || []).concat(wait.arrive || []);
+
+        const free = job.waitingMoves.filter(move => !idsWaitedFor(move).some(id => stillWaiting.has(String(id))));
+        return free.length ? free : job.waitingMoves;
+    }
+
+    return {
+        // Starts a plan, or queues it when another run has moves to make. plan:
+        //   run         the run's record (run.js)
+        //   todo        its moves, as { id, guid, to, wait } (planner.js)
+        //   check()     why the plan no longer fits the zoo, or null
+        //   started()   called when the run begins
+        //   ended()     called when it is over, but not when the zoo closes under it or the game gives no answer
+        start(plan) {
+            const isKnown = queue.some(p => p.run === plan.run) || jobOf(plan.run);
+            if (isKnown) return;
+
+            queue.push(plan);
+            if (!stopWatching) stopWatching = env.watch(onHerd);
+            if (waitingForHerd) clearTimer();       // a run that only waits for animals doesn't hold this one up
+
+            env.changed();
+            goOn();
         },
+
         drop(run) {
-            const i = queue.findIndex(p => p.run === run);
+            const i = queue.findIndex(plan => plan.run === run);
             if (i >= 0) queue.splice(i, 1);
         },
-        // the species whose run a waiting plan waits for, or null
-        ahead(run) {
-            const i = queue.findIndex(p => p.run === run);
-            if (i < 0) return null;
-            if (i > 0) return queue[i - 1].run.species;
-            const e = active.find(x => x.main.length || x === hand);
-            return e ? e.run.species : null;
-        },
+
+        // Ends a run: at once, or after the move or visit the game is busy with for it
         stop(run) {
-            const entry = entryOf(run);
-            if (!entry) return;
-            entry.stop = true;
-            if (hand !== entry) finish(entry, 'stopped');
+            const job = jobOf(run);
+            if (!job) return;
+
+            job.stopping = true;
+            if (currentJob !== job) finish(job, 'stopped');
             env.changed();
         },
-        stopping: run => !!(entryOf(run) || {}).stop,
-        going: () => active.map(e => e.run),
-        paused: run => !!(entryOf(run) || {}).paused,
-        // whom a run's last moves wait for: "Adunbi", "Adunbi +1"; null while it has others to make
-        waitsFor(run) {
-            const e = entryOf(run);
-            if (!e || e === hand || e.main.length || !e.waits.length) return null;
-            const names = Array.from(new Set(e.waits.reduce((list, t) => list.concat(t.wait.names), [])));
-            return names.length ? `${names[0]}${names.length > 1 ? ` +${names.length - 1}` : ''}` : null;
-        },
-        // a run has moves to make now, or a plan waits for its turn (a run with only waits left holds nothing up)
-        busy: () => !!hand || queue.length > 0 || active.some(e => e.main.length > 0 || e.landing.length > 0),
-        // the herd may not show every move made yet
-        behind: () => made.some(m => !shows(m.seq)),
-        // moves made whose animal may not be there yet (plancheck.js sent): until a keeper picks it up, the herd still shows
-        // it in its old habitat, with a transport job (moving). With them the moves that still wait and the one with the game
-        // now: where those animals will go is taken
-        sent() {
-            const model = env.herd.model();
-            sent = sent.filter(m => {
-                const a = model && model.animals.get(String(m.id));
-                return !shows(m.seq) || !!(a && a.moving);
-            });
-            return sent.concat(...active.map(e => e.waits.concat(hand === e && asked ? [asked] : []).map(t => ({ id: t.id, to: t.to }))));
-        },
+
+        // Ends every run, as the zoo closes
         close() {
             queue.length = 0;
-            hand = null;
-            rest();
-            for (const e of active.slice()) finish(e, 'stopped', true);
-            if (off) off();
-            off = null;
+            currentJob = null;
+            clearTimer();
+
+            for (const job of jobs.slice()) finish(job, 'stopped', { cutOff: true });
+
+            if (stopWatching) stopWatching();
+            stopWatching = null;
+        },
+
+        going: () => jobs.map(job => job.run),
+        stopping: run => !!(jobOf(run) || {}).stopping,
+        paused: run => !!(jobOf(run) || {}).paused,
+
+        // Whether a run has moves to make now, or a plan waits for its turn. A run with only waiting moves left doesn't
+        // count, unless the herd doesn't show its fetched animals yet
+        busy() {
+            const hasWork = job => job.readyMoves.length > 0 || job.arriving.length > 0;
+            return !!currentJob || queue.length > 0 || jobs.some(hasWork);
+        },
+
+        // Whether a move made may still be missing from the herd
+        behind: () => unseen.some(move => !herdShows(move)),
+
+        // The species whose run a queued plan waits for, or null
+        ahead(run) {
+            const i = queue.findIndex(plan => plan.run === run);
+            if (i < 0) return null;
+            if (i > 0) return queue[i - 1].run.species;
+
+            const job = jobs.find(j => j.readyMoves.length || j === currentJob);
+            return job ? job.run.species : null;
+        },
+
+        // The animals a run's last moves wait for: "Adunbi", "Adunbi +1". null while it has others to make
+        waitsFor(run) {
+            const job = jobOf(run);
+            if (!job || job === currentJob || job.readyMoves.length || !job.waitingMoves.length) return null;
+
+            const names = new Set();
+            for (const { wait } of job.waitingMoves) {
+                for (const name of wait.names) names.add(name);
+            }
+
+            if (!names.size) return null;
+            const [first] = names;
+            return names.size > 1 ? `${first} +${names.size - 1}` : first;
+        },
+
+        // Where animals are going, as [{ id, to }], so that nobody plans with a place that is taken (plancheck.js).
+        // Until a keeper picks an animal up, the herd shows it in its old habitat, marked as moving. The moves that
+        // still wait count too, and the one the game has now
+        sent() {
+            const model = env.herd.model();
+            travelling = travelling.filter(move => {
+                const animal = model && model.animals.get(String(move.id));
+                return !herdShows(move) || !!(animal && animal.moving);
+            });
+
+            const toCome = [];
+            for (const job of jobs) {
+                const moves = job.waitingMoves.slice();
+                if (job === currentJob && currentMove) moves.push(currentMove);
+
+                for (const { id, to } of moves) toCome.push({ id, to });
+            }
+            return travelling.concat(toCome);
         },
     };
 }
 
-const TRADE_PLACE = placeName(null, TRADE), STORED_PLACE = animalPlace(null, { stored: true });
-// a move's hold as kinautoledger.js noteModMove notes it, from its record: the animal may be gone, and it was moved about
-// when the run began
-function holdMade(ledger, model, run, m) {
-    if (!m.guid || typeof run.at !== 'number') return;
-    const left = m.from === TRADE_PLACE || m.from === STORED_PLACE ? TRADE : habRef(model, resolveHab(model, m.from, '')).h;
-    ledger.hist[m.guid] = (ledger.hist[m.guid] || []).concat([[m.from, left, Math.round(run.at / 12 * 1000) / 1000]]).slice(-4);
-    if (m.to === TRADE_PLACE) ledger.leave[m.guid] = 1;
-    else delete ledger.leave[m.guid];
+// Ends the runs a quit or a crash left open, by what the herd shows. close() can't do it, as what it writes while the
+// zoo closes doesn't reach the save. A move was made if its animal, found by its GUID, is where it was sent or is being
+// moved, or is gone after a send to the trade center. A run's record has places by name, as their ids change each time
+// the zoo loads.
+//   going    the runs being made now, which are left alone
+//   ledger   Auto's (kinautoledger.js). It isn't saved after each move, so the moves made get their one-year hold here
+//   ranFrom  (species, from): told of the habitat each animal left
+// -> how many runs were ended
+export function settleRuns(runs, model, going = [], ledger = null, ranFrom = null) {
+    const byGuid = new Map();
+    for (const animal of model.animals.values()) {
+        if (animal.guid && animal.alive !== false) byGuid.set(String(animal.guid), animal);
+    }
+
+    function wasMade(row) {
+        const animal = byGuid.get(String(row.guid));
+        if (!animal) return row.to === TRADE_PLACE;
+        return animal.moving || animalPlace(model, animal) === row.to;
+    }
+
+    const open = runs.filter(run => !run.ended && run.moves && !going.includes(run));
+
+    for (const run of open) {
+        for (const row of run.moves) {
+            if (row.state !== 'planned') continue;
+
+            delete row.note;
+            if (!wasMade(row)) continue;
+
+            row.state = 'moved';
+            if (ledger) noteHold(ledger, model, run, row);
+
+            const from = resolveHab(model, row.from, '');
+            if (ranFrom && from && from !== TRADE) ranFrom(run.species, from);
+        }
+
+        delete run.going;
+        const anyLeft = run.moves.some(row => row.state === 'planned');
+        endRun(run, anyLeft ? 'stopped' : 'done', null);
+    }
+
+    return open.length;
 }
 
-// Runs a quit or a crash left open, ended by what the herd shows: a move whose animal, by its GUID, is where it
-// was sent or on its way, or gone after a send to the trade centre, was made; the others weren't. going: runs being made
-// now, left alone. ledger (Auto's, kinautoledger.js): the moves made get their year's hold in it, as it is saved only at a
-// run's start and end; ranFrom(species, from): the same for the habitat it left. -> how many were ended
-export function settleRuns(runs, model, going = [], ledger = null, ranFrom = null) {
-    const by = new Map();
-    for (const a of model.animals.values()) if (a.guid && a.alive !== false) by.set(String(a.guid), a);
-    let n = 0;
-    for (const run of runs) {
-        if (run.ended || !run.moves || going.includes(run)) continue;
-        for (const m of run.moves) {
-            if (m.state !== 'planned') continue;
-            delete m.note;
-            const a = by.get(String(m.guid));
-            if (a ? a.moving || animalPlace(model, a) === m.to : m.to === TRADE_PLACE) {
-                m.state = 'moved';
-                if (ledger) holdMade(ledger, model, run, m);
-                const from = resolveHab(model, m.from, '');
-                if (ranFrom && from && from !== TRADE) ranFrom(run.species, from);
-            }
-        }
-        delete run.going;
-        endRun(run, run.moves.some(m => m.state === 'planned') ? 'stopped' : 'done', null);
-        n += 1;
-    }
-    return n;
+// Notes a move's one-year hold as noteModMove (kinautoledger.js) does, but from the run's record, as the animal may be
+// gone. It counts from the run's start
+function noteHold(ledger, model, run, row) {
+    if (!row.guid || typeof run.at !== 'number') return;
+
+    const cameFromTrade = row.from === TRADE_PLACE || row.from === STORED_PLACE;
+    const habitat = cameFromTrade ? TRADE : habRef(model, resolveHab(model, row.from, '')).h;
+    const years = Math.round(run.at / 12 * 1000) / 1000;
+
+    const holds = ledger.hist[row.guid] || [];
+    ledger.hist[row.guid] = holds.concat([[row.from, habitat, years]]).slice(-4);
+
+    if (row.to === TRADE_PLACE) ledger.leave[row.guid] = 1;
+    else delete ledger.leave[row.guid];
 }
