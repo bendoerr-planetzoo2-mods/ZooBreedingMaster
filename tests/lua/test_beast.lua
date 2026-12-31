@@ -16,6 +16,7 @@ local tMod = Beast and Beast.Mod("ZooBreedingMaster")
 check(tMod ~= nil, "BEAST lists ZooBreedingMaster")
 local tSkipped = Beast and Beast.Skipped() or {}
 check(#tSkipped == 0, "no mod skipped" .. (tSkipped[1] and (": " .. tostring(tSkipped[1].sName) .. ", " .. tostring(tSkipped[1].sWhy)) or ""))
+check(tMod ~= nil and Beast.VersionProblem(tMod.sNeeds, "1.0") ~= nil, "BEAST 1.0 must refuse ZBM: it uses change, from BEAST 1.1")
 
 package.preload["UI.Controllers.HUDUI"] = function() return G.subclass(require("UI2.ViewWrapper")) end
 G.loadPlayer({})
